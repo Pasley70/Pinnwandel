@@ -89,7 +89,7 @@ fi
 
 say "Pinnwandel $VERSION → $ENV ($TARGET)"
 if [ "$ENV" = prod ] && [ "$DRY" = 0 ] && [ "$YES" = 0 ]; then
-  read -r -p "Produktion ausspielen? [j/N] " ok
+  read -r -p "Produktion ausspielen? [j/N] " ok || ok=""
   case "$ok" in j|J|ja|Ja) ;; *) die "Abgebrochen." ;; esac
 fi
 
