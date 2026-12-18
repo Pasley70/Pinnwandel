@@ -212,7 +212,7 @@ Versionen sind Git-Tags nach [SemVer](https://semver.org/lang/de/): `v0.9.0`, `v
 
 ```bash
 git tag -a v0.9.1 -m "Version 0.9.1"
-git push --tags
+git push origin v0.9.1   # nur dieses Tag, nicht alle lokalen (--tags)
 tools/deploy.sh prod
 ```
 

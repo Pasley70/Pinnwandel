@@ -101,5 +101,5 @@ if [ -n "$URL" ]; then
   fi
 fi
 if [ "$ENV" = prod ] && ! git describe --tags --exact-match >/dev/null 2>&1; then
-  say "Tipp: Diesen Stand als Version markieren, z. B.: git tag -a v0.9.0 -m 'Version 0.9.0' && git push --tags"
+  say "Tipp: Diesen Stand als Version markieren, z. B.: git tag -a v1.2.3 -m 'Version 1.2.3' && git push origin v1.2.3"
 fi
