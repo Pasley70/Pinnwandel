@@ -8,14 +8,17 @@ DirectoryIndex index.html
 # --- HTTPS erzwingen (WebRTC und die Zwischenablage brauchen es ohnehin) ---
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # Let's Encrypt prüft per HTTP – diesen Pfad nicht umleiten, sonst kann die Zertifikats-Ausstellung scheitern.
+  RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 </IfModule>
 
 # --- Versteckte Dateien (.htaccess, .DS_Store, Deploy-Marker …) nie ausliefern ---
+# Ausnahme .well-known: Darüber prüft Let's Encrypt die Domain, sonst gibt es kein Zertifikat.
 <IfModule mod_authz_core.c>
-  <FilesMatch "^\.">
+  <FilesMatch "^\.(?!well-known$)">
     Require all denied
   </FilesMatch>
 </IfModule>
