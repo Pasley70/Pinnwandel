@@ -1,7 +1,7 @@
 # Pinnwandel – Handbuch
 
 Retros und Schätzungen für 5–15 Leute. Direkt im Browser. Ohne Konto, ohne Server-Speicher.
-Einrichten, Konfigurieren und Ausspielen: [BETRIEB.md](BETRIEB.md).
+Eine eigene Instanz einrichten, konfigurieren und ausspielen: [Selbst betreiben](BETRIEB.md).
 
 Der Moderations-Browser ist der Raum. Alle anderen verbinden sich per Peer-to-Peer mit ihm.
 Zettel, Namen, Schätzungen und Actions liegen nur in den Browsern der Teilnehmenden.
@@ -426,9 +426,9 @@ docs/                  Handbuch und Betrieb
 
 ---
 
-## Betrieb
+## Selbst betreiben
 
-Hosting, Umgebungen, TURN, Ausspielen, Sicherheits-Header und Datenschutz: [BETRIEB.md](BETRIEB.md).
+Hosting, Umgebungen, TURN, Ausspielen, Sicherheits-Header und Datenschutz für eine eigene Instanz: [BETRIEB.md](BETRIEB.md).
 
 ---
 

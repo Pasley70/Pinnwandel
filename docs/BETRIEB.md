@@ -1,6 +1,7 @@
-# Pinnwandel – Betrieb
+# Pinnwandel selbst betreiben
 
-Entwickeln, konfigurieren, ausspielen. Wie die App selbst funktioniert, steht im [Handbuch](HANDBUCH.md).
+So entwickelst, konfigurierst und betreibst du eine eigene Pinnwandel-Instanz auf deinem Webspace oder Server.
+Wie die App selbst funktioniert, steht im [Handbuch](HANDBUCH.md).
 
 Pinnwandel besteht nur aus statischen Dateien: kein Build, keine Datenbank, kein Node, kein Docker.
 Zum Entwickeln und Ausspielen reichen `python3`, `git`, `rsync` und `ssh`. Auf einem Mac sind sie schon da.
@@ -47,8 +48,8 @@ python3 tools/check.py
 | Umgebung | Datei | Wofür |
 |---|---|---|
 | `dev` | `config/dev.json` | lokal, `tools/devserver.py` |
-| `test` | `config/test.json` | z. B. `https://test.pinnwandel.de` – ausprobieren, bevor es live geht |
-| `prod` | `config/prod.json` | `https://pinnwandel.de` |
+| `test` | `config/test.json` | deine Test-Adresse, z. B. `https://test.example.org` – ausprobieren, bevor es live geht |
+| `prod` | `config/prod.json` | deine Adresse, z. B. `https://example.org` |
 
 Die Dateien sind **nicht im Git** (`.gitignore`). Im Repo liegt nur die Vorlage `config/example.json` mit
 allen Schlüsseln und Erklärungen. Neue Umgebung anlegen:
@@ -145,6 +146,11 @@ Was passiert:
    `benutzer@server:/pfad/` (SSH) oder ein lokaler Ordner wie `/Volumes/Webspace/pinnwandel/`
    (Sync-Ordner, gemountetes Laufwerk). Der Schrägstrich am Ende ist Pflicht.
 
+   Achtung, Pfade: Was das Kundenmenü des Hosters als `/` anzeigt, ist per SSH oft ein Unterordner
+   (z. B. `/kunden/…/`). Im Zweifel nachsehen mit `ssh benutzer@server pwd`, dann den Pfad relativ dazu
+   oder vollständig eintragen. Teilt sich der Webspace mehrere Seiten, bekommt Pinnwandel je Umgebung einen
+   eigenen, leeren Ordner. `deploy.sh` löscht nur dort, wo seine Markierung liegt.
+
 2. **SSH-Schlüssel statt Passwort** (bei SSH-Zielen): Schlüssel im Kundenmenü des Hosters hinterlegen oder
    `ssh-copy-id benutzer@server`. Bequem mit einem Eintrag in `~/.ssh/config`:
 
@@ -155,7 +161,7 @@ Was passiert:
      IdentityFile ~/.ssh/id_ed25519
    ```
 
-   Dann `DEPLOY_PROD="pinnwandel-web:/pfad/pinnwandel.de/"`.
+   Dann `DEPLOY_PROD="pinnwandel-web:/pfad/zum/webordner/"`.
    rsync muss auf dem Server verfügbar sein (bei den meisten Hostern mit SSH-Zugang der Fall).
    Gibt es nur SFTP, ist ein lokal gemounteter Ordner der Weg (z. B. mit Cyberduck/Mountain Duck oder macFUSE+sshfs).
 
@@ -165,8 +171,10 @@ Was passiert:
    tools/deploy.sh test --first
    ```
 
-4. **Domains beim Hoster:** `pinnwandel.de` → Prod-Ordner, `test.pinnwandel.de` → Test-Ordner,
-   jeweils mit HTTPS-Zertifikat (Let's Encrypt). Ohne HTTPS gibt es kein WebRTC.
+4. **Domains beim Hoster:** deine Domain → Prod-Ordner, eine Subdomain wie `test.…` → Test-Ordner,
+   jeweils mit HTTPS-Zertifikat. Ohne HTTPS gibt es kein WebRTC. Holt der Hoster das Zertifikat über
+   Let's Encrypt, muss `/.well-known/acme-challenge/` per HTTP erreichbar sein. `public/.htaccess` lässt
+   diesen Pfad deshalb durch, auch wenn schon ausgespielt ist.
 
 Jedes Ausspielen landet als Zeile in `config/deploy.log` (lokal).
 
@@ -225,7 +233,7 @@ Für Produktion den Fehler auf `main` rückgängig machen (`git revert <commit>`
 - **nginx** statt Apache – sinngemäß:
 
   ```nginx
-  root /pfad/pinnwandel.de;
+  root /pfad/zum/webordner;
   location ~ /\. { deny all; }
   add_header Content-Security-Policy "frame-ancestors 'none'" always;
   add_header X-Frame-Options DENY always;

@@ -7,7 +7,7 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [0.9.1] – 2026-12-18
 
-Erste Version auf pinnwandel.de.
+Bereit für den Livebetrieb auf eigenem Webspace.
 
 ### Neu
 - Impressum und Datenschutzerklärung (`public/impressum.html`, `public/datenschutz.html`), verlinkt auf der Startseite.
@@ -23,7 +23,7 @@ Erste Version auf pinnwandel.de.
 Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch“/„retromat“).
 
 ### Neu
-- Eigener Name, Domain pinnwandel.de, MIT-Lizenz, Git-Repository.
+- Eigener Name, MIT-Lizenz, Git-Repository.
 - Konfiguration je Umgebung (`config/dev.json`, `test.json`, `prod.json`) statt fest im Code. Vorlage: `config/example.json`.
 - TURN (z. B. Metered) ist optional. Ohne Eintrag läuft Pinnwandel nur mit direkten Verbindungen.
 - Ausspielen mit `tools/deploy.sh test|prod` (rsync, mit Sicherheitsnetz gegen falsche Zielordner).

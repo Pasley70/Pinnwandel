@@ -6,7 +6,7 @@ Zettel an die Wand, gemeinsam draufschauen, und danach ändert sich was. Pinnwan
 Retrospektiven und ein Schätz-Tisch für Planning Poker, Bucket System und WSJF. Der Browser der Moderation
 ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in den Browsern der Teilnehmenden.
 
-🌐 **[pinnwandel.de](https://pinnwandel.de)** · 📖 [Handbuch](docs/HANDBUCH.md) · 🛠 [Betrieb](docs/BETRIEB.md) · 📝 [Änderungen](CHANGELOG.md)
+▶️ [Ausprobieren](#ausprobieren) · 📖 [Handbuch](docs/HANDBUCH.md) · 🛠 [Selbst betreiben](docs/BETRIEB.md) · 📝 [Änderungen](CHANGELOG.md)
 
 ---
 
@@ -31,9 +31,13 @@ ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in 
 
 ## Ausprobieren
 
+**Ohne Installation:** auf [pinnwandel.de](https://pinnwandel.de) einen Raum erstellen und den Link teilen.
+
+**Lokal:**
+
 ```bash
 git clone https://github.com/Pasley70/Pinnwandel.git
-cd pinnwandel
+cd Pinnwandel
 python3 tools/devserver.py
 ```
 
@@ -57,15 +61,15 @@ tools/       devserver.py · deploy.sh · check.py
 docs/        Handbuch und Betrieb
 ```
 
-Details: [Handbuch](docs/HANDBUCH.md) (Bedienung, Architektur, Netz) und [Betrieb](docs/BETRIEB.md)
-(Konfiguration, TURN, Ausspielen, Sicherheit, Datenschutz).
+Details: [Handbuch](docs/HANDBUCH.md) (Bedienung, Architektur, Netz) und [Selbst betreiben](docs/BETRIEB.md)
+(Konfiguration, TURN, Ausspielen auf den eigenen Webspace, Sicherheit, Datenschutz).
 
 ## Datenschutz in einem Satz
 
 Inhalte gehen nur von Browser zu Browser und werden nirgends gespeichert. Die Vermittlung und die STUN/TURN-Server
 sehen IP-Adressen (die Vermittlung auch den Anzeigenamen), aber keine Zettel, Stimmen oder Schätzungen –
-siehe [Betrieb → Datenschutz](docs/BETRIEB.md#datenschutz). Wer Pinnwandel selbst hostet, füllt Impressum und
-Datenschutzerklärung über die eigene Konfiguration ([Betrieb → Impressum](docs/BETRIEB.md#impressum-und-datenschutzerklärung)).
+siehe [Selbst betreiben → Datenschutz](docs/BETRIEB.md#datenschutz). Wer Pinnwandel selbst hostet, füllt Impressum und
+Datenschutzerklärung über die eigene Konfiguration ([Selbst betreiben → Impressum](docs/BETRIEB.md#impressum-und-datenschutzerklärung)).
 
 ## Mitmachen
 

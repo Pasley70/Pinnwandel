@@ -11,7 +11,8 @@ Gemeldet wird gern alles, was Inhalte eines Raums an Unbefugte gibt, Code in fre
 
 ## Unterstützte Versionen
 
-Nur der aktuelle Stand auf `main` bzw. die neueste Version auf [pinnwandel.de](https://pinnwandel.de).
+Nur der aktuelle Stand auf `main` und die neueste getaggte Version. Wer Pinnwandel selbst betreibt,
+spielt Korrekturen mit `tools/deploy.sh` selbst aus.
 
 ## Bekannte Grenzen (keine Lücken)
 

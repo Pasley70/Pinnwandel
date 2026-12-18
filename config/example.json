@@ -3,7 +3,7 @@
 
   "env": "dev",
 
-  "_peerServer": "Eigener PeerJS-Server statt 0.peerjs.com. Beispiel: { \"host\": \"peer.pinnwandel.de\", \"port\": 443, \"path\": \"/\", \"secure\": true }",
+  "_peerServer": "Eigener PeerJS-Server statt 0.peerjs.com. Beispiel: { \"host\": \"peer.example.org\", \"port\": 443, \"path\": \"/\", \"secure\": true }",
   "peerServer": null,
 
   "_stunServers": "Leer lassen = Google und Cloudflare.",
@@ -44,7 +44,7 @@
     "name": "Erika Mustermann",
     "street": "Musterstraße 1",
     "city": "12345 Musterstadt",
-    "email": "hallo@pinnwandel.de",
+    "email": "kontakt@example.org",
     "hoster": "Beispiel Hosting GmbH, Hostweg 2, 54321 Serverstadt",
     "logRetention": "7 Tage",
     "turnProvider": "Metered (metered.ca)",
