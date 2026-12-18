@@ -33,5 +33,5 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/OWNER/pinnwandel/compare/v0.9.0...HEAD
-[0.9.0]: https://github.com/OWNER/pinnwandel/releases/tag/v0.9.0
+[Unveröffentlicht]: https://github.com/Pasley70/pinnwandel/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/Pasley70/pinnwandel/releases/tag/v0.9.0
