@@ -5,6 +5,11 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Neu
+- Impressum und Datenschutzerklärung (`public/impressum.html`, `public/datenschutz.html`), verlinkt auf der Startseite.
+  Die Angaben kommen aus `operator` in `config/<umgebung>.json`; Produktion wird ohne vollständige Angaben nicht ausgespielt.
+- `robots.txt` je Umgebung: Test wird nicht von Suchmaschinen erfasst.
+
 ## [0.9.0] – 2026-12-18
 
 Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch“/„retromat“).

@@ -11,7 +11,7 @@ Zum Entwickeln und Ausspielen reichen `python3`, `git`, `rsync` und `ssh`. Auf e
 
 | Ordner | Was | Auf den Server? | Im Git? |
 |---|---|---|---|
-| `public/` | Die App: HTML, CSS, JS, `dor.md`, `.htaccess` | **ja, nur dieser** | ja |
+| `public/` | Die App: HTML, CSS, JS, `dor.md`, `.htaccess`, Vorlagen für Impressum und Datenschutz | **ja, nur dieser** | ja |
 | `config/` | Umgebungen und Ausspiel-Ziele | nur `config.json` (wird erzeugt) | nur die Vorlagen |
 | `tools/` | Dev-Server, Ausspielen, Prüfungen, Git-Hook | nein | ja |
 | `docs/` | Handbuch, Betrieb | nein | ja |
@@ -126,7 +126,8 @@ Was passiert:
 1. `tools/check.py` – Zugangsdaten, JSON, Importe, Syntax, Prüfsumme. Schlägt etwas fehl, wird nichts ausgespielt.
 2. Bei `prod`: nur aus einem sauberen Stand (alles committet) auf `main`.
 3. `public/` wird in einen Zwischenordner kopiert, `config/<umgebung>.json` kommt als `config.json` dazu
-   (ohne `_`-Kommentare, mit Version und Commit).
+   (ohne `_`-Kommentare und Betreiber-Angaben, mit Version und Commit). Impressum und Datenschutz werden mit den
+   Betreiber-Angaben gefüllt (bei `prod` nur, wenn sie vollständig sind), dazu kommt eine passende `robots.txt`.
 4. `rsync` überträgt nur Geändertes ins Ziel und löscht dort, was es nicht mehr gibt – aber **nur**, wenn im Ziel
    schon die Markierung `.pinnwandel-deploy` von einem früheren Ausspielen liegt. Ein falsch eingetragener
    Ordner wird so nie leergeräumt.
@@ -249,14 +250,55 @@ und werden nirgends gespeichert. Beteiligt sind trotzdem Dritte, die **IP-Adress
 | Dienst | Wann | Sieht |
 |---|---|---|
 | Eigener Webhoster | immer | IP, abgerufene Dateien (Server-Logs) |
-| PeerJS-Cloud `0.peerjs.com` (Vermittlung) | Raum anlegen, beitreten | IP, Raum-Code; beim Plan B auch die TURN-Liste |
+| PeerJS-Cloud `0.peerjs.com` (Vermittlung) | Raum anlegen, beitreten | IP, Raum-Code, Anzeigename beim Beitreten; beim Plan B auch die TURN-Liste |
 | STUN (Google, Cloudflare) | beim Verbinden | IP |
 | TURN-Anbieter (z. B. Metered), falls eingetragen | nur Gäste ohne direkten Weg und deren Moderation | IP, Datenmenge – keine Inhalte |
 | unpkg.com / jsDelivr | nur falls `js/vendor/peerjs.min.js` fehlt | IP |
 
-Für eine öffentliche Instanz unter pinnwandel.de braucht es deshalb eine **Datenschutzerklärung**, die diese
-Dienste nennt, und ein **Impressum**. Mit eigenem PeerJS-Server (`peerServer`), eigenem STUN/TURN (coturn)
-und ohne CDN läuft alles auf eigener Infrastruktur.
+Achtung: Die Vermittlung sieht beim Beitreten auch den **Anzeigenamen** (er reist in den Verbindungsdaten mit).
+Mit eigenem PeerJS-Server (`peerServer`), eigenem STUN/TURN (coturn) und ohne CDN läuft alles auf eigener Infrastruktur.
+
+### Impressum und Datenschutzerklärung
+
+`public/impressum.html` und `public/datenschutz.html` sind **Vorlagen**. Die Angaben der Betreiberin oder des
+Betreibers stehen im Block `operator` von `config/<umgebung>.json`, also nicht im Git. Wer Pinnwandel selbst
+hostet, trägt dort seine eigenen ein.
+
+```json
+"operator": {
+  "name": "Vor- und Nachname (oder Firma)",
+  "street": "Straße Nr.",
+  "city": "PLZ Ort",
+  "country": "Deutschland",
+  "email": "kontakt@…",
+  "phone": "",
+  "hoster": "Name und Anschrift des Webhosters",
+  "logRetention": "7 Tage",
+  "turnProvider": "Metered (metered.ca)",
+  "sourceUrl": "https://github.com/…/pinnwandel"
+}
+```
+
+- Pflicht sind `name`, `street`, `city`, `email`, `hoster`, und `turnProvider`, sobald TURN eingetragen ist.
+  Prüfen: `python3 tools/legal.py check prod`.
+- `tools/deploy.sh prod` bricht ab, solange etwas fehlt. Bei `test` gibt es nur einen Hinweis, und die Seiten zeigen
+  die Lücken rot an. Der Dev-Server füllt die Seiten genauso, beim Abruf.
+- Die Datenschutzerklärung passt sich der Konfiguration an: eigener oder öffentlicher Vermittlungs-Server,
+  Standard- oder eigene STUN-Server, mit oder ohne TURN.
+- `operator` geht nicht in die ausgelieferte `config.json`. Die E-Mail-Adresse steht auf den Seiten als
+  Zeichen-Entitäten (für Menschen normal lesbar, für einfache Adress-Sammler nicht). Das Impressum ist `noindex`.
+- Test-Instanzen bekommen eine `robots.txt` mit `Disallow: /`, Produktion `Allow: /`.
+
+**Vor dem Livegang:**
+
+1. Mit dem Hoster einen **Vertrag zur Auftragsverarbeitung** (AVV, Art. 28 DSGVO) schließen. Die meisten Hoster
+   bieten ihn im Kundenmenü an. Die Datenschutzerklärung geht davon aus.
+2. Beim Hoster nachsehen, wie lange **Server-Logs** aufbewahrt werden, und als `logRetention` eintragen.
+   Wenn möglich IP-Adressen in den Logs kürzen lassen.
+3. Die Texte sind eine sorgfältige Vorlage, **keine Rechtsberatung**. Für eine geschäftliche Nutzung von einer
+   fachkundigen Stelle prüfen lassen. Ändert sich der Text, „Stand“ am Ende von `datenschutz.html` anpassen.
+4. Nur geschäftsmäßig, etwa mit Firma: Angaben wie Rechtsform, Vertretung, Register oder USt-IdNr. ins Impressum
+   ergänzen (Vorlage `public/impressum.html`).
 
 ---
 

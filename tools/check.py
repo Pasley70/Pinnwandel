@@ -96,6 +96,22 @@ for url in re.findall(r"""['"](js/vendor/[^'"]+)['"]""", cfg_js):
     if not (PUBLIC / url).is_file():
         errors.append(f"public/js/config.js: PEERJS_URLS verweist auf fehlende Datei {url}")
 
+# 3b. Impressum und Datenschutz: Vorlagen lassen sich erzeugen (keine unbekannten Felder/Bedingungen)
+sys.path.insert(0, str(ROOT / "tools"))
+import legal  # noqa: E402
+example = json.loads((ROOT / "config" / "example.json").read_text(encoding="utf-8"))
+for name in legal.PAGES:
+    if not (PUBLIC / name).is_file():
+        errors.append(f"public/{name} fehlt")
+        continue
+    for variant in (example, {**example, "operator": example.get("_operator_beispiel", {}), "turnServers": [{"urls": ["turn:x.example:443"]}]}):
+        try:
+            out = legal.render_file(name, variant, "check")
+            if "{{" in out or "<!--if" in out:
+                errors.append(f"public/{name}: Platzhalter bleiben nach dem Einsetzen übrig")
+        except ValueError as e:
+            errors.append(f"public/{name}: {e}")
+
 # 4. Syntax (optional, mit Node)
 node = shutil.which("node")
 if node:

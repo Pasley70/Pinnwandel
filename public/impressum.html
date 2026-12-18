@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- Vorlage: Die {{…}}-Felder setzen tools/devserver.py und tools/deploy.sh aus "operator" in config/<umgebung>.json ein. -->
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="robots" content="noindex">
+  <title>Impressum – Pinnwandel</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231C1F26'/%3E%3Cpath d='M10.6 12.2a7 7 0 1 1-1 7.9' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M9 7.8v4.8h4.8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16.6' cy='16.4' r='2.3' fill='%23E4572E'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main class="legal">
+  <a class="legal-back" href="./">← Zurück zu Pinnwandel</a>
+  <!--if:missing--><p class="legal-warn">Hier fehlen noch Angaben der Betreiberin oder des Betreibers. Sie gehören in den Block <code>operator</code> der Konfiguration (siehe docs/BETRIEB.md).</p><!--/if:missing-->
+
+  <h1>Impressum</h1>
+  <p class="legal-lead">Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG)</p>
+
+  <p>{{name}}<br>{{street}}<br>{{city}}<br>{{country}}</p>
+
+  <h2>Kontakt</h2>
+  <p>E-Mail: {{email}}<!--if:phone--><br>Telefon: {{phone}}<!--/if:phone--></p>
+
+  <h2>Über Pinnwandel</h2>
+  <p>Pinnwandel ist ein Werkzeug für Retrospektiven und Schätzungen im Browser. Es gibt keine Konten, keine Werbung und kein Tracking.
+    Was in einem Raum geschrieben wird, geht direkt von Browser zu Browser und wird hier nicht gespeichert.</p>
+  <!--if:source--><p>Der Quellcode ist offen (MIT-Lizenz): <a href="{{sourceUrl}}">{{sourceUrl}}</a></p><!--/if:source-->
+
+  <p class="legal-links"><a href="datenschutz.html">Datenschutzerklärung</a></p>
+</main>
+</body>
+</html>

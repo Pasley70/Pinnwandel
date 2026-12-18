@@ -27,6 +27,30 @@
   "_turnCredentialsUrl": "Optional statt oder zusätzlich zu turnServers: Adresse, die frische TURN-Zugangsdaten liefert. Beispiel Metered: https://DEINE-APP.metered.live/api/v1/turn/credentials?apiKey=DEIN-API-KEY",
   "turnCredentialsUrl": "",
 
+  "_operator": "Betreiber-Angaben für Impressum und Datenschutzerklärung (public/impressum.html, public/datenschutz.html). Pflicht für eine öffentliche Instanz: name, street, city, email, hoster – und turnProvider, wenn TURN eingetragen ist. Ohne sie verweigert tools/deploy.sh das Ausspielen nach prod. Wird nicht in config.json ausgeliefert.",
+  "operator": {
+    "name": "",
+    "street": "",
+    "city": "",
+    "country": "Deutschland",
+    "email": "",
+    "phone": "",
+    "hoster": "",
+    "logRetention": "",
+    "turnProvider": "",
+    "sourceUrl": ""
+  },
+  "_operator_beispiel": {
+    "name": "Erika Mustermann",
+    "street": "Musterstraße 1",
+    "city": "12345 Musterstadt",
+    "email": "hallo@pinnwandel.de",
+    "hoster": "Beispiel Hosting GmbH, Hostweg 2, 54321 Serverstadt",
+    "logRetention": "7 Tage",
+    "turnProvider": "Metered (metered.ca)",
+    "sourceUrl": "https://github.com/KONTO/pinnwandel"
+  },
+
   "_dorUrl": "Definition of Ready für alle. Standard: dor.md neben index.html.",
   "dorUrl": "dor.md"
 }

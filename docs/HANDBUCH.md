@@ -392,6 +392,8 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   index.html
   .htaccess            Apache: HTTPS, Sicherheits-Header, Caching
   dor.md               Definition of Ready (Standard-Vorlage, vom Admin anpassbar)
+  impressum.html       Vorlage, gefüllt aus "operator" in config/<umgebung>.json
+  datenschutz.html     Vorlage, passt sich der Konfiguration an (Vermittlung, STUN, TURN)
   css/app.css          Gestaltung
   js/app.js            Start, Routing, Raum betreten/verlassen
   js/config.js         Name, Standardwerte, liest config.json (Umgebung, STUN/TURN, PeerJS-Server)
@@ -418,7 +420,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/ui/netui.js       Verbinden: Etappen, Fehler mit Tipps, Verbindungstest
   js/vendor/           PeerJS 1.5.4, Herkunft, Prüfsumme und Lizenztexte
 config/                Umgebungen: example.json im Repo, dev/test/prod.json und deploy.env nur lokal
-tools/                 devserver.py, deploy.sh, check.py, Git-Hook
+tools/                 devserver.py, deploy.sh, check.py, legal.py (Impressum/Datenschutz), Git-Hook
 docs/                  Handbuch und Betrieb
 ```
 

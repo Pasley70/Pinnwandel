@@ -73,6 +73,7 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onMode, mode, 
         <span>${icon('lock')} Daten bleiben in euren Browsern</span>
         <span>${icon('users')} Gemacht für 5–15 Leute</span>
         <button class="fact-btn" data-dor>${icon('clipboard')} Definition of Ready</button>
+        <span class="land-legal"><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></span>
         ${BUILD.version ? `<span class="build" title="${esc([BUILD.commit, BUILD.date].filter(Boolean).join(' · '))}">${esc(BUILD.version)}</span>` : ''}
       </div>
       <label class="demo"><input type="checkbox" data-demo ${mode === 'local' ? 'checked' : ''}>

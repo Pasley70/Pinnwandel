@@ -63,7 +63,9 @@ Details: [Handbuch](docs/HANDBUCH.md) (Bedienung, Architektur, Netz) und [Betrie
 ## Datenschutz in einem Satz
 
 Inhalte gehen nur von Browser zu Browser und werden nirgends gespeichert. Die Vermittlung und die STUN/TURN-Server
-sehen IP-Adressen, aber keine Inhalte – siehe [Betrieb → Datenschutz](docs/BETRIEB.md#datenschutz).
+sehen IP-Adressen (die Vermittlung auch den Anzeigenamen), aber keine Zettel, Stimmen oder Schätzungen –
+siehe [Betrieb → Datenschutz](docs/BETRIEB.md#datenschutz). Wer Pinnwandel selbst hostet, füllt Impressum und
+Datenschutzerklärung über die eigene Konfiguration ([Betrieb → Impressum](docs/BETRIEB.md#impressum-und-datenschutzerklärung)).
 
 ## Mitmachen
 
