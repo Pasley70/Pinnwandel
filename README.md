@@ -32,7 +32,7 @@ ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in 
 ## Ausprobieren
 
 ```bash
-git clone https://github.com/Pasley70/pinnwandel.git
+git clone https://github.com/Pasley70/Pinnwandel.git
 cd pinnwandel
 python3 tools/devserver.py
 ```
