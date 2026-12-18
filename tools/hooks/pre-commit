@@ -1,5 +1,11 @@
 #!/bin/sh
 # Vor jedem Commit: Prüfungen (vor allem: keine Zugangsdaten ins Git).
-# Einschalten (einmal pro Klon):  git config core.hooksPath tools/hooks
-# Notfalls überspringen:          git commit --no-verify
+#
+# Einschalten, einmal pro Klon – als Kopie:
+#   cp tools/hooks/pre-commit .git/hooks/pre-commit
+# Bewusst nicht per „git config core.hooksPath tools/hooks“: Dann würde jede Hook-Datei, die später
+# über einen Merge in tools/hooks/ landet, ohne Zutun aktiv (z. B. ein post-merge bei git pull).
+#
+# Der Hook startet tools/check.py aus dem Arbeitsordner – also aus dem Stand, der gerade ausgecheckt ist.
+# Fremde Branches darum erst lesen, dann hier committen. Notfalls überspringen: git commit --no-verify
 exec python3 "$(git rev-parse --show-toplevel)/tools/check.py"

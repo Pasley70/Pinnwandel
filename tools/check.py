@@ -112,6 +112,29 @@ for name in legal.PAGES:
         except ValueError as e:
             errors.append(f"public/{name}: {e}")
 
+# 3c. Bauen klappt so, wie es eine fremde Pipeline aufrufen würde (tools/build.py)
+import build  # noqa: E402
+with tempfile.TemporaryDirectory() as tmp:
+    out = pathlib.Path(tmp) / "dist"
+    try:
+        build.build("check", out, {**example, "operator": example.get("_operator_beispiel", {})}, "check", "")
+        shipped = json.loads((out / "config.json").read_text(encoding="utf-8"))
+        if "operator" in shipped or any(k.startswith("_") for k in shipped):
+            errors.append("tools/build.py: config.json enthält Kommentare oder Betreiber-Angaben")
+        for f in ("index.html", "robots.txt", *legal.PAGES):
+            if not (out / f).is_file():
+                errors.append(f"tools/build.py: {f} fehlt im Ergebnis")
+    except (SystemExit, OSError, ValueError) as e:
+        errors.append(f"tools/build.py: {e}")
+
+# 3d. Git-Hooks nicht aus einem Ordner des Repos laden (sonst wird jede neue Hook-Datei von selbst aktiv)
+try:
+    hp = subprocess.run(["git", "config", "--get", "core.hooksPath"], cwd=ROOT, capture_output=True, text=True, timeout=5).stdout.strip()
+except Exception:
+    hp = ""
+if hp and (ROOT / hp).resolve().is_relative_to(ROOT) and not (ROOT / hp).resolve().is_relative_to(ROOT / ".git"):
+    notes.append(f"core.hooksPath zeigt auf {hp} im Repo. Sicherer: git config --unset core.hooksPath && cp tools/hooks/pre-commit .git/hooks/")
+
 # 4. Syntax (optional, mit Node)
 node = shutil.which("node")
 if node:

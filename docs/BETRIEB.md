@@ -14,7 +14,7 @@ Zum Entwickeln und Ausspielen reichen `python3`, `git`, `rsync` und `ssh`. Auf e
 |---|---|---|---|
 | `public/` | Die App: HTML, CSS, JS, `dor.md`, `.htaccess`, Vorlagen für Impressum und Datenschutz | **ja, nur dieser** | ja |
 | `config/` | Umgebungen und Ausspiel-Ziele | nur `config.json` (wird erzeugt) | nur die Vorlagen |
-| `tools/` | Dev-Server, Ausspielen, Prüfungen, Git-Hook | nein | ja |
+| `tools/` | Bauen, Ausspielen, Dev-Server, Prüfungen, Git-Hook – alles optional, siehe [Eigene Pipeline](#eigene-pipeline-statt-deploysh) | nein | ja |
 | `docs/` | Handbuch, Betrieb | nein | ja |
 | `.github/` | Automatische Prüfung bei jedem Push | nein | ja |
 
@@ -134,6 +134,33 @@ Was passiert:
    Ordner wird so nie leergeräumt.
 5. Kurzer Abruf von `URL/config.json`: kommt die neue Version an? Und kommt `js/app.js` als JavaScript?
 
+Schritt 3 ist `tools/build.py` und lässt sich auch allein aufrufen (siehe unten).
+
+### Eigene Pipeline statt deploy.sh
+
+`tools/` ist kein Muss. `deploy.sh` ist nur ein bequemer Weg für rsync und SSH. Wer schon eine Pipeline hat
+(GitHub Actions, GitLab CI, Jenkins …), braucht davon einen Schritt:
+
+```bash
+python3 tools/build.py prod dist/ --config /pfad/zur/prod.json
+```
+
+Danach den Inhalt von `dist/` hochladen, womit auch immer. `build.py` braucht nur Python 3 ohne Pakete und
+erledigt, was sonst fehlen würde: `config.json` ohne Kommentare und Betreiber-Angaben, Impressum und
+Datenschutz mit den Angaben aus `operator` (bei `prod` nur, wenn sie vollständig sind), eine passende `robots.txt`.
+Ohne `--config` nimmt es `config/<umgebung>.json`. Ohne Git die Version mitgeben: `--version v1.2.3`.
+
+Ganz ohne `tools/` geht es auch: `public/` unverändert ausliefern, optional mit einer eigenen `config.json`.
+Dann aber Impressum und Datenschutz selbst schreiben – die Dateien in `public/` sind Vorlagen mit Platzhaltern.
+
+| Werkzeug | Wofür | Nötig? |
+|---|---|---|
+| `build.py` (nutzt `legal.py`) | auslieferbaren Ordner bauen | empfohlen, in jeder Pipeline |
+| `check.py` | Zugangsdaten, Importe, Syntax, Prüfsumme, Probe-Build | empfohlen, in der CI |
+| `deploy.sh` | bauen und per rsync ausspielen, mit Sicherheitsnetz | optional |
+| `devserver.py` | lokal entwickeln | optional |
+| `hooks/pre-commit` | `check.py` vor jedem Commit | optional |
+
 ### Einrichten (einmalig)
 
 1. **Ziele eintragen:**
@@ -209,12 +236,41 @@ Für Produktion den Fehler auf `main` rückgängig machen (`git revert <commit>`
 - **Git-Hook** (einmal pro Klon): prüft vor jedem Commit mit `tools/check.py`.
 
   ```bash
-  git config core.hooksPath tools/hooks
+  cp tools/hooks/pre-commit .git/hooks/pre-commit
   ```
+
+  Bewusst als Kopie und nicht per `git config core.hooksPath tools/hooks`: Dann würde jede Hook-Datei, die
+  später über einen Merge in `tools/hooks/` landet, ohne Zutun aktiv – etwa ein `post-merge` beim nächsten
+  `git pull`. `tools/check.py` weist darauf hin, falls `core.hooksPath` noch auf einen Ordner im Repo zeigt.
 
 - **GitHub Actions** (`.github/workflows/check.yml`): dieselbe Prüfung bei jedem Push und Pull Request,
   zusätzlich mit JavaScript-Syntaxprüfung. Kein Ausspielen von GitHub aus – das bleibt bei `tools/deploy.sh`,
-  damit die Zugangsdaten nur auf deinem Rechner liegen.
+  damit die Zugangsdaten nur auf deinem Rechner liegen. Der Workflow hat nur Leserechte, keine Secrets und
+  nutzt außer `actions/checkout` (auf einen Commit festgelegt) keine fremden Actions.
+
+### Fremde Änderungen
+
+- **Ins Repo kommt nur, wer Schreibrechte hat.** Alle anderen können einen Pull Request vorschlagen.
+  Übernommen wird er erst, wenn jemand mit Schreibrechten ihn zusammenführt.
+- **Git überträgt keine Hooks.** Weder Klonen noch Pullen richtet einen Hook ein. Er läuft nur, wenn du ihn
+  selbst kopierst (siehe oben).
+- **Pull Requests aus Forks** laufen in der GitHub-Prüfung ohne Schreibrechte und ohne Secrets. Sie können
+  darüber nichts im Repo ändern und nichts ausspielen.
+- **Genau lesen, was Code ausführt:** Änderungen an `tools/` und `.github/` laufen auf deinem Rechner bzw. in der
+  CI, Änderungen an `public/` (vor allem `public/js/vendor/` samt Prüfsumme) bei allen im Browser.
+- **Fremden Code nicht im Arbeitsordner starten.** Hook, `check.py`, `deploy.sh` und `devserver.py` laufen mit
+  deinen Rechten und können deinen SSH-Schlüssel nutzen. Einen fremden Branch erst im Diff lesen und zum
+  Ausprobieren einen separaten Klon nehmen.
+
+Empfohlene Einstellungen für ein öffentliches Repo auf GitHub:
+
+| Wo | Was |
+|---|---|
+| Konto | Zwei-Faktor-Anmeldung oder Passkey |
+| Settings → Rules → Rulesets | Branch `main`: Löschen und Force-Push sperren. Tags `v*`: Löschen und Ändern sperren |
+| Settings → Actions → General | Fork-Workflows: Freigabe für alle externen Beitragenden verlangen. Workflow-Rechte: nur lesen. Actions dürfen keine Pull Requests anlegen oder freigeben |
+| Settings → Code security | Private vulnerability reporting einschalten (siehe `SECURITY.md`) |
+| Settings → General → Features | Nicht genutzte Bereiche wie Wiki ausschalten |
 
 ---
 

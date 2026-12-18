@@ -1,5 +1,10 @@
-# Prüft jeden Push und Pull Request mit tools/check.py (Zugangsdaten, Importe, Syntax, Prüfsumme).
+# Prüft jeden Push und Pull Request mit tools/check.py (Zugangsdaten, Importe, Syntax, Prüfsumme, Probe-Build).
 # Ausgespielt wird nicht von hier, sondern mit tools/deploy.sh – die Zugangsdaten bleiben lokal.
+#
+# Absichtlich schmal, damit auch ein Pull Request aus einem fremden Fork nichts anrichten kann:
+#   - nur Leserechte (permissions), keine Secrets, kein pull_request_target
+#   - einzige fremde Action ist actions/checkout, festgelegt auf einen Commit statt auf ein verschiebbares Tag
+#   - Python 3 und Node bringt das Ubuntu-Image mit
 name: Prüfen
 
 on:
@@ -14,12 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.12"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
+          persist-credentials: false
       - name: Prüfungen
         run: python3 tools/check.py

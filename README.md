@@ -57,7 +57,7 @@ Nötig ist nur Python 3 für den Dev-Server. Jeder andere statische Webserver au
 ```
 public/      die App – nur dieser Ordner kommt auf den Webserver
 config/      Umgebungen (dev, test, prod) – im Repo nur Vorlagen
-tools/       devserver.py · deploy.sh · check.py
+tools/       build.py · deploy.sh · check.py · devserver.py – optional, jede Pipeline geht
 docs/        Handbuch und Betrieb
 ```
 
@@ -74,7 +74,8 @@ Datenschutzerklärung über die eigene Konfiguration ([Selbst betreiben → Impr
 ## Mitmachen
 
 Fehler und Ideen gern als Issue. Sicherheitslücken bitte nicht öffentlich, sondern wie in [SECURITY.md](SECURITY.md) beschrieben.
-Vor einem Pull Request: `python3 tools/check.py`.
+Vor einem Pull Request: `python3 tools/check.py`. Pull Requests werden vor dem Zusammenführen gelesen –
+Änderungen an `tools/`, `.github/` und `public/js/vendor/` besonders genau.
 
 ## Lizenz
 

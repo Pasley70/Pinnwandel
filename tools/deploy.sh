@@ -7,9 +7,9 @@
 #   tools/deploy.sh test --first     # erstes Mal in einen Ordner: lädt hoch, löscht nichts
 #   tools/deploy.sh prod --yes       # ohne Rückfrage (z. B. aus einem Skript)
 #
-# Ablauf: Prüfungen (tools/check.py) → public/ in einen Zwischenordner kopieren → config/<umgebung>.json
-# als config.json dazulegen, mit Version und Commit → per rsync zum Ziel aus config/deploy.env →
-# kurzer Abruf der Seite, ob der neue Stand ankommt.
+# Ablauf: Prüfungen (tools/check.py) → bauen in einen Zwischenordner (tools/build.py: public/, config.json,
+# Impressum, Datenschutz, robots.txt) → per rsync zum Ziel aus config/deploy.env → kurzer Abruf der Seite.
+# Eigene Pipeline? Dann reicht tools/build.py, dieses Skript ist optional.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -60,32 +60,10 @@ else
   VERSION="ohne-git"; COMMIT=""; BRANCH=""
 fi
 
-# --- Zwischenordner bauen ---
+# --- Zwischenordner bauen (tools/build.py – lässt sich ohne deploy.sh auch aus jeder anderen Pipeline aufrufen) ---
 STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
-rsync -a --exclude '.DS_Store' --exclude 'config.json' public/ "$STAGE/"
-CFG="config/$ENV.json"
-[ -f "$CFG" ] || say "Hinweis: $CFG fehlt – Pinnwandel läuft dort mit Standardwerten (ohne TURN)."
-python3 - "$CFG" "$ENV" "$VERSION" "$COMMIT" > "$STAGE/config.json" <<'PY'
-import json, pathlib, sys, datetime
-cfg, env, version, commit = sys.argv[1:5]
-p = pathlib.Path(cfg)
-data = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
-data = {k: v for k, v in data.items() if not k.startswith("_") and k != "operator"}  # Kommentare und Betreiber-Angaben nicht in config.json
-data["env"] = env
-data["build"] = {"version": version, "commit": commit, "date": datetime.date.today().isoformat(), "env": env}
-print(json.dumps(data, ensure_ascii=False, indent=1))
-PY
+python3 tools/build.py "$ENV" "$STAGE" --version "$VERSION" --commit "$COMMIT" || die "Bauen fehlgeschlagen – nichts ausgespielt."
 printf '%s %s %s\n' "$VERSION" "$COMMIT" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$STAGE/$MARKER"
-
-# Impressum und Datenschutz mit den Betreiber-Angaben aus config/<umgebung>.json füllen
-if ! python3 tools/legal.py check "$ENV" >/dev/null; then
-  [ "$ENV" = prod ] && { python3 tools/legal.py check "$ENV" >&2 || true; die "Ohne vollständiges Impressum geht nichts nach Produktion."; }
-  say "Hinweis: Betreiber-Angaben in $CFG unvollständig – Impressum und Datenschutz zeigen Lücken (python3 tools/legal.py check $ENV)."
-fi
-python3 tools/legal.py render "$ENV" "$STAGE" || die "Impressum/Datenschutz ließen sich nicht erzeugen."
-
-# Suchmaschinen: Produktion ja, Test nein
-if [ "$ENV" = prod ]; then printf 'User-agent: *\nAllow: /\n' > "$STAGE/robots.txt"; else printf 'User-agent: *\nDisallow: /\n' > "$STAGE/robots.txt"; fi
 
 # --- Sicherheitsnetz: nur dort löschen, wo schon einmal Pinnwandel ausgespielt wurde ---
 if rsync ${SSH_OPTS[@]+"${SSH_OPTS[@]}"} --list-only "${TARGET}${MARKER}" >/dev/null 2>&1; then

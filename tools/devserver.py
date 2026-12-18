@@ -13,23 +13,14 @@ import argparse
 import http.server
 import json
 import pathlib
-import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import build  # noqa: E402  (tools/build.py)
 import legal  # noqa: E402  (tools/legal.py)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "public"
-
-
-def build_info(env):
-    def git(*args):
-        try:
-            return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=3).stdout.strip()
-        except Exception:
-            return ""
-    return {"version": git("describe", "--tags", "--always", "--dirty") or "dev", "commit": git("rev-parse", "--short", "HEAD"), "env": env}
 
 
 def main():
@@ -72,9 +63,8 @@ def main():
                     data = json.loads(cfg_file.read_text(encoding="utf-8"))
                 except ValueError as e:
                     return self.send_error(500, f"{cfg_file.name} ist kein gültiges JSON: {e}")
-                data.setdefault("env", a.env)
-                data.pop("operator", None)  # nur für Impressum und Datenschutz, nicht für die App
-                data["build"] = build_info(a.env)
+                version, commit = build.git_info()
+                data = build.client_config(data, a.env, version or "dev", commit)  # wie beim Bauen: ohne operator
                 return self.send_body(json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
             super().do_GET()
 

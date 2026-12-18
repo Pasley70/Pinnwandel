@@ -5,6 +5,16 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Neu
+- `tools/build.py`: baut den auslieferbaren Ordner (config.json, Impressum, Datenschutz, robots.txt) für jede
+  Pipeline. `deploy.sh` und der Dev-Server nutzen ihn ebenfalls; `check.py` macht einen Probe-Build.
+
+### Geändert
+- Git-Hook wird nach `.git/hooks/` kopiert statt per `core.hooksPath` aus `tools/hooks/` geladen. Neue Hook-Dateien
+  aus dem Repo werden so nie von selbst aktiv. `check.py` weist auf die alte Einrichtung hin.
+- GitHub-Prüfung: `actions/checkout` auf einen Commit festgelegt, ohne gespeicherte Zugangsdaten, keine weiteren Actions.
+- Doku: Selbst betreiben allgemein beschrieben, mit Abschnitten zu eigener Pipeline und fremden Änderungen.
+
 ## [0.9.1] – 2026-12-18
 
 Bereit für den Livebetrieb auf eigenem Webspace.
