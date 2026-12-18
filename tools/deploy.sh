@@ -109,13 +109,18 @@ rsync ${SSH_OPTS[@]+"${SSH_OPTS[@]}"} "${FLAGS[@]}" "${DELETE[@]+"${DELETE[@]}"}
 
 if [ "$DRY" = 1 ]; then say "Probelauf – nichts geändert."; exit 0; fi
 mkdir -p config && printf '%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%d %H:%M')" "$ENV" "$VERSION" "$TARGET" >> config/deploy.log
+say "✓ Übertragen nach $TARGET"
 
-# --- Kurzer Abruf: kommt der neue Stand an? ---
+# --- Kurzer Abruf: kommt der neue Stand an? (Nur Hinweise – ein Fehler hier bricht nichts mehr ab.) ---
 if [ -n "$URL" ]; then
   got="$(curl -fsS --max-time 10 "${URL%/}/config.json" 2>/dev/null | python3 -c 'import sys,json; print(json.load(sys.stdin)["build"]["version"])' 2>/dev/null || true)"
-  type="$(curl -fsSI --max-time 10 "${URL%/}/js/app.js" 2>/dev/null | tr -d '\r' | awk -F': ' 'tolower($1)=="content-type"{print $2}')"
-  if [ "$got" = "$VERSION" ]; then say "✓ $URL meldet $got"; else say "⚠ $URL meldet „${got:-nichts}“ statt $VERSION (Cache, falsches Ziel oder Seite nicht erreichbar?)"; fi
-  case "$type" in *javascript*) ;; *) say "⚠ js/app.js kommt als „${type:-?}“ – ES-Module brauchen text/javascript (siehe public/.htaccess)";; esac
+  if [ "$got" = "$VERSION" ]; then
+    say "✓ $URL meldet $got"
+    type="$(curl -fsSI --max-time 10 "${URL%/}/js/app.js" 2>/dev/null | tr -d '\r' | awk -F': ' 'tolower($1)=="content-type"{print $2}' || true)"
+    case "$type" in *javascript*) ;; *) say "⚠ js/app.js kommt als „${type:-?}“ – ES-Module brauchen text/javascript (siehe public/.htaccess)";; esac
+  else
+    say "⚠ $URL meldet „${got:-nichts}“ statt $VERSION – Domain noch nicht verbunden, kein HTTPS, Cache oder falscher Ordner?"
+  fi
 fi
 if [ "$ENV" = prod ] && ! git describe --tags --exact-match >/dev/null 2>&1; then
   say "Tipp: Diesen Stand als Version markieren, z. B.: git tag -a v0.9.0 -m 'Version 0.9.0' && git push --tags"
