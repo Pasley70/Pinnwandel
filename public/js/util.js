@@ -1,0 +1,116 @@
+// Kleine Helfer ohne Abhängigkeiten.
+
+export const esc = (s) =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const ALPH = 'abcdefghijkmnpqrstuvwxyz23456789';
+export function uid(n = 10) {
+  const a = crypto.getRandomValues(new Uint8Array(n));
+  let s = '';
+  for (const b of a) s += ALPH[b & 31];
+  return s;
+}
+
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export function throttle(fn, ms) {
+  let last = 0, timer = null, args = null;
+  return (...a) => {
+    args = a;
+    const rem = ms - (Date.now() - last);
+    if (rem <= 0) {
+      clearTimeout(timer); timer = null; last = Date.now(); fn(...args);
+    } else if (!timer) {
+      timer = setTimeout(() => { timer = null; last = Date.now(); fn(...args); }, rem);
+    }
+  };
+}
+
+export function debounce(fn, ms) {
+  let t = null;
+  const f = (...a) => { clearTimeout(t); t = setTimeout(() => { t = null; fn(...a); }, ms); };
+  f.flush = () => { if (t) { clearTimeout(t); t = null; fn(); } };
+  return f;
+}
+
+export function hash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+const WORDS = ['OTTER', 'KEKS', 'BREZEL', 'KOMPASS', 'PINGUIN', 'WOLKE', 'KAKTUS', 'ANKER', 'MOND', 'RAKETE',
+  'LAMA', 'TOAST', 'DACKEL', 'PAPAYA', 'IGEL', 'KOMET', 'WAFFEL', 'ZEBRA', 'MANGO', 'TUKAN', 'FALKE', 'NUDEL'];
+export function genCode() {
+  return `${WORDS[Math.floor(Math.random() * WORDS.length)]}-${10 + Math.floor(Math.random() * 90)}`;
+}
+
+// Codes werden Teil der Peer-ID: nur A-Z, 0-9 und Bindestrich.
+export function normCode(c) {
+  return String(c || '').trim().toUpperCase()
+    .replace(/Ä/g, 'AE').replace(/Ö/g, 'OE').replace(/Ü/g, 'UE').replace(/ß/g, 'SS')
+    .replace(/[\s_]+/g, '-').replace(/[^A-Z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '')
+    .slice(0, 24);
+}
+
+export function fmtTime(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export function initials(name) {
+  const w = String(name || '?').trim().split(/\s+/);
+  return ((w[0]?.[0] || '?') + (w[1]?.[0] || '')).toUpperCase();
+}
+
+export const avatar = (p, cls = '') =>
+  `<span class="av ${cls}" style="--c:${esc(p.color)}" title="${esc(p.name)}">${esc(initials(p.name))}</span>`;
+
+export function ago(ts) {
+  const m = Math.round((Date.now() - ts) / 60000);
+  if (m < 1) return 'gerade eben';
+  if (m < 60) return `vor ${m} min`;
+  const h = Math.round(m / 60);
+  return h < 24 ? `vor ${h} h` : `vor ${Math.round(h / 24)} T`;
+}
+
+export async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch { /* Fallback unten */ }
+  const ta = document.createElement('textarea');
+  ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+/** Formatiert kopieren: HTML für Confluence, Word & Co., Klartext als Rückfall. */
+export async function copyRich(html, plain) {
+  try {
+    if (window.ClipboardItem && navigator.clipboard?.write) {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([plain], { type: 'text/plain' }),
+      })]);
+      return true;
+    }
+  } catch { /* Fallback unten */ }
+  // Fallback: Kopier-Ereignis abfangen und beide Formate selbst setzen.
+  let ok = false;
+  const onCopy = (e) => { e.clipboardData.setData('text/html', html); e.clipboardData.setData('text/plain', plain); e.preventDefault(); ok = true; };
+  document.addEventListener('copy', onCopy);
+  try { document.execCommand('copy'); } catch { ok = false; }
+  document.removeEventListener('copy', onCopy);
+  return ok;
+}
+
+export function download(name, text, type = 'text/markdown;charset=utf-8') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}

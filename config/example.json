@@ -1,0 +1,32 @@
+{
+  "_hinweis": "Vorlage. Kopieren nach config/dev.json, config/test.json oder config/prod.json (nicht im Git) und anpassen. Jeder Eintrag ist optional; ohne Datei laufen die Standardwerte. Schlüssel mit _ am Anfang sind Kommentare und werden ignoriert. Details: docs/BETRIEB.md",
+
+  "env": "dev",
+
+  "_peerServer": "Eigener PeerJS-Server statt 0.peerjs.com. Beispiel: { \"host\": \"peer.pinnwandel.de\", \"port\": 443, \"path\": \"/\", \"secure\": true }",
+  "peerServer": null,
+
+  "_stunServers": "Leer lassen = Google und Cloudflare.",
+  "stunServers": [],
+
+  "_turnServers": "Optional, nur Plan B für blockierte Netze. Feste Zugangsdaten, z. B. Metered (Dashboard → TURN Credentials). Sie sind im Browser lesbar: beim Anbieter ein festes Limit setzen.",
+  "turnServers": [],
+  "_turnServers_beispiel": [
+    {
+      "urls": [
+        "turn:standard.relay.metered.ca:80",
+        "turn:standard.relay.metered.ca:80?transport=tcp",
+        "turn:standard.relay.metered.ca:443",
+        "turns:standard.relay.metered.ca:443?transport=tcp"
+      ],
+      "username": "BENUTZER-AUS-DEM-DASHBOARD",
+      "credential": "PASSWORT-AUS-DEM-DASHBOARD"
+    }
+  ],
+
+  "_turnCredentialsUrl": "Optional statt oder zusätzlich zu turnServers: Adresse, die frische TURN-Zugangsdaten liefert. Beispiel Metered: https://DEINE-APP.metered.live/api/v1/turn/credentials?apiKey=DEIN-API-KEY",
+  "turnCredentialsUrl": "",
+
+  "_dorUrl": "Definition of Ready für alle. Standard: dor.md neben index.html.",
+  "dorUrl": "dor.md"
+}

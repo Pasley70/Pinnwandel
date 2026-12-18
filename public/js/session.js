@@ -1,0 +1,169 @@
+// Einheitliche Schnittstelle für die Oberfläche – egal ob Moderation (lokaler Host) oder Gast (Netz).
+//   send(msg) -> seq,  on('state'|'fx'|'status', fn),  last (letzte Sicht),  pid,  offset (Uhr-Versatz zum Host)
+
+import { openClient } from './net.js';
+import { uid } from './util.js';
+
+// Wiederverbinden mit wachsendem Abstand: 1 s, 2 s, 4 s … bis 60 s, leicht gestreut, nach 30 Minuten Schluss.
+// Jeder Versuch ist eine neue Anmeldung bei der Vermittlung. Die zählt Anmeldungen je IP-Adresse – und in
+// Firmen teilen sich viele Leute eine. Vergessene Tabs (Raum längst zu) sollen sie nicht für alle sperren.
+const RETRY = { first: 1000, max: 60000, giveUp: 30 * 60000 };
+const spread = (ms) => Math.round(ms * (0.8 + Math.random() * 0.4)); // nicht alle Gäste im selben Takt
+
+class Emitter {
+  constructor() { this.handlers = {}; }
+  on(t, fn) { (this.handlers[t] ||= []).push(fn); }
+  emit(t, ...a) { (this.handlers[t] || []).forEach((fn) => fn(...a)); }
+  off() { this.handlers = {}; }
+}
+
+export class LocalSession extends Emitter {
+  constructor(host) {
+    super();
+    this.host = host;
+    this.pid = host.modPid;
+    this.isHost = true;
+    this.seq = 0;
+    this.offset = 0;
+    this.last = null;
+    host.attachLocal({
+      state: (s) => { this.last = s; this.emit('state', s); },
+      fx: (m) => this.emit('fx', m),
+    });
+  }
+  send(m) { m.seq = ++this.seq; this.host.receive(this.pid, m); return m.seq; }
+  close() { this.off(); }
+}
+
+export class NetSession extends Emitter {
+  constructor({ mode, code, name, pid, secret }) {
+    super();
+    Object.assign(this, { mode, code, name });
+    this.pid = pid || 'p' + uid(8);
+    this.secret = secret || uid(16);
+    this.seq = 0;
+    this.offset = 0;
+    this.last = null;
+    this.closed = false;
+    this.reconnecting = false;
+  }
+
+  /** opts: { onPhase, signal } – nur beim ersten Beitreten; Wiederverbinden läuft still im Hintergrund. */
+  async connect(opts = {}) {
+    const t = await openClient(this.mode, this.code, { ...opts, name: this.name });
+    if (this.closed) { t.destroy(); throw new Error('closed'); }
+    this.t = t;
+    this.lastRx = Date.now();
+    t.onData = (m) => this.onData(m);
+    t.onClose = () => this.lost();
+    clearInterval(this.hb);
+    this.hb = setInterval(() => {
+      this.t?.send({ t: 'ping' });
+      // Nur im Vordergrund prüfen: Hintergrund-Tabs werden gedrosselt und wären sonst „tot“.
+      if (document.visibilityState === 'visible' && Date.now() - this.lastRx > 15000) this.lost();
+    }, 3000);
+    if (!this.onVis) {
+      this.onVis = () => {
+        if (document.visibilityState !== 'visible') return;
+        // Wieder vorne und gerade ohne Verbindung: nicht bis zum nächsten (vielleicht fernen) Versuch warten.
+        if (this.reconnecting) { if (Date.now() - (this.lastTry || 0) > 10000) this.retryNow(); return; }
+        if (!this.t) return;
+        this.lastRx = Math.max(this.lastRx, Date.now() - 5000);
+        this.t.send({ t: 'ping' });
+      };
+      document.addEventListener('visibilitychange', this.onVis);
+      this.onOnline = () => this.retryNow(); // Netz wieder da
+      window.addEventListener('online', this.onOnline);
+    }
+    return new Promise((res, rej) => {
+      this.waiting = { res, rej };
+      setTimeout(() => { if (this.waiting) { this.waiting = null; rej(Object.assign(new Error('timeout'), { stage: 'join' })); } }, 8000);
+      t.send({ t: 'join', pid: this.pid, secret: this.secret, name: this.name });
+    });
+  }
+
+  onData(m) {
+    if (!m || typeof m !== 'object') return;
+    this.lastRx = Date.now();
+    switch (m.t) {
+      case 'welcome':
+        this.pid = m.pid;
+        this.waiting?.res(); this.waiting = null;
+        this.lostAt = null; this.lastErr = null; this.gaveUp = false;
+        this.emit('status', 'online');
+        break;
+      case 'state':
+        this.offset = m.now - Date.now();
+        this.last = m.s;
+        this.emit('state', m.s);
+        break;
+      case 'pong': this.offset = m.now - Date.now(); break;
+      case 'bye': this.emit('status', 'host-left'); break;
+      case 'error':
+        if (this.waiting) { this.waiting.rej(Object.assign(new Error(m.code), { stage: 'join' })); this.waiting = null; }
+        else this.emit('status', 'error:' + m.code);
+        break;
+      default: this.emit('fx', m);
+    }
+  }
+
+  lost() {
+    if (this.closed || this.reconnecting) return;
+    this.reconnecting = true;
+    clearInterval(this.hb);
+    try { this.t?.destroy(); } catch { /* egal */ }
+    this.t = null;
+    if (this.waiting) { this.waiting.rej(new Error('network')); this.waiting = null; }
+    this.lostAt = this.lostAt || Date.now();
+    this.emit('status', 'reconnecting', { since: this.lostAt });
+    this.retry(RETRY.first);
+  }
+
+  async retry(delay) {
+    clearTimeout(this.retryTimer); this.retryTimer = null;
+    if (this.closed || this.trying) return;
+    this.trying = true;
+    this.lastTry = Date.now();
+    try {
+      await this.connect();
+      this.reconnecting = false;
+    } catch (e) {
+      if (this.closed) return;
+      // Warum klappt es nicht? Für den Hinweis im Raum (z. B. „Raum nicht gefunden“ = Moderation weg).
+      this.lastErr = e;
+      if (Date.now() - this.lostAt > RETRY.giveUp) {
+        this.gaveUp = true; // Schluss mit automatischen Versuchen – der Knopf im Banner startet neu
+        this.emit('status', 'gaveup', { since: this.lostAt, err: e });
+        return;
+      }
+      this.emit('status', 'reconnecting', { since: this.lostAt, err: e, delay });
+      this.retryTimer = setTimeout(() => this.retry(Math.min(delay * 2, RETRY.max)), spread(delay));
+    } finally {
+      this.trying = false;
+    }
+  }
+
+  /** Sofort neu versuchen: Knopf im Banner, Netz wieder da, Tab wieder vorne. */
+  retryNow() {
+    if (this.closed || !this.reconnecting || this.trying) return;
+    if (this.gaveUp) { this.gaveUp = false; this.lostAt = Date.now(); this.emit('status', 'reconnecting', { since: this.lostAt }); }
+    this.retry(RETRY.first);
+  }
+
+  send(m) {
+    m.seq = ++this.seq;
+    this.t?.send(m);
+    return m.seq;
+  }
+
+  close() {
+    this.closed = true;
+    if (this.waiting) { this.waiting.rej(new Error('cancel')); this.waiting = null; }
+    clearInterval(this.hb);
+    clearTimeout(this.retryTimer);
+    if (this.onVis) document.removeEventListener('visibilitychange', this.onVis);
+    if (this.onOnline) window.removeEventListener('online', this.onOnline);
+    try { this.t?.destroy(); } catch { /* egal */ }
+    this.off();
+  }
+}

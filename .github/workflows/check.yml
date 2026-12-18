@@ -1,0 +1,25 @@
+# Prüft jeden Push und Pull Request mit tools/check.py (Zugangsdaten, Importe, Syntax, Prüfsumme).
+# Ausgespielt wird nicht von hier, sondern mit tools/deploy.sh – die Zugangsdaten bleiben lokal.
+name: Prüfen
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Prüfungen
+        run: python3 tools/check.py

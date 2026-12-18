@@ -1,0 +1,57 @@
+# Pinnwandel – Einstellungen für Apache (bei den meisten Webhostern Standard).
+# Andere Server (nginx, Caddy, Netlify …): gleiche Header setzen, siehe docs/BETRIEB.md.
+# Jeder Block ist mit <IfModule> abgesichert: Fehlt ein Modul beim Hoster, wird er übersprungen statt Fehler 500.
+
+Options -Indexes
+DirectoryIndex index.html
+
+# --- HTTPS erzwingen (WebRTC und die Zwischenablage brauchen es ohnehin) ---
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# --- Versteckte Dateien (.htaccess, .DS_Store, Deploy-Marker …) nie ausliefern ---
+<IfModule mod_authz_core.c>
+  <FilesMatch "^\.">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+
+# --- Richtige Typen: ES-Module brauchen text/javascript, sonst lädt der Browser sie nicht ---
+<IfModule mod_mime.c>
+  AddType text/javascript .js
+  AddType application/json .json
+  AddType text/markdown .md
+  AddCharset utf-8 .html .js .css .json .md
+</IfModule>
+
+# --- Sicherheits-Header ---
+# Die eigentliche Content-Security-Policy steht als <meta> in index.html (läuft so auf jedem Hoster).
+# Hier nur, was per <meta> nicht geht: Einbetten in fremde Seiten verbieten.
+<IfModule mod_headers.c>
+  Header always set Content-Security-Policy "frame-ancestors 'none'"
+  Header always set X-Frame-Options "DENY"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  # HSTS: Browser kommen 180 Tage nur noch per HTTPS. Erst aktivieren lassen, wenn HTTPS sicher läuft.
+  Header always set Strict-Transport-Security "max-age=15552000" "expr=%{HTTPS} == 'on'"
+
+  # Kein Build, keine Prüfsummen im Dateinamen: Browser fragen bei jedem Laden kurz nach (ETag),
+  # dadurch gilt ein neuer Stand sofort nach dem Ausspielen.
+  <FilesMatch "\.(html|js|css|md|json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <Files "config.json">
+    Header set Cache-Control "no-store"
+  </Files>
+</IfModule>
+
+# --- Komprimieren ---
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/json text/markdown image/svg+xml
+</IfModule>

@@ -1,0 +1,122 @@
+// Wachsende Spalten – reine Rechnung ohne DOM, bei allen gleich.
+//
+// Ragt ein Zettel über den Rand seines Felds, wächst das Feld (Breite oder Höhe) und schiebt
+// die Nachbarn beiseite: wächst es nach rechts, rücken die Felder rechts davon nach rechts;
+// nach links entsprechend nach links. Wächst eins nach unten oder oben, wachsen alle mit –
+// die Reihe bleibt gleich hoch. Fehlt der Grund, schrumpft alles bis zur Grundgröße zurück.
+//
+// Dafür speichern Zettel ihre Lage im Grundraster des Formats plus einen Anker `az`:
+//   az = Feld, in dem (oder überlappend mit dem) der Zettel liegt → wandert mit dem Feld mit
+//        und bestimmt dessen Größe.
+//   az = null → liegt frei daneben, ändert keine Feldgröße, rückt aber mit, wie sich die
+//        Felder um ihn herum dehnen (wie die Pfeile dazwischen).
+// Gezeichnet wird die Welt-Lage = Grundraster + Verschiebung.
+
+import { NOTE_W, NOTE_H } from './formats.js';
+
+export const PAD = 20;   // Luft zwischen Zettel und Feldrand
+export const HEAD = 100; // Kopf des Felds (Symbol, Titel, Frage): Zettel darüber schieben das Feld nach oben
+
+const area = (a, b) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+/** Feld mit der größten Überdeckung – oder null, wenn der Zettel kein Feld berührt. */
+export function overlapZone(rects, x, y, w = NOTE_W, h = NOTE_H) {
+  let best = null, top = 0;
+  for (const r of rects) {
+    const a = area({ x, y, w, h }, r);
+    if (a > top) { top = a; best = r.id; }
+  }
+  return best;
+}
+
+/** Anker eines Zettels. Alte Räume kennen `az` nicht: dann zählt die Lage im Grundraster. */
+export const anchorOf = (n, fmt) => (n.az !== undefined ? n.az : overlapZone(fmt.zones, n.x, n.y));
+
+// Stückweise lineare, streng steigende Abbildung über Stützstellen [basis, welt]; außen Steigung 1.
+function pwl(knots) {
+  const run = (i, o) => (t) => {
+    const k0 = knots[0], kn = knots[knots.length - 1];
+    if (t <= k0[i]) return t + k0[o] - k0[i];
+    for (let j = 1; j < knots.length; j++) {
+      const a = knots[j - 1], b = knots[j];
+      if (t <= b[i]) return b[i] === a[i] ? b[o] : a[o] + ((t - a[i]) * (b[o] - a[o])) / (b[i] - a[i]);
+    }
+    return t + kn[o] - kn[i];
+  };
+  return { fwd: run(0, 1), inv: run(1, 0) };
+}
+
+/**
+ * Layout für die aktuellen Zettel.
+ * @param fmt     Format (Grundraster: fmt.zones)
+ * @param roots   Zettel bzw. Stapel-Wurzeln mit x, y (Grundraster) und az
+ * @param heightOf  id -> gezeichnete Höhe (Stapel sind höher); fehlt sie, gilt NOTE_H
+ */
+export function computeLayout(fmt, roots, heightOf = () => NOTE_H) {
+  const zs = [...fmt.zones].sort((a, b) => a.x - b.x);
+  const byId = new Map(zs.map((z) => [z.id, z]));
+  const g = new Map(zs.map((z) => [z.id, { L: 0, R: 0, T: 0, B: 0 }]));
+
+  for (const n of roots) {
+    const az = anchorOf(n, fmt);
+    const e = g.get(az);
+    if (!e) continue;
+    const z = byId.get(az);
+    const h = heightOf(n.id) || NOTE_H;
+    e.L = Math.max(e.L, z.x + PAD - n.x);
+    e.R = Math.max(e.R, n.x + NOTE_W + PAD - (z.x + z.w));
+    e.T = Math.max(e.T, z.y + HEAD - n.y);
+    e.B = Math.max(e.B, n.y + h + PAD - (z.y + z.h));
+  }
+  for (const e of g.values()) for (const k of ['L', 'R', 'T', 'B']) e[k] = Math.ceil(e[k]);
+
+  // Die ganze Reihe wächst gleich nach oben/unten.
+  const T = Math.max(0, ...[...g.values()].map((e) => e.T));
+  const B = Math.max(0, ...[...g.values()].map((e) => e.B));
+  // Seitlich: Wachstum nach rechts schiebt alles rechts davon, nach links alles links davon.
+  const off = new Map();
+  zs.forEach((z, i) => {
+    let o = 0;
+    zs.forEach((q, j) => { if (j < i) o += g.get(q.id).R; else if (j > i) o -= g.get(q.id).L; });
+    off.set(z.id, o);
+  });
+
+  const rects = zs.map((z) => {
+    const e = g.get(z.id), o = off.get(z.id);
+    return { id: z.id, x: z.x + o - e.L, y: z.y - T, w: z.w + e.L + e.R, h: z.h + T + B };
+  });
+
+  // Freie Dinge (Zettel ohne Anker, Pfeile) dehnen sich mit: im Feldbereich anteilig, sonst parallel.
+  const hx = pwl(zs.flatMap((z) => {
+    const e = g.get(z.id), o = off.get(z.id);
+    return [[z.x, z.x + o - e.L], [z.x + z.w, z.x + z.w + o + e.R]];
+  }));
+  const top = Math.min(...zs.map((z) => z.y)), bottom = Math.max(...zs.map((z) => z.y + z.h));
+  const vy = pwl([[top, top - T], [bottom, bottom + B]]);
+  const cx = NOTE_W / 2, cy = NOTE_H / 2;
+
+  return {
+    rects,
+    rect: (id) => rects.find((r) => r.id === id) || null,
+    grown: T + B + [...g.values()].reduce((s, e) => s + e.L + e.R, 0) > 0,
+    /** Welt-Lage (linke obere Ecke) eines Zettels */
+    toWorld(n) {
+      const az = anchorOf(n, fmt);
+      if (off.has(az)) return { x: n.x + off.get(az), y: n.y };
+      return { x: Math.round(hx.fwd(n.x + cx) - cx), y: Math.round(vy.fwd(n.y + cy) - cy) };
+    },
+    /** Zurück ins Grundraster – für eine Ablage an Welt-Lage (x, y) mit Anker az */
+    toBase(x, y, az) {
+      if (off.has(az)) return { x: Math.round(x - off.get(az)), y: Math.round(y) };
+      return { x: Math.round(hx.inv(x + cx) - cx), y: Math.round(vy.inv(y + cy) - cy) };
+    },
+    /** Punkt (z. B. Pfeil-Mitte) aus dem Grundraster in die Welt */
+    point: (x, y) => ({ x: hx.fwd(x), y: vy.fwd(y) }),
+    /** Feld unter einem Welt-Punkt */
+    zoneAt(x, y) { return rects.find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)?.id || null; },
+    /** Anker für einen Zettel an Welt-Lage (x, y): Feld mit der größten Überdeckung */
+    anchorAt: (x, y, h = NOTE_H) => overlapZone(rects, x, y, NOTE_W, h),
+  };
+}

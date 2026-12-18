@@ -1,0 +1,178 @@
+// Lobby: Wer ist da? Welches Format? Geheime Wahl, gemeinsames Aufdecken.
+
+import { FORMATS, FORMAT_ORDER, icon, levelDots } from '../formats.js';
+import { esc, avatar, copyText } from '../util.js';
+import { toast } from './common.js';
+
+export function lobbyScreen(el, ctx) {
+  el.innerHTML = `
+  <main class="lobby">
+    <div class="lobby-main">
+      <header class="lobby-head">
+        <div class="lh-row"><span class="eyebrow">Lobby · Retrospektive</span><span class="kind-slot"></span></div>
+        <h1 class="lobby-title"></h1>
+        <p class="lobby-sub"></p>
+      </header>
+      <div class="fcards"></div>
+      <div class="lobby-bar"></div>
+    </div>
+    <aside class="lobby-side">
+      <section class="card invite" hidden></section>
+      <section class="card who">
+        <h3>Im Raum <span class="who-cnt"></span></h3>
+        <ul class="who-list"></ul>
+        <p class="who-empty" hidden>Noch leer hier. Die anderen holen sicher noch Kaffee.</p>
+      </section>
+    </aside>
+  </main>`;
+
+  const q = (s) => el.querySelector(s);
+  const sig = {};
+  const who = whoRenderer(q, (p, v) => (p.voted && !v.revealed ? `<span class="tag ok">${icon('check')} gewählt</span>` : ''));
+  const invite = inviteRenderer(q, ctx);
+
+  el.addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const v = ctx.view();
+    if (b.dataset.vote && !v.isMod && !v.revealed) {
+      ctx.send({ t: 'vote', f: b.dataset.vote });
+      if (v.votes.mine !== b.dataset.vote) b.classList.add('chosen', 'tap');
+    }
+    else if (b.dataset.start) ctx.send({ t: 'start', f: b.dataset.start });
+    else if (b.hasAttribute('data-reveal')) ctx.send({ t: 'reveal' });
+    else if (b.hasAttribute('data-revote')) ctx.send({ t: 'revote' });
+    else if (b.dataset.roomKind) ctx.send({ t: 'kind', k: b.dataset.roomKind });
+  });
+
+  function cards(v, prev) {
+    const tally = v.votes.tally;
+    let winners = [];
+    let total = 0;
+    if (tally) {
+      const max = Math.max(...FORMAT_ORDER.map((id) => tally[id].length));
+      winners = max > 0 ? FORMAT_ORDER.filter((id) => tally[id].length === max) : [];
+      total = FORMAT_ORDER.reduce((a, id) => a + tally[id].length, 0);
+    }
+    const s = JSON.stringify([v.isMod, v.votes.mine, tally]);
+    if (s === sig.cards) return;
+    sig.cards = s;
+    const box = q('.fcards');
+    if (!sig.intro) { sig.intro = true; box.classList.add('intro'); setTimeout(() => box.classList.remove('intro'), 1200); }
+    box.classList.toggle('revealed', !!tally);
+    box.classList.toggle('flip', !!tally && !prev?.votes?.tally);
+    box.innerHTML = FORMAT_ORDER.map((id, i) => {
+      const f = FORMATS[id];
+      const mine = v.votes.mine === id;
+      const n = tally ? tally[id].length : 0;
+      const win = winners.length === 1 && winners[0] === id;
+      const tie = winners.length > 1 && winners.includes(id);
+      const inner = `
+        <span class="fc-top">${levelDots(f)}<span class="fc-min">≈ ${f.minutes} min</span></span>
+        <span class="fc-art">${f.art}</span>
+        <span class="fc-name">${esc(f.name)}</span>
+        <span class="fc-tag">${esc(f.tagline)}</span>
+        ${tally ? `<span class="fc-res">
+            <span class="fc-num"><b>${n}</b> ${n === 1 ? 'Stimme' : 'Stimmen'}${win ? ' <em>Favorit</em>' : tie ? ' <em>Gleichstand</em>' : ''}</span>
+            <span class="fc-bar"><i style="--w:${total ? Math.round((n / total) * 100) : 0}%"></i></span>
+          </span>` : ''}
+        ${mine ? `<span class="fc-badge">${icon('check')} Deine Wahl</span>` : ''}`;
+      const cls = `fcard${mine ? ' chosen' : ''}${win ? ' win' : ''}`;
+      if (!v.isMod) {
+        return `<button class="${cls}" style="--i:${i}" data-vote="${id}" ${tally ? 'disabled' : ''} aria-pressed="${mine}">${inner}</button>`;
+      }
+      const primary = win || (winners.length !== 1 && i === 0);
+      return `<div class="${cls} mod" style="--i:${i}">${inner}
+        ${tally ? `<button class="btn ${primary ? 'primary' : ''} fc-start" data-start="${id}">Damit starten ${icon('arrow')}</button>` : ''}</div>`;
+    }).join('');
+  }
+
+  function bar(v) {
+    const parts = v.people.filter((p) => p.role === 'part' && p.online);
+    const pips = `<span class="pips">${parts.map((p) => `<i class="${p.voted ? 'on' : ''}" title="${esc(p.name)}"></i>`).join('')}</span>`;
+    const prog = `<span class="prog">${pips}<span>${v.votes.count} von ${v.votes.of} ${v.votes.of === 1 ? 'hat' : 'haben'} gewählt</span></span>`;
+    let html;
+    if (v.isMod) {
+      const all = v.votes.of > 0 && v.votes.count >= v.votes.of;
+      if (v.revealed) html = `<span class="bar-msg">Ihr habt gewählt. Du startest.</span><span class="grow"></span><button class="btn ghost" data-revote>${icon('reset')} Nochmal wählen</button>`;
+      else if (!parts.length) html = `<span class="bar-msg muted">Noch niemand da. Teile den Code.</span><span class="grow"></span><button class="btn ghost" data-reveal>Ohne Abstimmung wählen</button>`;
+      else html = `${prog}<span class="grow"></span>${all ? '' : '<button class="btn ghost" data-reveal>Trotzdem aufdecken</button>'}
+        <button class="btn primary" data-reveal ${all ? '' : 'disabled'}>${all ? `Ergebnis zeigen ${icon('arrow')}` : `Warte auf ${v.votes.of - v.votes.count} …`}</button>`;
+    } else if (v.revealed) {
+      html = `<span class="bar-msg">${icon('clock')} Ergebnis ist da. Die Moderation startet gleich.</span>`;
+    } else if (v.votes.mine) {
+      html = `${prog}<span class="grow"></span><span class="bar-msg ok">${icon('check')} Gewählt. Geheim, bis alle so weit sind.</span>`;
+    } else {
+      html = `${prog}<span class="grow"></span><span class="bar-msg">Deine Wahl sieht niemand – bis alle gewählt haben.</span>`;
+    }
+    if (html !== sig.bar) { sig.bar = html; q('.lobby-bar').innerHTML = html; }
+  }
+
+  return {
+    update(v, prev) {
+      q('.lobby-title').textContent = v.title;
+      q('.lobby-sub').textContent = v.isMod
+        ? (v.revealed ? 'Das Team hat gewählt. Du entscheidest.' : 'Teile den Code. Das Team wählt ein Format.')
+        : (v.revealed ? 'Das Ergebnis ist da.' : 'Welches Format heute? Wähl eine Karte.');
+      cards(v, prev);
+      bar(v);
+      who(v);
+      invite(v);
+      const ks = v.isMod ? kindSwitch(v.kind) : '';
+      if (sig.ks !== ks) { sig.ks = ks; q('.kind-slot').innerHTML = ks; }
+    },
+  };
+}
+
+/* ---------- Teile, die auch die Vorbereitung beim Schätzen nutzt ---------- */
+
+/** Umschalter Retro ↔ Schätzen (nur Moderation, nur in der Lobby). */
+export const kindSwitch = (kind) => `<span class="seg kind-sw" role="group" aria-label="Was machen wir?">
+  <button data-room-kind="retro" class="${kind !== 'est' ? 'on' : ''}">${icon('continue')} Retro</button>
+  <button data-room-kind="est" class="${kind === 'est' ? 'on' : ''}">${icon('cards')} Schätzen</button></span>`;
+
+/** „Im Raum“: Wer ist da? tag(p, v) liefert den Zusatz rechts. */
+export function whoRenderer(q, tag = () => '') {
+  const known = new Set();
+  let sig = '';
+  return (v) => {
+    const ppl = v.people.filter((p) => p.online || p.role === 'part');
+    const html = ppl.map((p) => `
+      <li class="${known.has(p.pid) ? '' : 'pop'}${p.online ? '' : ' off'}">
+        ${avatar(p)}<span class="nm">${esc(p.name)}${p.pid === v.me ? ' <em>du</em>' : ''}</span>
+        ${p.role === 'mod' ? '<span class="tag">Moderation</span>' : !p.online ? '<span class="tag">offline</span>' : tag(p, v)}
+      </li>`).join('');
+    if (html !== sig) {
+      sig = html;
+      q('.who-list').innerHTML = html;
+      ppl.forEach((p) => known.add(p.pid));
+    }
+    const n = ppl.filter((p) => p.role === 'part' && p.online).length;
+    q('.who-cnt').textContent = n ? `· ${n}` : '';
+    q('.who-empty').hidden = n > 0;
+  };
+}
+
+/** Einladung mit Code und Link (nur Moderation). */
+export function inviteRenderer(q, ctx) {
+  let done = false;
+  const box = q('.invite');
+  box.addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.hasAttribute('data-copy-link')) { if (await copyText(ctx.inviteLink)) toast('Link kopiert. Ab in den Chat damit.'); }
+    else if (b.hasAttribute('data-copy-code')) { if (await copyText(ctx.view().code)) toast('Code kopiert.'); }
+  });
+  return (v) => {
+    if (!v.isMod || done) return;
+    done = true;
+    box.hidden = false;
+    box.innerHTML = `
+      <span class="eyebrow">Einladung</span>
+      <button class="inv-code" data-copy-code title="Code kopieren">${esc(v.code)}</button>
+      <p class="inv-hint">Code teilen – oder gleich den Link.</p>
+      <button class="btn primary" data-copy-link>${icon('copy')} Link kopieren</button>
+      <p class="inv-link">${esc(ctx.inviteLink)}</p>
+      ${ctx.isLocal ? '<p class="inv-note">Demo-Modus: funktioniert nur in Tabs dieses Browsers.</p>' : ''}`;
+  };
+}

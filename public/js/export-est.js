@@ -1,0 +1,159 @@
+// Ergebnis einer Schätzung sichern: Markdown, HTML (Confluence), HTML-Datei, CSV (Excel).
+// Kein Rückspielen nach Jira – die CSV hat aber Key und Titel, falls ihr selbst übertragen wollt.
+// Reihenfolge wie auf der Ergebnis-Seite. Gibt es einen Strich, kommen zwei Tabellen: darüber und darunter.
+
+import { METHODS, scaleLabel, wsjfRanking, sumOf, isNumericScale, CONFIDENCE, resultOrder, sliceStats, sliceText } from './estimate.js';
+import { maturity } from './dor.js';
+import { APP_NAME } from './config.js';
+
+const line = (t) => String(t ?? '').replace(/\s*\n\s*/g, ' / ').trim();
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const md = (t) => line(t).replace(/\|/g, '\\|');
+const num = (n) => (n === null || n === undefined ? '' : String(n).replace('.', ','));
+const STATE = { open: 'offen', done: 'erledigt', parked: 'zurückgestellt', notready: 'nicht bereit' };
+const FOOT = () => `Erstellt mit ${APP_NAME}. Peer-to-Peer, nichts auf einem Server gespeichert. Jira wurde nicht verändert.`;
+
+function digest(v) {
+  const e = v.est, m = METHODS[v.formatId] || METHODS[e.method];
+  const isW = m?.id === 'wsjf', isD = m?.id === 'dor';
+  const rank = isW ? new Map(wsjfRanking(e.items).map((r) => [r.it.id, r])) : null;
+  const order = resultOrder(e.items, e.rank, isW);
+  const cut = e.cut === null || e.cut === undefined ? null : Math.min(e.cut, order.length);
+  const rows = order.map((it, i) => {
+    const mt = maturity(it, e.dor);
+    const w = rank?.get(it.id);
+    return {
+      pos: i + 1, above: cut === null ? null : i < cut,
+      key: it.key, title: it.title, type: it.type || (it.kind === 'epic' ? 'Epic' : 'Story'),
+      est: it.est || '', state: STATE[it.state] || '', jira: it.sp || '',
+      mat: mt.level === 'unchecked' ? 'ungeprüft' : `${mt.label} (${mt.pct} %)`, missing: mt.missing, notes: it.notes.map((n) => n.text),
+      wsjf: w ? { ...it.wsjf, cod: w.cod, score: w.score, rank: w.rank } : null,
+    };
+  });
+  const part = (title, a, b) => {
+    const t = sliceText(sliceStats(order.slice(a, b), e, m?.id));
+    return { title, stats: [t.main, ...t.warns].join(' · '), rows: rows.slice(a, b) };
+  };
+  const parts = cut === null ? [{ title: null, stats: '', rows }]
+    : [part('Über dem Strich', 0, cut), part('Unter dem Strich', cut, order.length)].filter((p) => p.rows.length);
+  return {
+    title: v.title, isW, isD, rows, parts, cut, manual: !!e.rank?.length,
+    date: new Date(v.createdAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+    method: m?.name || '–',
+    scale: isW ? 'SAFe 1–20' : isD ? e.dor.name : scaleLabel(e),
+    people: v.people.filter((p) => p.role === 'part').length,
+    sum: !isW && !isD && isNumericScale(e) ? sumOf(e.items.map((i) => i.est).filter(Boolean)) : null,
+    conf: v.roti.count ? { avg: v.roti.avg.toFixed(1).replace('.', ','), count: v.roti.count, label: CONFIDENCE[Math.round(v.roti.avg) - 1]?.[1] || '' } : null,
+    dor: e.dor.name,
+  };
+}
+
+const head = (d) => `${d.date} · ${d.method} · ${d.scale} · ${d.people} ${d.people === 1 ? 'Person' : 'Teilnehmende'}`;
+
+/* ---------- Markdown ---------- */
+
+export function estMarkdown(v) {
+  const d = digest(v);
+  let out = `# ${d.title}\n\n${head(d)}\n\n## Ergebnis\n`;
+  if (d.manual) out += `\nReihenfolge von Hand festgelegt.\n`;
+  for (const p of d.parts) {
+    out += p.title ? `\n### ${p.title}\n\n${p.stats}\n\n` : '\n';
+    if (d.isW) {
+      out += '| # | Key | Titel | Nutzen | Zeit | Risiko & Chancen | CoD | Größe | WSJF | WSJF-Rang |\n|---|---|---|---|---|---|---|---|---|---|\n';
+      for (const r of p.rows) out += `| ${r.pos} | ${md(r.key)} | ${md(r.title)} | ${r.wsjf.bv ?? ''} | ${r.wsjf.tc ?? ''} | ${r.wsjf.rr ?? ''} | ${num(r.wsjf.cod)} | ${r.wsjf.size ?? ''} | ${num(r.wsjf.score)} | ${r.wsjf.rank ?? ''} |\n`;
+    } else {
+      out += `| # | Key | Titel | ${d.isD ? 'Status' : 'Schätzung'} | Reife | Notizen |\n|---|---|---|---|---|---|\n`;
+      for (const r of p.rows) out += `| ${r.pos} | ${md(r.key)} | ${md(r.title)} | ${md(d.isD ? r.state : r.est || r.state)} | ${md(r.mat)} | ${r.notes.length} |\n`;
+    }
+  }
+  if (d.sum !== null) out += `\nSumme gesamt: **${num(d.sum)}**\n`;
+  const gaps = d.rows.filter((r) => r.missing.length || r.notes.length);
+  if (gaps.length) {
+    out += '\n## Offene Punkte\n';
+    for (const r of gaps) {
+      out += `\n### ${r.key ? r.key + ' · ' : ''}${line(r.title)}\n\n`;
+      r.missing.forEach((x) => { out += `- [ ] Fehlt laut DoR: ${line(x)}\n`; });
+      r.notes.forEach((x) => { out += `- ${line(x)}\n`; });
+    }
+  }
+  if (d.conf) out += `\n## Confidence\n\nØ ${d.conf.avg} von 5 (${d.conf.count} ${d.conf.count === 1 ? 'Stimme' : 'Stimmen'}) · ${d.conf.label}\n`;
+  out += `\n---\n_${FOOT()} DoR: ${d.dor}._\n`;
+  return out;
+}
+
+/* ---------- HTML (Confluence) ---------- */
+
+export function estHtml(v) {
+  const d = digest(v);
+  const o = [`<h1>${esc(d.title)}</h1>`, `<p>${esc(head(d))}</p>`, '<h2>Ergebnis</h2>'];
+  if (d.manual) o.push('<p>Reihenfolge von Hand festgelegt.</p>');
+  for (const p of d.parts) {
+    if (p.title) o.push(`<h3>${esc(p.title)}</h3>`, `<p><strong>${esc(p.stats)}</strong></p>`);
+    if (d.isW) {
+      o.push('<table><thead><tr><th>#</th><th>Key</th><th>Titel</th><th>Nutzen</th><th>Zeit</th><th>Risiko &amp; Chancen</th><th>CoD</th><th>Größe</th><th>WSJF</th><th>WSJF-Rang</th></tr></thead><tbody>');
+      for (const r of p.rows) o.push(`<tr><td>${r.pos}</td><td>${esc(r.key)}</td><td>${esc(r.title)}</td><td>${r.wsjf.bv ?? ''}</td><td>${r.wsjf.tc ?? ''}</td><td>${r.wsjf.rr ?? ''}</td><td>${num(r.wsjf.cod)}</td><td>${r.wsjf.size ?? ''}</td><td><strong>${num(r.wsjf.score)}</strong></td><td>${r.wsjf.rank ?? ''}</td></tr>`);
+    } else {
+      o.push(`<table><thead><tr><th>#</th><th>Key</th><th>Titel</th><th>${d.isD ? 'Status' : 'Schätzung'}</th><th>Reife</th><th>Fehlt laut DoR</th><th>Notizen</th></tr></thead><tbody>`);
+      for (const r of p.rows) {
+        o.push(`<tr><td>${r.pos}</td><td>${esc(r.key)}</td><td>${esc(r.title)}</td><td><strong>${esc(d.isD ? r.state : r.est || r.state)}</strong></td><td>${esc(r.mat)}</td><td>${r.missing.map(esc).join('<br>')}</td><td>${r.notes.map((x) => esc(line(x))).join('<br>')}</td></tr>`);
+      }
+    }
+    o.push('</tbody></table>');
+  }
+  if (d.sum !== null) o.push(`<p>Summe gesamt: <strong>${num(d.sum)}</strong></p>`);
+  if (d.isW) {
+    const gaps = d.rows.filter((r) => r.notes.length);
+    if (gaps.length) {
+      o.push('<h2>Notizen</h2><ul>');
+      for (const r of gaps) o.push(`<li><strong>${esc(r.key || r.title)}</strong><ul>${r.notes.map((x) => `<li>${esc(line(x))}</li>`).join('')}</ul></li>`);
+      o.push('</ul>');
+    }
+  }
+  if (d.conf) o.push(`<h2>Confidence</h2><p>Ø <strong>${d.conf.avg}</strong> von 5 (${d.conf.count} ${d.conf.count === 1 ? 'Stimme' : 'Stimmen'}) · ${esc(d.conf.label)}</p>`);
+  o.push(`<hr><p><em>${esc(FOOT())} DoR: ${esc(d.dor)}.</em></p>`);
+  return o.join('\n');
+}
+
+export function estHtmlFile(v) {
+  return `<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(v.title)} · Schätzung</title>
+<style>
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1C1F26; max-width: 1040px; margin: 48px auto; padding: 0 24px; }
+  h1 { font-size: 32px; letter-spacing: -.02em; margin: 0 0 4px; }
+  h1 + p { color: #5B606B; margin-top: 0; }
+  h2 { margin-top: 36px; font-size: 21px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #E3E1DB; padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #F4F2EE; font-size: 13px; }
+  em { color: #5B606B; }
+  hr { border: 0; border-top: 1px solid #E3E1DB; margin: 40px 0 12px; }
+</style>
+</head>
+<body>
+${estHtml(v)}
+</body>
+</html>
+`;
+}
+
+/* ---------- CSV (Excel, deutsch: Semikolon + BOM) ---------- */
+
+export function estCsv(v) {
+  const d = digest(v);
+  const c = (x) => { const s = String(x ?? ''); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const cut = d.cut !== null;
+  const headCols = ['Rang', ...(cut ? ['Über dem Strich'] : []), 'Key', 'Titel', 'Typ', ...(d.isW ? ['WSJF-Rang', 'Nutzen', 'Zeitkritikalität', 'Risiko & Chancen', 'Cost of Delay', 'Jobgröße', 'WSJF'] : ['Schätzung', 'Status']), 'Jira-Schätzung', 'Reife', 'Fehlt laut DoR', 'Notizen'];
+  const lines = [headCols.map(c).join(';')];
+  for (const r of d.rows) {
+    const w = r.wsjf;
+    lines.push([r.pos, ...(cut ? [r.above ? 'ja' : 'nein'] : []), r.key, r.title, r.type, ...(d.isW ? [w.rank ?? '', w.bv ?? '', w.tc ?? '', w.rr ?? '', num(w.cod), w.size ?? '', num(w.score)] : [r.est, r.state]), r.jira, r.mat, r.missing.join(' / '), r.notes.map(line).join(' / ')].map(c).join(';'));
+  }
+  return '﻿' + lines.join('\r\n') + '\r\n';
+}
+
+const isoDay = (t) => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+export const estFileName = (v, ext = 'md') => `schaetzung-${isoDay(v.createdAt)}-${String(v.title).toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'ergebnis'}.${ext}`;

@@ -1,0 +1,398 @@
+// Vorbereitung beim Schätzen (Lobby): Methode wählen, Skala einstellen, Items laden (Jira-Export,
+// Einfügen, von Hand), Definition of Ready festlegen. Teilnehmende sehen Methode, Regeln und die Items.
+
+import { icon, levelDots } from '../formats.js';
+import { esc } from '../util.js';
+import { METHODS, METHOD_ORDER, SCALES, SCALE_ORDER, EXTRAS, scaleLabel, deckOf, EPIC_TYPES } from '../estimate.js';
+import { FIELDS, readFile, readPaste, readList, analyze, toItems } from '../importer.js';
+import { parseDor } from '../dor.js';
+import { kindSwitch, whoRenderer, inviteRenderer } from './lobby.js';
+import { itemPanel, itemById, keyTag, typeBadge, matBadge, modal, deckPreview, short } from './estparts.js';
+import { toast } from './common.js';
+
+const TYPES = ['Story', 'Bug', 'Task', 'Spike', 'Epic', 'Feature', 'Enabler'];
+
+export function prepScreen(el, ctx) {
+  el.innerHTML = `
+  <main class="lobby prep">
+    <div class="lobby-main">
+      <header class="lobby-head">
+        <div class="lh-row"><span class="eyebrow pr-eye"></span><span class="kind-slot"></span></div>
+        <h1 class="lobby-title"></h1>
+        <p class="lobby-sub"></p>
+      </header>
+      <div class="mcards"></div>
+      <section class="panel pr-set" hidden></section>
+      <section class="panel pr-items">
+        <div class="panel-head"><h2>Items <span class="cnt"></span></h2><div class="pr-acts"></div></div>
+        <div class="pr-import" hidden></div>
+        <div class="pr-drop" hidden></div>
+        <ol class="pr-list"></ol>
+        <div class="pr-foot" hidden></div>
+      </section>
+      <div class="lobby-bar pr-bar"></div>
+    </div>
+    <aside class="lobby-side">
+      <section class="card invite" hidden></section>
+      <section class="card who">
+        <h3>Im Raum <span class="who-cnt"></span></h3>
+        <ul class="who-list"></ul>
+        <p class="who-empty" hidden>Noch leer hier. Die anderen holen sicher noch Kaffee.</p>
+      </section>
+      <section class="card pr-dor"></section>
+    </aside>
+  </main>
+  <input type="file" class="pr-file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xls,.html,.htm" hidden>
+  <input type="file" class="pr-dorfile" accept=".md,.markdown,.txt,.json" hidden>`;
+
+  const q = (s) => el.querySelector(s);
+  const sig = {};
+  const who = whoRenderer(q, (p) => (p.watch ? `<span class="tag">${icon('eye')} schaut zu</span>` : ''));
+  const invite = inviteRenderer(q, ctx);
+  let v = null;
+  let imp = null; // laufender Import: { name, header, body, map, off: Set(Typ), skip: Set(Zeile) }
+  let dlg = null, dlgPanel = null, dlgId = null;
+
+  /* ---------- Eingaben ---------- */
+
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || !v) return;
+    const d = b.dataset;
+    if (d.roomKind) ctx.send({ t: 'kind', k: d.roomKind });
+    else if (d.method && v.isMod) ctx.send({ t: 'e:cfg', method: d.method });
+    else if (d.scale) ctx.send({ t: 'e:cfg', scale: d.scale });
+    else if (d.extra) ctx.send({ t: 'e:cfg', extras: { [d.extra]: !v.est.extras[d.extra] } });
+    else if (d.timebox) ctx.send({ t: 'e:cfg', timebox: +d.timebox });
+    else if (d.named) ctx.send({ t: 'e:cfg', named: d.named === '1' });
+    else if (b.hasAttribute('data-import')) q('.pr-file').click();
+    else if (b.hasAttribute('data-paste')) pasteDialog();
+    else if (b.hasAttribute('data-new')) editDialog(null);
+    else if (d.open) openItem(d.open);
+    else if (d.up || d.down) ctx.send({ t: 'e:order', id: d.up || d.down, d: d.up ? -1 : 1 });
+    else if (d.del) ctx.send({ t: 'e:del', id: d.del });
+    else if (b.hasAttribute('data-clear')) { if (confirm(`Alle ${v.est.items.length} Items entfernen?`)) ctx.send({ t: 'e:clear' }); }
+    else if (b.hasAttribute('data-start')) ctx.send({ t: 'start', f: v.est.method });
+    else if (b.hasAttribute('data-dor-view')) dorDialog();
+    else if (b.hasAttribute('data-dor-up')) q('.pr-dorfile').click();
+    else if (d.impType !== undefined) { const t = d.impType; imp.off.has(t) ? imp.off.delete(t) : imp.off.add(t); renderImport(); }
+    else if (b.hasAttribute('data-imp-cancel')) { imp = null; renderImport(); }
+    else if (b.hasAttribute('data-imp-go')) importGo();
+  });
+  el.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.matches('select[data-range]')) {
+      const r = [...v.est.range];
+      r[+t.dataset.range] = +t.value;
+      if (r[1] - r[0] < 2) { toast('Mindestens drei Werte, sonst gibt’s nichts zu schätzen.'); renderSet(true); return; }
+      ctx.send({ t: 'e:cfg', range: r });
+    } else if (t.matches('[data-modvotes]')) ctx.send({ t: 'e:cfg', modVotes: t.checked });
+    else if (t.matches('select[data-map]')) { imp.map[t.dataset.map] = +t.value; imp.skip.clear(); renderImport(); }
+    else if (t.matches('[data-imp-row]')) { t.checked ? imp.skip.delete(+t.dataset.impRow) : imp.skip.add(+t.dataset.impRow); renderImportFoot(); }
+    else if (t.matches('[data-imp-all]')) { const rows = impRows(); if (t.checked) imp.skip.clear(); else rows.forEach((r) => imp.skip.add(r.i)); renderImport(); }
+  });
+
+  q('.pr-file').addEventListener('change', async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (f) loadFile(f);
+  });
+  q('.pr-dorfile').addEventListener('change', async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const d = parseDor(await f.text(), f.name);
+      ctx.send({ t: 'e:dorset', dor: { ...d, source: `Eigene (${short(f.name, 30)})` } });
+      toast(`DoR übernommen: ${d.sets.story.length} Story- und ${d.sets.epic.length} Epic-Kriterien.`);
+    } catch (err) { toast(err.message || 'Die Datei ließ sich nicht lesen.'); }
+  });
+
+  // Ziehen & Ablegen auf die Item-Fläche
+  const items = q('.pr-items');
+  items.addEventListener('dragover', (e) => { if (!v?.isMod) return; e.preventDefault(); items.classList.add('dropping'); });
+  items.addEventListener('dragleave', (e) => { if (!items.contains(e.relatedTarget)) items.classList.remove('dropping'); });
+  items.addEventListener('drop', (e) => {
+    items.classList.remove('dropping');
+    if (!v?.isMod) return;
+    e.preventDefault();
+    const f = e.dataTransfer?.files?.[0];
+    if (f) loadFile(f);
+  });
+
+  /* ---------- Import ---------- */
+
+  async function loadFile(f) {
+    try {
+      const rows = await readFile(f);
+      if (!rows.length) throw new Error('Die Datei ist leer.');
+      startImport(f.name, rows);
+    } catch (err) { toast(err.message || 'Die Datei ließ sich nicht lesen.'); }
+  }
+
+  function startImport(name, rows) {
+    const a = analyze(rows);
+    imp = { name, ...a, off: new Set(), skip: new Set() };
+    // Unteraufgaben schätzt man selten – erst mal ausblenden
+    for (const t of new Set(impAll().map((r) => r.x.type))) if (/sub|unteraufgabe/i.test(t)) imp.off.add(t);
+    renderImport();
+    q('.pr-import').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  const impAll = () => toItems(imp.body, imp.map).map((x, i) => ({ x, i }));
+  const impRows = () => impAll().filter((r) => !imp.off.has(r.x.type));
+  const impChosen = () => impRows().filter((r) => !imp.skip.has(r.i));
+
+  function renderImport() {
+    const box = q('.pr-import');
+    box.hidden = !imp;
+    if (!imp) { box.innerHTML = ''; return; }
+    const all = impAll();
+    const types = {};
+    all.forEach((r) => { const t = r.x.type || 'Ohne Typ'; types[t] = (types[t] || 0) + 1; });
+    const rows = impRows();
+    const opt = (sel) => `<option value="-1">– nicht –</option>${imp.header.map((h, i) => `<option value="${i}" ${sel === i ? 'selected' : ''}>${esc(short(h, 40))}</option>`).join('')}`;
+    box.innerHTML = `
+      <div class="imp-head"><span>${icon('file')} <b>${esc(imp.name)}</b> · ${all.length} ${all.length === 1 ? 'Zeile' : 'Zeilen'} mit Titel</span>
+        <button class="btn ghost sm" data-imp-cancel>Abbrechen</button></div>
+      <details class="imp-map"${imp.map.title < 0 ? ' open' : ''}><summary>Spalten-Zuordnung ${FIELDS.filter((f) => imp.map[f.id] >= 0).length}/${FIELDS.length} erkannt</summary>
+        <div class="imp-grid">${FIELDS.map((f) => `<label><span>${esc(f.label)}${f.need ? ' *' : ''}</span><select data-map="${f.id}">${opt(imp.map[f.id])}</select></label>`).join('')}</div></details>
+      ${Object.keys(types).length > 1 ? `<div class="imp-types"><span class="muted">Typen:</span>${Object.entries(types).map(([t, n]) => `<button class="tchip${imp.off.has(t === 'Ohne Typ' ? '' : t) ? '' : ' on'}" data-imp-type="${esc(t === 'Ohne Typ' ? '' : t)}">${esc(t)} <b>${n}</b></button>`).join('')}</div>` : ''}
+      <div class="imp-rows"><table><thead><tr><th><input type="checkbox" data-imp-all ${rows.every((r) => !imp.skip.has(r.i)) ? 'checked' : ''} aria-label="Alle"></th><th>Key</th><th>Titel</th><th>Typ</th><th>SP</th></tr></thead>
+        <tbody>${rows.slice(0, 300).map((r) => `<tr><td><input type="checkbox" data-imp-row="${r.i}" ${imp.skip.has(r.i) ? '' : 'checked'}></td><td class="mono">${esc(r.x.key)}</td><td>${esc(short(r.x.title, 120))}${r.x.desc ? ` <span class="muted" title="Beschreibung vorhanden">${icon('note')}</span>` : ''}</td><td>${esc(r.x.type)}</td><td>${esc(r.x.sp)}</td></tr>`).join('')}</tbody></table>
+        ${rows.length > 300 ? `<p class="muted">… und ${rows.length - 300} weitere.</p>` : ''}</div>
+      <div class="imp-foot"></div>`;
+    renderImportFoot();
+  }
+  function renderImportFoot() {
+    const n = impChosen().length;
+    const room = 150 - v.est.items.length;
+    q('.imp-foot').innerHTML = `<span class="muted">${n > room ? `Platz für ${room} – es werden die ersten ${room} übernommen.` : 'Beschreibung und Akzeptanzkriterien kommen mit, wenn zugeordnet.'}</span><span class="grow"></span>
+      <button class="btn primary" data-imp-go ${n ? '' : 'disabled'}>${icon('check')} ${n} ${n === 1 ? 'Item' : 'Items'} übernehmen</button>`;
+  }
+  function importGo() {
+    const list = impChosen().map((r) => r.x);
+    if (!list.length) return;
+    // In Häppchen senden: eine Nachricht bleibt so klein genug fürs Netz.
+    for (let i = 0; i < list.length; i += 25) ctx.send({ t: 'e:add', items: list.slice(i, i + 25) });
+    toast(`${Math.min(list.length, 150 - v.est.items.length)} Items übernommen.`);
+    imp = null;
+    renderImport();
+  }
+
+  function pasteDialog() {
+    const m = modal({ title: 'Items einfügen' });
+    m.body.innerHTML = `
+      <p class="muted">Aus Jira oder Excel kopierte Zeilen (mit Kopfzeile) – oder eine einfache Liste, ein Item pro Zeile: <code>ABC-12 Login per SSO</code></p>
+      <textarea class="paste-ta" rows="10" placeholder="ABC-12 Login per SSO&#10;ABC-13 Passwort zurücksetzen&#10;Export als PDF"></textarea>
+      <div class="modal-foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-go>Weiter ${icon('arrow')}</button></div>`;
+    const ta = m.body.querySelector('textarea');
+    ta.focus();
+    m.body.querySelector('[data-close]').onclick = m.close;
+    m.body.querySelector('[data-go]').onclick = () => {
+      const t = ta.value;
+      const table = readPaste(t);
+      if (table && table.length > 1) { m.close(); startImport('Eingefügt', table); return; }
+      const list = readList(t);
+      if (!list.length) return ta.focus();
+      for (let i = 0; i < list.length; i += 25) ctx.send({ t: 'e:add', items: list.slice(i, i + 25) });
+      toast(`${list.length} ${list.length === 1 ? 'Item' : 'Items'} übernommen.`);
+      m.close();
+    };
+  }
+
+  function editDialog(it) {
+    const m = modal({ title: it ? 'Item bearbeiten' : 'Item hinzufügen', wide: true });
+    m.body.innerHTML = `
+      <form class="edit-form" autocomplete="off">
+        <div class="edit-row"><label class="field"><span>Key <em>optional</em></span><input name="key" maxlength="40" placeholder="ABC-123" value="${esc(it?.key || '')}"></label>
+          <label class="field"><span>Typ</span><input name="type" list="pr-types" maxlength="30" value="${esc(it?.type || 'Story')}"></label></div>
+        <label class="field"><span>Titel</span><input name="title" required maxlength="200" value="${esc(it?.title || '')}"></label>
+        <label class="field"><span>Beschreibung</span><textarea name="desc" rows="5" maxlength="3000">${esc(it?.desc || '')}</textarea></label>
+        <label class="field"><span>Akzeptanzkriterien</span><textarea name="ac" rows="4" maxlength="2000">${esc(it?.ac || '')}</textarea></label>
+        <datalist id="pr-types">${TYPES.map((t) => `<option value="${t}">`).join('')}</datalist>
+        <div class="modal-foot"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary" type="submit">${it ? 'Speichern' : `${icon('plus')} Hinzufügen`}</button></div>
+      </form>`;
+    const f = m.body.querySelector('form');
+    f.title.focus();
+    m.body.querySelector('[data-close]').onclick = m.close;
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const x = { key: f.key.value, type: f.type.value, title: f.title.value, desc: f.desc.value, ac: f.ac.value };
+      if (!x.title.trim()) return f.title.focus();
+      if (it) ctx.send({ t: 'e:edit', id: it.id, ...x, kind: EPIC_TYPES.test(x.type) ? 'epic' : 'story' });
+      else ctx.send({ t: 'e:add', items: [x] });
+      m.close();
+      if (it) openItem(it.id);
+    });
+  }
+
+  function openItem(id) {
+    dlgId = id;
+    ctx.send({ t: 'e:peek', id });
+    dlgPanel = itemPanel(ctx, { canDor: (vv) => vv.isMod });
+    dlg = modal({ title: 'Item', wide: true, onClose: () => { ctx.send({ t: 'e:peek', id: null }); dlg = null; dlgPanel = null; dlgId = null; } });
+    if (v.isMod) {
+      dlg.tools.innerHTML = `<button class="btn sm" data-edit>${icon('edit')} Bearbeiten</button>`;
+      dlg.tools.querySelector('[data-edit]').onclick = () => { const it = itemById(v, id); dlg.close(); editDialog(it); };
+    }
+    dlg.body.appendChild(dlgPanel.el);
+    dlgPanel.update(itemById(v, id), v);
+  }
+
+  function dorDialog() {
+    const d = v.est.dor;
+    const m = modal({ title: d.name, wide: true });
+    const list = (arr) => `<ol class="dor-view">${arr.map((c) => `<li><span>${esc(c.text)}${c.must ? ' <em class="must">Pflicht</em>' : ''}</span>${c.hint ? `<small>${esc(c.hint)}</small>` : ''}</li>`).join('')}</ol>`;
+    m.body.innerHTML = `<p class="muted">${esc(d.source || '')} · Bereit heißt: alle Pflicht-Kriterien erfüllt und mindestens 80 % insgesamt. „Trifft nicht zu“ zählt nicht mit.</p>
+      <div class="dor-cols"><section><h4>Story</h4>${list(d.sets.story)}</section><section><h4>Epic · Feature · Enabler</h4>${list(d.sets.epic)}</section></div>`;
+  }
+
+  /* ---------- Zeichnen ---------- */
+
+  function renderCards() {
+    const e = v.est;
+    let html;
+    if (v.isMod) {
+      html = METHOD_ORDER.map((id, i) => {
+        const m = METHODS[id];
+        const on = e.method === id;
+        return `<button class="fcard mcard${on ? ' chosen' : ''}" style="--i:${i}" data-method="${id}" aria-pressed="${on}">
+          <span class="fc-top">${levelDots(m)}<span class="fc-min">${esc(m.scope)}</span></span>
+          <span class="fc-art">${m.art}</span>
+          <span class="fc-name">${esc(m.name)}${m.alias && id === 'bucket' ? `<small>oder ${esc(m.alias)}</small>` : ''}</span>
+          <span class="fc-tag">${esc(m.tagline)}</span>
+          ${on ? `<span class="fc-badge">${icon('check')} Gewählt</span>` : ''}
+        </button>`;
+      }).join('');
+    } else {
+      const m = METHODS[e.method];
+      html = `<div class="card msolo">
+        <div class="ms-art">${m.art}</div>
+        <div class="ms-body"><span class="eyebrow">${levelDots(m)} · ${esc(m.scope)} · ${esc(m.pace)}</span>
+          <h2>${esc(m.name)}${m.alias && m.id === 'bucket' ? ` <small>· ${esc(m.alias)}</small>` : ''}</h2>
+          <p>${esc(m.about)}</p>
+          <ol class="rules-list">${m.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol></div></div>`;
+    }
+    if (sig.cards !== html) {
+      sig.cards = html;
+      const box = q('.mcards');
+      box.classList.toggle('solo', !v.isMod);
+      if (!sig.intro && v.isMod) { sig.intro = true; box.classList.add('intro'); setTimeout(() => box.classList.remove('intro'), 1200); }
+      box.innerHTML = html;
+    }
+  }
+
+  function renderSet(force) {
+    const box = q('.pr-set');
+    box.hidden = !v.isMod;
+    if (!v.isMod) return;
+    const e = v.est, m = e.method;
+    const sc = SCALES[e.scale];
+    const seg = (items, cur, attr) => `<span class="seg">${items.map(([val, label]) => `<button data-${attr}="${val}" class="${String(cur) === String(val) ? 'on' : ''}">${label}</button>`).join('')}</span>`;
+    const scaleRows = ['poker', 'bucket'].includes(m) ? `
+      <div class="set-row"><span class="set-l">Skala</span>${seg(SCALE_ORDER.map((id) => [id, SCALES[id].short]), e.scale, 'scale')}</div>
+      <div class="set-row"><span class="set-l">Bereich</span>
+        <span class="set-range"><select data-range="0" aria-label="Kleinster Wert">${sc.values.map((x, i) => `<option value="${i}" ${i === e.range[0] ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+        <span class="muted">bis</span>
+        <select data-range="1" aria-label="Größter Wert">${sc.values.map((x, i) => `<option value="${i}" ${i === e.range[1] ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></span>
+        ${deckPreview(e)}</div>
+      <div class="set-row"><span class="set-l">Sonderkarten</span><span class="tchips">${Object.entries(EXTRAS).filter(([k]) => m === 'poker' || k !== 'coffee').map(([k, x]) => `<button class="tchip${e.extras[k] ? ' on' : ''}" data-extra="${k}" title="${esc(x.long)}" aria-pressed="${!!e.extras[k]}"><b>${x.v}</b> ${esc(x.label)}</button>`).join('')}</span></div>` : '';
+    const pokerRows = m === 'poker' ? `
+      <div class="set-row"><span class="set-l">Aufdecken</span>${seg([['1', 'Mit Namen'], ['0', 'Anonym']], e.named ? '1' : '0', 'named')}
+        <span class="set-h">${e.named ? 'Ausreißer sind sichtbar und erklären.' : 'Nur die Werte. Wer will, erklärt.'}</span></div>` : '';
+    const tbRows = ['poker', 'dor'].includes(m) ? `
+      <div class="set-row"><span class="set-l">Timebox</span>${seg([2, 3, 5, 8].map((n) => [n, `${n} min`]), e.timebox, 'timebox')}<span class="set-h">pro Item</span></div>` : '';
+    const modRow = ['poker', 'bucket'].includes(m) ? `
+      <div class="set-row"><span class="set-l">Moderation</span><label class="set-check"><input type="checkbox" data-modvotes ${e.modVotes ? 'checked' : ''}> schätzt mit <span class="set-h">– nur, wenn du selbst mitbaust</span></label></div>` : '';
+    const info = m === 'wsjf' ? `<p class="set-info">${icon('scale')} Skala fest nach SAFe: 1 · 2 · 3 · 5 · 8 · 13 · 20. Vier Runden, je eine Spalte. In jeder Spalte bekommt das kleinste Item die 1.</p>`
+      : m === 'dor' ? `<p class="set-info">${icon('clipboard')} Geprüft wird gegen <b>${esc(e.dor.name)}</b> (${esc(e.dor.source || '')}). Eigene DoR rechts hochladen.</p>` : '';
+    const html = `<div class="panel-head"><h2>Einstellungen</h2><span class="muted">${esc(METHODS[m].name)}</span></div>${info}${scaleRows}${pokerRows}${tbRows}${modRow}`;
+    if (sig.set !== html || force) { sig.set = html; box.innerHTML = html; }
+  }
+
+  function renderItems() {
+    const e = v.est;
+    q('.cnt').textContent = e.items.length ? `· ${e.items.length}` : '';
+    const acts = v.isMod ? `<button class="btn sm primary" data-import>${icon('upload')} Jira-Export laden</button><button class="btn sm" data-paste>${icon('copy')} Einfügen</button><button class="btn sm" data-new>${icon('plus')} Item</button>` : '';
+    if (sig.acts !== acts) { sig.acts = acts; q('.pr-acts').innerHTML = acts; }
+
+    const drop = q('.pr-drop');
+    drop.hidden = !!e.items.length || !!imp;
+    const dropHtml = v.isMod
+      ? `<button class="drop-zone" data-import>${icon('upload')}<b>Jira-Export hierher ziehen</b><span>CSV, Excel (.xlsx) oder Jira-„Excel“ (.xls) – oder klicken.</span></button>
+         <details class="howto"><summary>So exportierst du aus Jira</summary><ol>
+           <li>Filter oder Board-Backlog öffnen (z. B. <code>sprint in openSprints() OR status = "Ready for Refinement"</code>).</li>
+           <li>Oben rechts <b>Exportieren</b> → <b>CSV (alle Felder)</b> oder <b>Excel</b>.</li>
+           <li>Datei hier ablegen. Titel, Key, Typ, Beschreibung, Akzeptanzkriterien und Story Points werden erkannt.</li>
+           <li>Nichts verlässt diesen Browser. Jira wird nicht verändert.</li></ol></details>`
+      : '<p class="muted pr-wait">Die Moderation lädt gleich die Items. Danach kannst du sie hier schon lesen.</p>';
+    if (sig.drop !== dropHtml) { sig.drop = dropHtml; drop.innerHTML = dropHtml; }
+
+    const list = e.items.map((it, i) => `
+      <li class="pr-it">
+        <span class="pr-n">${i + 1}</span>
+        <button class="pr-open" data-open="${it.id}"><span class="pr-k">${typeBadge(it)}${keyTag(it)}</span><span class="pr-t">${esc(it.title)}</span></button>
+        <span class="pr-meta">${it.sp ? `<span class="chip sm" title="Story Points laut Jira">Jira · ${esc(it.sp)}</span>` : ''}${it.notes.length ? `<span class="chip sm">${icon('note')} ${it.notes.length}</span>` : ''}${matBadge(it, e.dor, true)}</span>
+        ${v.isMod ? `<span class="pr-tools"><button data-up="${it.id}" title="Nach oben" aria-label="Nach oben" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button><button data-down="${it.id}" title="Nach unten" aria-label="Nach unten" ${i === e.items.length - 1 ? 'disabled' : ''}>${icon('down')}</button><button data-del="${it.id}" title="Entfernen" aria-label="Entfernen">${icon('x')}</button></span>` : ''}
+      </li>`).join('');
+    if (sig.list !== list) { sig.list = list; q('.pr-list').innerHTML = list; }
+    const foot = q('.pr-foot');
+    foot.hidden = !v.isMod || !e.items.length;
+    const fh = `<span class="muted">${icon('lock')} Items liegen nur in diesem Raum. Höchstens 150.</span><span class="grow"></span><button class="link" data-clear>Alle entfernen</button>`;
+    if (sig.foot !== fh) { sig.foot = fh; foot.innerHTML = fh; }
+  }
+
+  function renderDor() {
+    const d = v.est.dor;
+    const html = `
+      <span class="eyebrow">${icon('clipboard')} Definition of Ready</span>
+      <b class="pd-name">${esc(d.name)}</b>
+      <p class="pd-src">${esc(d.source || '')} · Story ${d.sets.story.length} · Epic ${d.sets.epic.length} Kriterien</p>
+      <div class="pd-btns"><button class="btn sm" data-dor-view>${icon('eye')} Ansehen</button>${v.isMod ? `<button class="btn sm ghost" data-dor-up>${icon('upload')} Eigene für diesen Raum</button>` : ''}</div>
+      <p class="pd-h">Reife prüfen geht bei jedem Item: Reiter „Reife“.</p>`;
+    if (sig.dor !== html) { sig.dor = html; q('.pr-dor').innerHTML = html; }
+  }
+
+  function renderBar() {
+    const e = v.est, m = METHODS[e.method], n = e.items.length;
+    let html;
+    if (v.isMod) {
+      const epics = e.items.filter((i) => i.kind === 'epic').length;
+      const warn = !n ? 'Erst Items laden – Jira-Export, Liste oder von Hand.'
+        : m.id === 'wsjf' && epics < n / 2 ? 'Tipp: WSJF ist für Epics und Features gedacht.'
+        : m.id === 'bucket' && n < 10 ? 'Tipp: Bei wenigen Items ist Planning Poker oft besser.'
+        : m.id === 'poker' && n > 25 ? 'Tipp: Viele Items? Das Bucket System ist schneller.' : '';
+      const cfg = m.id === 'wsjf' ? 'SAFe 1–20' : m.id === 'dor' ? short(e.dor.name, 30) : `${scaleLabel(e)}${m.id === 'poker' ? ` · ${deckOf(e).length} Karten` : ''}`;
+      html = `<span class="bar-msg"><b>${esc(m.name)}</b>&nbsp;· ${esc(cfg)} · ${n} ${n === 1 ? 'Item' : 'Items'}</span>
+        ${warn ? `<span class="bar-msg muted pr-warn">${esc(warn)}</span>` : ''}<span class="grow"></span>
+        <button class="btn primary" data-start ${n ? '' : 'disabled'}>${esc(m.name)} starten ${icon('arrow')}</button>`;
+    } else {
+      html = `<span class="bar-msg">${icon('clock')} Die Moderation bereitet vor. Lies gern schon die Items.</span>`;
+    }
+    if (sig.bar !== html) { sig.bar = html; q('.pr-bar').innerHTML = html; }
+  }
+
+  return {
+    update(nv) {
+      v = nv;
+      q('.pr-eye').textContent = v.isMod ? 'Vorbereitung · Schätzen' : 'Lobby · Gleich wird geschätzt';
+      q('.lobby-title').textContent = v.title;
+      q('.lobby-sub').textContent = v.isMod
+        ? 'Methode wählen, Items laden, Code teilen. Dann los.'
+        : 'Gleich schätzen wir gemeinsam. Kurz die Regeln lesen.';
+      const ks = v.isMod ? kindSwitch(v.kind) : '';
+      if (sig.ks !== ks) { sig.ks = ks; q('.kind-slot').innerHTML = ks; }
+      renderCards();
+      renderSet();
+      renderItems();
+      renderDor();
+      renderBar();
+      who(v);
+      invite(v);
+      if (imp) q('.imp-foot') && renderImportFoot();
+      if (dlgPanel && dlgId) { const it = itemById(v, dlgId); if (it) dlgPanel.update(it, v); else dlg?.close(); }
+    },
+    destroy() { dlg?.close(); },
+  };
+}

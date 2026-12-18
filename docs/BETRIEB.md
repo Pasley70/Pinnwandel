@@ -1,0 +1,267 @@
+# Pinnwandel – Betrieb
+
+Entwickeln, konfigurieren, ausspielen. Wie die App selbst funktioniert, steht im [Handbuch](HANDBUCH.md).
+
+Pinnwandel besteht nur aus statischen Dateien: kein Build, keine Datenbank, kein Node, kein Docker.
+Zum Entwickeln und Ausspielen reichen `python3`, `git`, `rsync` und `ssh`. Auf einem Mac sind sie schon da.
+
+---
+
+## Ordner
+
+| Ordner | Was | Auf den Server? | Im Git? |
+|---|---|---|---|
+| `public/` | Die App: HTML, CSS, JS, `dor.md`, `.htaccess` | **ja, nur dieser** | ja |
+| `config/` | Umgebungen und Ausspiel-Ziele | nur `config.json` (wird erzeugt) | nur die Vorlagen |
+| `tools/` | Dev-Server, Ausspielen, Prüfungen, Git-Hook | nein | ja |
+| `docs/` | Handbuch, Betrieb | nein | ja |
+| `.github/` | Automatische Prüfung bei jedem Push | nein | ja |
+
+Der Webserver zeigt auf `public/` (bzw. bekommt nur dessen Inhalt). Was darüber liegt (Zugangsdaten,
+Werkzeuge, Git) kann so nie versehentlich öffentlich werden.
+
+---
+
+## Entwickeln
+
+```bash
+python3 tools/devserver.py              # http://localhost:5173 mit config/dev.json
+python3 tools/devserver.py --env none   # ohne config.json: so läuft es ohne TURN
+python3 tools/devserver.py 8080 --env test
+```
+
+Der Dev-Server liefert `public/` ohne Caching aus und `config/<umgebung>.json` als `/config.json`.
+Mit anderen Geräten im WLAN testen: `--host 0.0.0.0`. Für echte WebRTC-Verbindungen zwischen Geräten braucht
+es aber HTTPS, also besser auf `test` ausspielen.
+
+**Vor jedem Commit** läuft `tools/check.py` (Git-Hook, siehe unten). Von Hand:
+
+```bash
+python3 tools/check.py
+```
+
+---
+
+## Umgebungen und Konfiguration
+
+| Umgebung | Datei | Wofür |
+|---|---|---|
+| `dev` | `config/dev.json` | lokal, `tools/devserver.py` |
+| `test` | `config/test.json` | z. B. `https://test.pinnwandel.de` – ausprobieren, bevor es live geht |
+| `prod` | `config/prod.json` | `https://pinnwandel.de` |
+
+Die Dateien sind **nicht im Git** (`.gitignore`). Im Repo liegt nur die Vorlage `config/example.json` mit
+allen Schlüsseln und Erklärungen. Neue Umgebung anlegen:
+
+```bash
+cp config/example.json config/test.json
+```
+
+Alles darin ist optional. Fehlt die Datei ganz, läuft Pinnwandel mit Standardwerten:
+öffentlicher Vermittlungs-Server `0.peerjs.com`, STUN von Google und Cloudflare, kein TURN.
+
+| Schlüssel | Bedeutung | Standard |
+|---|---|---|
+| `env` | Name der Umgebung. Außer bei `prod` zeigt die Startseite ein Schild („TEST“). | – |
+| `peerServer` | Eigener PeerJS-Server: `{ "host", "port", "path", "secure" }` | `0.peerjs.com` |
+| `stunServers` | Liste von `stun:`-Adressen | Google, Cloudflare |
+| `turnServers` | TURN mit festen Zugangsdaten: `[{ "urls": [...], "username", "credential" }]` | keiner |
+| `turnCredentialsUrl` | Adresse, die frische TURN-Zugangsdaten als JSON liefert | keine |
+| `dorUrl` | Definition of Ready für alle | `dor.md` |
+| `_irgendwas` | Kommentar, wird ignoriert und nicht ausgeliefert | |
+
+Beim Ausspielen fügt `tools/deploy.sh` noch `build` hinzu (Version, Commit, Datum). Die Version steht
+klein unten auf der Startseite.
+
+### TURN (optional)
+
+TURN ist nur **Plan B** für Gäste, deren Netz keine direkte Verbindung zulässt (Firmen-Firewall, VPN, Proxy).
+Ohne TURN funktioniert Pinnwandel genauso – nur diese Gäste kommen nicht in den Raum, und die App sagt
+ihnen und der Moderation, woran es liegt. Ob TURN eingetragen ist, zeigt der Verbindungstest auf der Startseite.
+
+**Metered** (bewährt, Gratis-Kontingent):
+
+1. Konto auf [metered.ca](https://www.metered.ca/), App anlegen, **festes Limit ohne Überziehung** setzen.
+2. Je Umgebung eigene Zugangsdaten erzeugen (TURN Credentials), dann lassen sie sich einzeln sperren.
+3. In `config/<umgebung>.json` eintragen – entweder fest:
+
+   ```json
+   "turnServers": [{
+     "urls": ["turn:standard.relay.metered.ca:80", "turn:standard.relay.metered.ca:80?transport=tcp",
+              "turn:standard.relay.metered.ca:443", "turns:standard.relay.metered.ca:443?transport=tcp"],
+     "username": "…", "credential": "…"
+   }]
+   ```
+
+   oder über die API (liefert jedes Mal frische Zugangsdaten):
+
+   ```json
+   "turnCredentialsUrl": "https://DEINE-APP.metered.live/api/v1/turn/credentials?apiKey=…"
+   ```
+
+**Wichtig:** TURN-Zugangsdaten bzw. der API-Schlüssel stehen zwangsläufig im Browser (in `config.json`) –
+jede:r Besucher:in kann sie lesen. Deshalb das feste Limit beim Anbieter. Ins Git gehören sie trotzdem nicht:
+Öffentliche Repos werden automatisch nach Schlüsseln durchsucht, und je Umgebung getrennte Zugangsdaten
+lassen sich einzeln austauschen. `tools/check.py` schlägt Alarm, wenn welche in eine Datei geraten, die ins Git
+oder auf den Server gehen würde.
+
+Alternativen: eigener [coturn](https://github.com/coturn/coturn) (volle Kontrolle, TLS auf Port 443),
+Cloudflare TURN (braucht einen kleinen Worker für `turnCredentialsUrl`). Hintergrund und Befund aus dem
+Firmennetz: [Handbuch, „Verbindung im Firmennetz“](HANDBUCH.md#verbindung-im-firmennetz).
+
+---
+
+## Ausspielen
+
+Ein Befehl, keine Pipeline-Infrastruktur:
+
+```bash
+tools/deploy.sh test             # nach Test
+tools/deploy.sh prod             # nach Produktion (fragt nach)
+tools/deploy.sh test --dry-run   # nur zeigen, was sich ändern würde
+```
+
+Was passiert:
+
+1. `tools/check.py` – Zugangsdaten, JSON, Importe, Syntax, Prüfsumme. Schlägt etwas fehl, wird nichts ausgespielt.
+2. Bei `prod`: nur aus einem sauberen Stand (alles committet) auf `main`.
+3. `public/` wird in einen Zwischenordner kopiert, `config/<umgebung>.json` kommt als `config.json` dazu
+   (ohne `_`-Kommentare, mit Version und Commit).
+4. `rsync` überträgt nur Geändertes ins Ziel und löscht dort, was es nicht mehr gibt – aber **nur**, wenn im Ziel
+   schon die Markierung `.pinnwandel-deploy` von einem früheren Ausspielen liegt. Ein falsch eingetragener
+   Ordner wird so nie leergeräumt.
+5. Kurzer Abruf von `URL/config.json`: kommt die neue Version an? Und kommt `js/app.js` als JavaScript?
+
+### Einrichten (einmalig)
+
+1. **Ziele eintragen:**
+
+   ```bash
+   cp config/deploy.example.env config/deploy.env
+   ```
+
+   Darin `DEPLOY_TEST`, `DEPLOY_PROD` und die URLs. Ziel ist alles, was rsync versteht:
+   `benutzer@server:/pfad/` (SSH) oder ein lokaler Ordner wie `/Volumes/Webspace/pinnwandel/`
+   (Sync-Ordner, gemountetes Laufwerk). Der Schrägstrich am Ende ist Pflicht.
+
+2. **SSH-Schlüssel statt Passwort** (bei SSH-Zielen): Schlüssel im Kundenmenü des Hosters hinterlegen oder
+   `ssh-copy-id benutzer@server`. Bequem mit einem Eintrag in `~/.ssh/config`:
+
+   ```
+   Host pinnwandel-web
+     HostName server.example.com
+     User benutzer
+     IdentityFile ~/.ssh/id_ed25519
+   ```
+
+   Dann `DEPLOY_PROD="pinnwandel-web:/pfad/pinnwandel.de/"`.
+   rsync muss auf dem Server verfügbar sein (bei den meisten Hostern mit SSH-Zugang der Fall).
+   Gibt es nur SFTP, ist ein lokal gemounteter Ordner der Weg (z. B. mit Cyberduck/Mountain Duck oder macFUSE+sshfs).
+
+3. **Erstes Ausspielen** in einen Ordner – lädt nur hoch, löscht nichts:
+
+   ```bash
+   tools/deploy.sh test --first
+   ```
+
+4. **Domains beim Hoster:** `pinnwandel.de` → Prod-Ordner, `test.pinnwandel.de` → Test-Ordner,
+   jeweils mit HTTPS-Zertifikat (Let's Encrypt). Ohne HTTPS gibt es kein WebRTC.
+
+Jedes Ausspielen landet als Zeile in `config/deploy.log` (lokal).
+
+### Versionen
+
+Versionen sind Git-Tags nach [SemVer](https://semver.org/lang/de/): `v0.9.0`, `v0.9.1`, `v1.0.0`.
+Änderungen stehen in [CHANGELOG.md](../CHANGELOG.md).
+
+```bash
+git tag -a v0.9.1 -m "Version 0.9.1"
+git push --tags
+tools/deploy.sh prod
+```
+
+Ohne Tag heißt die Version z. B. `v0.9.0-3-gabc1234` (3 Commits nach v0.9.0).
+
+### Zurück auf einen alten Stand
+
+```bash
+git switch --detach v0.9.0   # alten Stand holen
+tools/deploy.sh test         # erst prüfen
+git switch main
+```
+
+Für Produktion den Fehler auf `main` rückgängig machen (`git revert <commit>`) und neu ausspielen – `prod` spielt nur von `main` aus.
+
+---
+
+## Git und GitHub
+
+- Branch `main` ist immer auslieferbar. Größere Änderungen auf einem eigenen Branch, dann zusammenführen.
+- **Git-Hook** (einmal pro Klon): prüft vor jedem Commit mit `tools/check.py`.
+
+  ```bash
+  git config core.hooksPath tools/hooks
+  ```
+
+- **GitHub Actions** (`.github/workflows/check.yml`): dieselbe Prüfung bei jedem Push und Pull Request,
+  zusätzlich mit JavaScript-Syntaxprüfung. Kein Ausspielen von GitHub aus – das bleibt bei `tools/deploy.sh`,
+  damit die Zugangsdaten nur auf deinem Rechner liegen.
+
+---
+
+## Sicherheit beim Hosting
+
+- **Nur `public/` ausliefern.** Der Webspace-Ordner enthält nie `config/`, `tools/` oder `.git`.
+- **HTTPS** ist Pflicht (WebRTC, Zwischenablage). `public/.htaccess` leitet HTTP auf HTTPS um.
+- **Content-Security-Policy** steht als `<meta>` in `public/index.html`, läuft damit auf jedem Hoster:
+  Skripte nur vom eigenen Server (plus die zwei CDNs als PeerJS-Ersatz), keine Inline-Skripte, keine Plugins.
+  Verbindungen sind für `https:`/`wss:` offen, weil Vermittlung und TURN-Zugangsdaten je Umgebung woanders liegen.
+  Wer es enger will und die Adressen kennt: `connect-src` in `index.html` auf diese Hosts begrenzen.
+- **Header aus `public/.htaccess`** (Apache): `frame-ancestors 'none'`/`X-Frame-Options` (nicht einbettbar),
+  `nosniff`, `Referrer-Policy: no-referrer` (Raum-Codes im Link gehen nicht an Dritte),
+  `Permissions-Policy` (keine Kamera, kein Mikrofon …), `Cross-Origin-Opener-Policy`, HSTS, richtige MIME-Typen,
+  `Cache-Control: no-cache` (neuer Stand gilt sofort), versteckte Dateien gesperrt, kein Verzeichnis-Listing.
+- **nginx** statt Apache – sinngemäß:
+
+  ```nginx
+  root /pfad/pinnwandel.de;
+  location ~ /\. { deny all; }
+  add_header Content-Security-Policy "frame-ancestors 'none'" always;
+  add_header X-Frame-Options DENY always;
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy no-referrer always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+  add_header Strict-Transport-Security "max-age=15552000" always;
+  location ~* \.(html|js|css|md|json)$ { add_header Cache-Control no-cache always; }
+  types { text/javascript js; text/markdown md; application/json json; text/html html; text/css css; }
+  ```
+
+- Prüfen nach dem ersten Ausspielen: [securityheaders.com](https://securityheaders.com/) und
+  [Mozilla Observatory](https://developer.mozilla.org/en-US/observatory) mit der eigenen Adresse.
+
+---
+
+## Datenschutz
+
+Inhalte (Zettel, Namen, Schätzungen) laufen nur zwischen den Browsern, Ende-zu-Ende verschlüsselt (DTLS),
+und werden nirgends gespeichert. Beteiligt sind trotzdem Dritte, die **IP-Adressen** sehen:
+
+| Dienst | Wann | Sieht |
+|---|---|---|
+| Eigener Webhoster | immer | IP, abgerufene Dateien (Server-Logs) |
+| PeerJS-Cloud `0.peerjs.com` (Vermittlung) | Raum anlegen, beitreten | IP, Raum-Code; beim Plan B auch die TURN-Liste |
+| STUN (Google, Cloudflare) | beim Verbinden | IP |
+| TURN-Anbieter (z. B. Metered), falls eingetragen | nur Gäste ohne direkten Weg und deren Moderation | IP, Datenmenge – keine Inhalte |
+| unpkg.com / jsDelivr | nur falls `js/vendor/peerjs.min.js` fehlt | IP |
+
+Für eine öffentliche Instanz unter pinnwandel.de braucht es deshalb eine **Datenschutzerklärung**, die diese
+Dienste nennt, und ein **Impressum**. Mit eigenem PeerJS-Server (`peerServer`), eigenem STUN/TURN (coturn)
+und ohne CDN läuft alles auf eigener Infrastruktur.
+
+---
+
+## Abhängigkeiten aktualisieren
+
+Einzige Bibliothek: PeerJS in `public/js/vendor/` (siehe README dort). Neue Version holen, mit jsDelivr
+vergleichen, Prüfsumme und Version in `public/js/vendor/README.md` und `public/js/config.js` anpassen,
+Lizenztexte in `public/js/vendor/LICENSES.txt` prüfen, `python3 tools/check.py`, auf `test` ausprobieren.

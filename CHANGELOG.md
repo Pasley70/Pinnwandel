@@ -1,0 +1,32 @@
+# Änderungen
+
+Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
+Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wandern sie unter deren Nummer.
+
+## [Unveröffentlicht]
+
+## [0.9.0] – 2026-12-18
+
+Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch“/„retromat“).
+
+### Neu
+- Eigener Name, Domain pinnwandel.de, MIT-Lizenz, Git-Repository.
+- Konfiguration je Umgebung (`config/dev.json`, `test.json`, `prod.json`) statt fest im Code. Vorlage: `config/example.json`.
+- TURN (z. B. Metered) ist optional. Ohne Eintrag läuft Pinnwandel nur mit direkten Verbindungen.
+- Ausspielen mit `tools/deploy.sh test|prod` (rsync, mit Sicherheitsnetz gegen falsche Zielordner).
+- Prüfungen mit `tools/check.py` (Zugangsdaten, Importe, Syntax, Prüfsumme) – als Git-Hook und in GitHub Actions.
+- Startseite zeigt Version und, außerhalb von Produktion, die Umgebung.
+- Content-Security-Policy in `index.html`, Sicherheits-Header und Caching in `public/.htaccess`.
+
+### Geändert
+- Ordner: Die App liegt in `public/` (nur dieser Ordner geht auf den Server), Werkzeuge in `tools/`, Doku in `docs/`.
+- Interne Kennungen heißen `pinnwandel` (Peer-ID `pinnwandel-v1-…`). Browser-Daten unter den alten Namen werden einmal umgezogen.
+  Räume, die mit einer älteren Version geöffnet wurden, erreichen neue Gäste erst nach Neuladen bei der Moderation.
+
+### Funktionen (Stand dieser Version)
+- Retro: Start-Stop-Continue, Was-warum-und-jetzt, TRIZ; Whiteboard, Stapel, Punkten, Actions, Export.
+- Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
+- Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
+
+[Unveröffentlicht]: https://github.com/OWNER/pinnwandel/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/OWNER/pinnwandel/releases/tag/v0.9.0

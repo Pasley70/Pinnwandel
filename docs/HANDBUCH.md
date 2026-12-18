@@ -1,0 +1,483 @@
+# Pinnwandel – Handbuch
+
+Retros und Schätzungen für 5–15 Leute. Direkt im Browser. Ohne Konto, ohne Server-Speicher.
+Einrichten, Konfigurieren und Ausspielen: [BETRIEB.md](BETRIEB.md).
+
+Der Moderations-Browser ist der Raum. Alle anderen verbinden sich per Peer-to-Peer mit ihm.
+Zettel, Namen, Schätzungen und Actions liegen nur in den Browsern der Teilnehmenden.
+
+Beim Anlegen wählt die Moderation, was im Raum passiert: **Retro** oder **Schätzen**.
+In der Lobby lässt sich das bis zum Start noch umschalten.
+
+Der Name steht an einer Stelle: `APP_NAME` in `public/js/config.js`, der Kurzname für interne Kennungen
+(Peer-ID, `localStorage`) daneben als `NS`. Browser-Daten unter den früheren Namen (`retromat:…`,
+`teamtisch:…`) zieht die App beim ersten Start einmal um.
+
+---
+
+## Starten
+
+Statische Dateien, kein Build. Details: [BETRIEB.md](BETRIEB.md).
+
+```bash
+python3 tools/devserver.py
+```
+
+Dann `http://localhost:5173` öffnen. ES-Module brauchen `http://`, ein Doppelklick auf `index.html` reicht nicht.
+
+**Demo-Modus** (ohne Netz, mehrere Tabs im selben Browser): `http://localhost:5173/?net=local`
+oder auf der Startseite „Demo-Modus“ anhaken. Ein Tab moderiert, weitere Tabs treten bei.
+
+---
+
+## Retro
+
+### Ablauf
+
+| Phase | Moderation | Teilnehmende |
+|---|---|---|
+| **Raum** | Titel + Code (z. B. `OTTER-42`), Link kopieren | Code + Name, „Rein da“ |
+| **Lobby** | Sieht, wer da ist und wer gewählt hat. Deckt auf, wenn alle gewählt haben – oder wartet. | Wählen geheim eines von 3 Formaten |
+| **Regeln** | „Los geht’s“ · sieht zusätzlich Tipps nur für die Moderation | Lesen: Worum geht’s, Spielregeln, Ablauf |
+| **Schreiben** | Sieht alle Zettel live | **Fokus**: eigene Zettel lesbar, fremde nur als Umriss. Bewegung und Tippen der anderen bleiben sichtbar. |
+| **Reflexion** | Bühne: Zettel oder Stapel nacheinander groß zeigen | Alles aufgedeckt, Gleiches stapeln |
+| **Punkten** | Sieht Summen live | 3 Punkte, geheim. Summen erst danach. |
+| **Actions** | Top-Themen → Action mit Wer & Bis wann | Ebenso |
+| **Abschluss** | Retro beenden, Ergebnis sichern | ROTI 1–5, Ergebnis sichern |
+
+Die **Regie** (dunkle Karte rechts) sagt der Moderation pro Schritt, was zu tun ist:
+Stichworte, Status („3/5 fertig“), Timer, Weiter.
+
+### Formate
+
+| | Format | Dauer | Schritte |
+|---|---|---|---|
+| ●○○ | **Start, Stop, Continue** | ~45 min | Regeln 3 · Sammeln 7 · Reflexion 15 · Punkten 3 · Actions 12 · Abschluss 4 |
+| ●●○ | **Was, warum, und jetzt?** | ~55 min | Regeln 3 · Was? 7 · Fakten teilen 6 · Warum? 7 · Bedeutung 8 · Und jetzt? 7 · Punkten 4 · Festhalten 9 · Abschluss 4 |
+| ●●● | **TRIZ** | ~65 min | Regeln 6 · Albtraum 10 · Einsortieren 20 · Punkten 4 · Erste Schritte 20 · Abschluss 5 |
+
+- **Start, Stop, Continue:** Was fangen wir an, was lassen wir, was behalten wir? Gut zum Einstieg.
+- **Was, warum, und jetzt?** Erst Fakten, dann Bedeutung, dann Taten – strikt nacheinander.
+  Für Themen, die tiefer gehen. Nach Terry Borton, bekannt aus den Liberating Structures.
+  Die Spalten öffnen sich nacheinander: Was noch nicht dran ist, bleibt abgedunkelt und zu,
+  auch beim Besprechen („Fakten teilen“: nur „Was?“, „Bedeutung“: „Was?“ und „Warum?“).
+- **TRIZ (Kopfstand-Methode):** Den sicheren Absturz planen, ehrlich prüfen, was davon wir schon tun, damit aufhören.
+
+Texte und Abläufe angelehnt an
+[Meine 5 Lieblings-Retrospektiven](https://www.scrum.org/resources/blog/meine-5-lieblings-retrospektiven-und-wie-du-dich-als-scrum-master-verbesserst) (Scrum.org).
+
+Formate sind reine Daten in `public/js/formats.js`: Felder, Schritte, Spielregeln, `about` (für alle),
+`modTips` (nur Moderation), Regie-Stichworte. Ein neues Format = ein neuer Eintrag.
+
+### Whiteboard
+
+| Aktion | Maus / Touch | Taste |
+|---|---|---|
+| Notiz anlegen | Doppelklick ins Feld, „+ Notiz“ – liegt immer obenauf | `N` |
+| Bearbeiten | Eigene Notiz anklicken | `Enter` |
+| Fertig | Klick daneben | `Enter`, `Esc` |
+| Löschen | × an der Notiz | `Entf` |
+| Verschieben | Ziehen – auch neben die Felder | |
+| Stapeln | Zettel deutlich über einen anderen ziehen | |
+| Aus Stapel lösen | Stapel anklicken, ↗ neben dem Zettel | |
+| Zoomen | Mausrad, Pinch | `+` `−` `0` |
+| Ansicht schieben | Leere Fläche ziehen, Shift + Mausrad | |
+| Bühne (Moderation) | ‹ › in der Regie | `←` `→` |
+
+**Farbe & Feld:** Das Feld, in dem eine Notiz angelegt wird, bestimmt Farbe und Zugehörigkeit.
+Liegt sie später daneben, bleibt beides. Erst ein anderes Feld ändert es.
+
+**Wachsende Felder:** Ragt eine Notiz über den Rand ihres Felds, wächst das Feld mit.
+- Breiter: Die Felder rechts (bzw. links) davon rücken samt Notizen und Pfeilen zur Seite.
+- Höher: Alle Felder wachsen mit, die Reihe bleibt gleich hoch.
+- Notiz über Titel und Frage: Das Feld wächst nach oben, der Kopf bleibt lesbar.
+- „+ Notiz“ in einem vollen Feld: Das Feld wird länger.
+- Wieder rein- oder zusammengeschoben: Das Feld schrumpft, bis zur Grundgröße.
+- Notizen ganz neben den Feldern ändern keine Größe. Sie rücken nur mit, damit kein Feld sie überdeckt.
+
+**Stapel:** Texte stehen untereinander, durch Linien getrennt. „du“ markiert die eigenen.
+Ein Stapel zählt als ein Thema: Punkte gelten für den Stapel, die Bühne zeigt alle Texte,
+Actions verweisen auf den ganzen Stapel. Beim Schreiben (Fokus) lassen sich nur eigene Zettel stapeln.
+
+Außerdem: Hand heben (Wortmeldungen in Reihenfolge), Reaktionen (👏 😂 💡 ❤️ 🤔).
+
+### Ergebnis sichern
+
+Im Abschluss, für alle im Raum:
+
+| Weg | Wofür |
+|---|---|
+| **Für Confluence kopieren** | Formatiert in die Zwischenablage. In Confluence einfügen: Überschriften, Actions als Tabelle (Action · Wer · Bis wann · Bezug), Listen bleiben. Klappt genauso in Word, Outlook, Google Docs. In reine Textfelder kommt Markdown. |
+| Markdown laden / kopieren | Für Git, Wikis mit Markdown, Notizen |
+| HTML-Datei laden | Zum Ablegen oder Weiterschicken, öffnet in jedem Browser |
+
+Inhalt: Actions mit Bezug, Top-Themen nach Punkten, alle Zettel nach Feld (Stapel als Unterliste), ROTI.
+Keine Namen an Zetteln, auch nicht im Export.
+
+---
+
+## Schätzen
+
+Vier Methoden. Post-its spielen hier kaum eine Rolle – dafür gibt es eigene Module:
+Kartentisch (Poker), Eimer-Board (Bucket/WSJF), Rangliste (WSJF) und Reife-Checkliste (DoR).
+
+| | Methode | Für | Tempo | Schritte |
+|---|---|---|---|---|
+| ●○○ | **Planning Poker** | Stories | ≈ 3 min pro Item | Regeln · Schätzen (pro Item) · Abschluss |
+| ●●○ | **Bucket System** (oder Magic Estimation) | viele Items | ≈ 20–100 Items/h | Regeln · Anker · Einsortieren · Gegenprüfen · Klären · Abschluss |
+| ●●● | **WSJF** (Weighted Shortest Job First) | Epics, Features, Enabler | ≈ 45–90 min | Regeln · Nutzen · Zeit · Risiko & Chancen · Größe · Rangfolge · Abschluss |
+| ●○○ | **Reife-Check** (Definition of Ready) | Stories & Epics | ≈ 3 min pro Item | Regeln · Prüfen (pro Item) · Abschluss |
+
+- **Planning Poker:** Item vorstellen, alle wählen geheim eine Karte, gemeinsam aufdecken.
+  Ergebnis: Spanne, Verteilung, Urteil (einig / nah beieinander / auseinander / keine Zahl) und ein
+  Vorschlag – nie der Durchschnitt, sondern der häufigste Wert oder der obere Median.
+  Ausreißer (höchste und niedrigste Karte in der Minderheit) sind markiert. Ab Runde 3 erinnert die
+  Regie ans Entscheiden. Items lassen sich zurückstellen oder als „nicht bereit“ markieren.
+- **Bucket System / Magic Estimation:** Erst legt die Moderation 1–3 Anker – das Team sagt, wohin.
+  Dann bekommt jede:r eigene Karten (reihum verteilt); auf jeder Karte steht der Name der Person,
+  die sie legt, die eigenen tragen zusätzlich „du“. Danach darf jede:r jede Karte verschieben – still.
+  Die Namen verschwinden dann wieder: Ab hier gehört jede Karte allen.
+  Wandert eine Karte zweimal, bekommt sie ein ⚑ und kommt im Schritt „Klären“ auf die Bühne;
+  dort legt die Moderation fest. Ein ⚑ setzen geht auch von Hand („Besprechen – das sehe ich anders“).
+  Unklares nach „?“, Riesiges nach „∞“.
+  Zeichen auf den Karten (mit Legende über dem Board): farbiger Punkt = Reife laut DoR,
+  ⚑ = zu besprechen, Notiz-Symbol mit Zahl = Notizen, ⚓ = Anker. Auf der Bühne öffnet ein Knopf
+  direkt die Notizen. Wer eine Karte nicht schieben darf, erfährt beim Versuch, warum
+  (z. B. „Die Moderation legt die Anker“).
+- **WSJF:** Das Eimer-Board als Erweiterung des Bucket Systems – eine Spalte pro Runde
+  (Nutzen, Zeitkritikalität, Risiko & Chancen, Jobgröße) auf der SAFe-Skala 1, 2, 3, 5, 8, 13, 20.
+  Die Regie warnt, solange eine Spalte keine 1 hat. Danach die Rangliste:
+  Cost of Delay = Nutzen + Zeit + Risiko, WSJF = CoD ÷ Größe. Die Moderation kann Werte dort noch nachjustieren.
+- **Reife-Check:** Item für Item gegen die DoR prüfen – je Kriterium erfüllt / fehlt / trifft nicht zu,
+  Fehlendes als Notiz.
+
+Reife und Notizen gibt es bei **jeder** Methode: Reiter „Reife“ und „Notizen“ am Item.
+
+### Vorbereitung (Lobby)
+
+| Einstellung | Werte |
+|---|---|
+| Skala | Fibonacci (1–89), Fibonacci modifiziert (0, ½, 1 … 100), T-Shirt (XS–XXL), Zweierpotenzen |
+| Bereich | von–bis innerhalb der Skala, mind. 3 Karten (z. B. Fibonacci 1–21) |
+| Sonderkarten | ? (unklar), ∞ (zu groß), ☕ (Pause) – einzeln abschaltbar |
+| Aufdecken | mit Namen oder anonym (nur Werte, sortiert – keine Zuordnung möglich) |
+| Timebox | 2, 3, 5 oder 8 min pro Item |
+| Moderation schätzt mit | aus (Standard) / an – nur, wer selbst mitbaut |
+
+WSJF nutzt immer die SAFe-Skala, der Reife-Check die DoR.
+
+### Items laden
+
+- **Jira-Export:** Datei auf die Fläche ziehen oder auswählen.
+  - CSV (Komma, Semikolon oder Tab; UTF-8 oder Windows-1252; mehrzeilige Felder)
+  - Excel `.xlsx` (wird im Browser entpackt, ohne Bibliothek)
+  - Jira-„Excel“ aus Jira Server/Data Center (eigentlich eine HTML-Tabelle)
+  - Altes binäres `.xls` geht nicht – dann als CSV exportieren.
+- Spalten werden erkannt (deutsch und englisch): Titel, Key, Typ, Beschreibung, Akzeptanzkriterien,
+  Story Points, Status, Priorität, Parent. Die Zuordnung lässt sich in der Vorschau ändern.
+  Typen lassen sich filtern (Sub-Tasks sind vorab abgewählt), einzelne Zeilen abwählen.
+  Jira-Wiki-Markup wird zu lesbarem Text.
+- **Einfügen:** Zeilen aus Jira/Excel (mit Kopfzeile) oder eine Liste, ein Item pro Zeile
+  (`ABC-12 Titel`, `ABC-12 ⇥ Titel` oder nur Titel).
+- **Von Hand:** „+ Item“, auch noch während der Schätzung.
+- Höchstens 150 Items pro Raum. Lange Texte (Beschreibung, AK) gehen nur für das aktuelle
+  oder gerade geöffnete Item über die Leitung.
+
+Nichts geht zurück nach Jira. Die Exporte haben aber Key und Titel, falls ihr selbst übertragen wollt.
+
+### Definition of Ready
+
+Die DoR ist ein eigenes Dokument: **`dor.md`** neben `index.html` (Standard-Vorlage: `public/dor.md`).
+Markdown-Checkliste mit `## Story` und `## Epic` (Features und Enabler nutzen die Epic-Liste),
+„(Pflicht)“ markiert Muss-Kriterien, Text nach „ – “ ist ein Hilfetext. Auch `.txt` und `.json` gehen.
+
+Welche DoR gilt (erste, die vorhanden ist):
+
+1. **Für diesen Raum** hochgeladen (Vorbereitung → „Eigene für diesen Raum“)
+2. **Für diesen Browser** hochgeladen (Startseite → „Definition of Ready“)
+3. **Für alle:** `dor.md` auf dem Server – das ist der Weg für Admins
+4. Eingebaute Vorlage (gleicher Inhalt wie `dor.md`)
+
+Reifegrad je Item: **Bereit** = alle Pflicht-Kriterien und mind. 80 % erfüllt ·
+**Fast bereit** = keine Pflicht offen, mind. 50 % · sonst **Nicht bereit** · „Trifft nicht zu“ zählt nicht mit.
+Die Moderation pflegt die Checkliste, alle sehen sie und können Notizen schreiben.
+
+### Regeln (aus Best Practices abgeleitet)
+
+Stehen kurz im Regeln-Schritt jeder Methode, die Moderation bekommt zusätzlich Tipps und pro Schritt Stichworte in der Regie.
+
+**Onboarding**
+1. Ziel nennen: Welche Items, wofür (Sprint, Release, PI)?
+2. Eine Referenz nennen, die alle kennen („Das war eine 3“). Wir schätzen relativ, nicht in Stunden.
+3. Wer baut, schätzt. PO erklärt, schätzt aber nicht. Die Moderation nur, wenn sie mitbaut.
+4. Nur reife Items schätzen – sonst erst Reife-Check.
+
+**Durchführung**
+1. Erst verstehen, dann schätzen. Fragen vor der ersten Runde.
+2. Geheim wählen, gemeinsam aufdecken (Poker) – still sortieren (Bucket/WSJF).
+3. Ausreißer erklären zuerst, die Leisen zuerst. Nie den Durchschnitt nehmen.
+4. Timebox pro Item. Nach 3 Runden: höheren Wert nehmen oder zurückstellen.
+5. WSJF: eine Spalte nach der anderen, das kleinste Item bekommt die 1.
+6. „?“ und „∞“ sind Ergebnisse: klären bzw. schneiden.
+
+**Abschluss**
+1. Ergebnis zusammenfassen: geschätzt, zurückgestellt, nicht bereit.
+2. Reihenfolge ziehen, Strich setzen: Was nehmen wir uns vor?
+3. Offene Fragen: wer klärt was bis wann (als Notiz am Item).
+4. Confidence Vote (1–5, anonym): Können wir damit planen?
+5. Ergebnis sichern. Jira bleibt unverändert.
+
+### Ergebnis-Liste: sortieren und Strich ziehen
+
+Auf der Abschluss-Seite ist das Ergebnis eine Liste – bei allen vier Methoden.
+
+- **Reihenfolge:** Startet wie importiert (Backlog-Reihenfolge), bei WSJF nach WSJF-Wert.
+  Die Moderation zieht Zeilen an ihren Platz (Maus: ganze Zeile, Touch: am Griff ⠿,
+  Tastatur: Griff fokussieren, ↑/↓). „Original-Reihenfolge“ bzw. „Nach WSJF“ setzt zurück.
+  Bei WSJF steht neben dem Wert der WSJF-Rang, wenn die eigene Reihenfolge davon abweicht.
+- **Strich:** „Strich ziehen“ legt eine Linie in die Liste. Sie verhält sich wie ein Eintrag:
+  Zieht man ein Item darüber, gehört es dazu (wie der Sprint-Bereich im Jira-Backlog).
+  Am Strich steht, was darüber liegt, und klein, was darunter liegt:
+
+  | Methode | Am Strich |
+  |---|---|
+  | Poker, Bucket (Zahlen-Skala) | Anzahl · Σ Story Points |
+  | Poker, Bucket (T-Shirt) | nur Anzahl |
+  | WSJF | Anzahl · Σ Jobgröße (relativ, nur innerhalb dieser Runde vergleichbar) |
+  | Reife-Check | Anzahl · davon bereit |
+
+  Warnungen darüber: Items **ohne Punkte/Größe** (offen, zurückgestellt, „?“, „∞“) und **nicht bereite** Items.
+- Alle sehen Reihenfolge und Strich live, ändern kann nur die Moderation.
+  Nach dem Beenden ist die Liste fest. Die Exporte übernehmen beides
+  (zwei Tabellen „Über dem Strich“ / „Unter dem Strich“, CSV mit Spalten „Rang“ und „Über dem Strich“).
+
+### Ergebnis sichern
+
+Wie bei der Retro – Confluence (Tabelle), Markdown, HTML-Datei – plus **CSV für Excel**
+(Semikolon, UTF-8 mit BOM). Inhalt: Rang, ggf. Strich, Schätzung bzw. WSJF-Werte und WSJF-Rang, Status,
+Jira-Schätzung, Reife, fehlende DoR-Kriterien, Notizen, Summe und Confidence.
+
+---
+
+## Gestaltung
+
+- Warmes Papier, dunkle Tinte, ein Akzent (Orange). Felder in gedeckten Tönen.
+- Viel Raum, große Schrift, kurze Sätze. Etwas Humor („Hätte eine Mail sein können“).
+- **Jede Stimme zählt gleich:** Zettel und Notizen sind anonym, Wahl, Punkte und Karten geheim bis zum Aufdecken.
+- **Fokus statt Ablenkung:** Beim Schreiben sieht man, *dass* andere schreiben, nicht *was*.
+- Leichte Animationen, respektiert `prefers-reduced-motion`.
+- Schrittwechsel ohne Overlay: Die Leiste oben rückt weiter, der Hinweis zum Schritt gleitet herein
+  und bekommt kurz einen Akzent-Ring. Text liegt nie über dem Board.
+
+---
+
+## Architektur
+
+```
+            ┌───────────── Moderations-Browser ─────────────┐
+            │  Host (js/host.js)                            │
+            │  · einziger Zustand des Raums                 │
+            │  · prüft jede Aktion (Rechte, Schritt, Budget)│
+            │  · projiziert pro Person eine eigene Sicht    │
+            └───────┬──────────────┬──────────────┬─────────┘
+                WebRTC         WebRTC         WebRTC
+                    │              │              │
+               Teilnehmer     Teilnehmer     Teilnehmer
+```
+
+- **Stern-Topologie, Host entscheidet.** Clients schicken Absichten (`note:add`, `dot` …),
+  der Host antwortet mit dem neuen Zustand. Optimistische UI mit Sequenznummern.
+- **Projektion = Privatsphäre.** Jede Person bekommt nur, was sie sehen darf:
+  keine Autoren, keine fremden Texte im Fokus, keine fremden Stimmen oder Karten vor dem Aufdecken,
+  beim anonymen Aufdecken nur sortierte Werte ohne Personen.
+  Was nicht ankommt, kann auch niemand in den DevTools finden.
+- **Live-Signale** (Cursor, Ziehen, Tippen, Reaktionen) laufen flüchtig über den Host.
+  Im Fokus anonymisiert.
+- **Timer** läuft im Host, Clients gleichen die Uhr ab.
+- **Wiederaufnahme:** Der Host speichert den Raum 48 h im `localStorage` der Moderation.
+  Neu laden → Raum ist wieder da, Teilnehmende verbinden sich automatisch neu.
+
+### Netz
+
+- [PeerJS](https://peerjs.com) 1.5.4, nur bei Bedarf geladen: zuerst die mitgelieferte Kopie
+  `js/vendor/peerjs.min.js`, als Ersatz unpkg und jsDelivr.
+- Signalisierung über den öffentlichen PeerJS-Server `0.peerjs.com`. Er vermittelt nur den Verbindungsaufbau.
+  Inhalte laufen direkt, per WebRTC verschlüsselt (DTLS).
+- STUN: Google und Cloudflare. TURN ist **optional** und wird je Umgebung in `config/<umgebung>.json`
+  eingetragen (z. B. Metered, siehe [BETRIEB.md](BETRIEB.md#turn-optional)). Ohne TURN läuft alles wie
+  gewohnt, nur Gäste hinter strengen Firewalls kommen dann nicht in den Raum.
+- **TURN nur als Plan B:** Erst wird es direkt versucht, nur mit STUN. Klappt das nicht, holt der Gast
+  die TURN-Zugangsdaten (fest eingetragen oder über `turnCredentialsUrl`) und wählt über den Umweg neu. Die TURN-Liste schickt er der
+  Moderation mit, die den Umweg nur für diese eine Verbindung dazunimmt. Ihr Browser übernimmt dabei nur
+  `turn:`/`turns:`-Adressen mit Namen und üblichen Ports (53, 80, 443, 3478, 5349) oder genau die aus
+  der eigenen `config.json`. Wer einmal den Umweg brauchte, nimmt ihn beim Wiederverbinden im selben Tab gleich mit.
+  So erfährt der TURN-Anbieter nur von Gästen, die ihn brauchen.
+- Peer-ID der Moderation: `pinnwandel-v1-<code>`.
+- Demo-Modus nutzt `BroadcastChannel` statt WebRTC.
+- Beitreten in Etappen mit eigener Frist: Bibliothek (10 s je Quelle) → Vermittlung (12 s) →
+  Raum finden (10 s) → direkte Leitung (20 s; mit Plan B 10 s) → Plan B über TURN (25 s, nur wenn
+  eingerichtet und nötig) → Platz nehmen (8 s). Hakt es, steht da, wo und warum.
+
+### Verbindung im Firmennetz
+
+**Anlass:** In einer Runde kamen 3 von 6 Leuten nicht in den Raum – mit demselben Firmen-Laptop wie
+die anderen drei. Die Ladeanzeige blieb einfach stehen.
+
+**Befund (Dezember 2026):**
+
+1. **Kein Umweg-Server (TURN).** WebRTC verbindet die Browser direkt. Klappt das nicht – typisch bei
+   Firmen-Firewalls, VPN, Proxy, gesperrtem UDP oder im selben Büronetz ohne mDNS –, braucht es einen
+   TURN-Server, der den Verkehr umleitet. PeerJS bringt dafür ab Werk `eu-0.turn.peerjs.com` und
+   `us-0.turn.peerjs.com` mit (Port 3478). **Beide Namen lösen im DNS nicht mehr auf** (geprüft über
+   1.1.1.1 und 8.8.8.8). Wer keinen direkten Weg bekommt, hatte also gar keinen Ausweg. Das erklärt
+   gut, warum es bei manchen klappt und bei anderen nicht: Es hängt am Netz, in dem jemand gerade sitzt,
+   nicht am Gerät. Je nach Studie brauchen etwa 10–20 % aller WebRTC-Verbindungen TURN, in Firmennetzen mehr.
+2. **Stilles Warten.** Das Laden der Bibliothek hatte keine Frist (ein Proxy, der die Anfrage festhält,
+   ließ die Anzeige ewig stehen). Fehler waren allgemein („Verbindung klappt nicht“), ohne Ursache.
+3. **Abhängigkeit von Dritten:** CDN (unpkg/jsDelivr) und PeerJS-Cloud können von Firmen-Proxys gesperrt sein.
+   Das CDN ist inzwischen raus: PeerJS liegt in `js/vendor/` und kommt vom eigenen Server.
+
+**Was jetzt passiert:**
+
+- Beim Beitreten sieht man die Etappen mit Häkchen und Sekunden. Scheitert eine, steht dort die
+  Ursache in Klartext mit Tipps (anderes Netz/Hotspot, VPN an/aus, anderer Browser) und den Knöpfen
+  „Nochmal versuchen“, „Verbindung testen“, „Zurück“. Abbrechen geht jederzeit.
+- Unterschieden werden: Bibliothek lädt nicht · Vermittlung gesperrt · Raum nicht gefunden ·
+  Raum antwortet nicht (Moderations-Tab eingefroren) · **keine direkte Leitung** (TURN nicht eingerichtet,
+  nicht erreichbar oder auch gescheitert) · WebRTC abgeschaltet.
+- Ist TURN eingetragen, kommt nach der direkten Leitung der Schritt „Plan B: über den Umweg-Server“.
+  Er läuft nur, wenn der direkte Weg nach 10 s nicht steht, sonst wird er übersprungen.
+- **Die Moderation sieht es auch:** „Ben kommt nicht in den Raum“ mit Tipps – sie weiß damit, wer draußen wartet.
+  Scheitert nur der direkte Versuch und läuft Plan B noch, bleibt sie ungestört.
+- **Verbindungstest** (Startseite, „Klappt es nicht? Verbindung testen“, und in jeder Fehlermeldung):
+  prüft WebRTC, Bibliothek, Vermittlung, STUN und TURN, sagt, was das heißt, und lässt sich als Text kopieren –
+  zum Weitergeben an die Moderation oder die IT.
+- Im Raum: Reißt die Verbindung ab, sagt das Banner, ob der Raum weg ist oder die Leitung blockiert,
+  und bietet nach 20 s „Jetzt versuchen“ und den Verbindungstest an.
+- **Wiederverbinden ist gedrosselt**, damit vergessene Tabs die Vermittlung nicht fluten (sie sperrt
+  sonst die ganze IP-Adresse, siehe „Grenzen“): Gäste versuchen es nach 1, 2, 4, 8, 16, 32 s, dann
+  etwa jede Minute (leicht gestreut), und hören nach 30 Minuten auf. Das Banner sagt, wann der nächste
+  Versuch kommt. „Jetzt versuchen“, Netz wieder da oder Tab wieder vorne verbinden sofort. Die Moderation
+  meldet sich nach einem Abriss bei der Vermittlung mit wachsendem Abstand neu an (2 s bis 30 s).
+
+**Was ihr tun solltet – nach Wirkung sortiert:**
+
+1. **TURN-Server eintragen** (optional, je Umgebung in `config/<umgebung>.json`, siehe
+   [BETRIEB.md](BETRIEB.md#turn-optional)). Bewährt: Metered mit festen Zugangsdaten, Ports 80/443 inkl.
+   `turns:` über TLS. Im Metered-Dashboard das Limit fest lassen (keine Überziehung): Die Zugangsdaten sind
+   im Browser lesbar, schlimmstenfalls geht das Kontingent aus. Andere Wege:
+   - **Eigener coturn** auf einem Firmen- oder Cloud-Server. Volle Kontrolle, IT kann ihn freigeben.
+   - **Metered Open Relay:** kostenlos bis 20 GB im Monat, Ports 80/443 inkl. TLS, Konto mit API-Schlüssel.
+     Passt zu `turnCredentialsUrl` (liefert frische Zugangsdaten).
+   - **Cloudflare TURN:** TLS auf 443, Freikontingent im Rahmen von Cloudflare Realtime. Zugangsdaten
+     werden per API erzeugt – braucht einen kleinen Worker, der sie über `turnCredentialsUrl` ausgibt.
+   Pinnwandel braucht wenig: Es fließen nur kleine Textnachrichten, kein Video. Und nur Gäste ohne
+   direkten Weg laufen darüber (Plan B, siehe „Netz“).
+2. ~~PeerJS selbst ausliefern~~ – erledigt: `public/js/vendor/peerjs.min.js` (1.5.4, Prüfsumme in
+   `public/js/vendor/README.md`), die CDNs bleiben als Ersatz eingetragen.
+3. **Eigener PeerJS-Server** (`npx peerjs --port 9000`, Eintrag `peerServer` in `config/<umgebung>.json`), wenn die IT
+   `0.peerjs.com` sperrt oder ihr unabhängig sein wollt.
+
+**Bibliothek wechseln?** Nein. PeerJS ist die verbreitetste Bibliothek für WebRTC-Datenkanäle und
+macht ihren Teil zuverlässig. Alternativen wie simple-peer oder Trystero nutzen dieselbe Technik und
+hätten dasselbe Problem ohne TURN. Was fehlte, war Infrastruktur (TURN), nicht Code.
+Die eine wirklich andere Bauweise wäre ein Relay über WebSocket (alle Nachrichten über einen eigenen
+Server, Port 443): kommt durch jede Firewall, braucht aber einen Server und gibt „Inhalte laufen
+direkt zwischen den Browsern“ auf – siehe Ausblick.
+
+### Dateien
+
+```
+public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
+  index.html
+  .htaccess            Apache: HTTPS, Sicherheits-Header, Caching
+  dor.md               Definition of Ready (Standard-Vorlage, vom Admin anpassbar)
+  css/app.css          Gestaltung
+  js/app.js            Start, Routing, Raum betreten/verlassen
+  js/config.js         Name, Standardwerte, liest config.json (Umgebung, STUN/TURN, PeerJS-Server)
+  js/host.js           Zustand, Regeln, Projektion (Retro + gemeinsamer Rahmen)
+  js/host-est.js       Schätzen: Aktionen, Kartenverteilung, Projektion
+  js/session.js        Verbindung aus Sicht eines Clients
+  js/net.js            PeerJS + Demo-Modus, Etappen und Fristen beim Verbinden, STUN/TURN
+  js/formats.js        Retro-Formate, Felder, Icons, Illustrationen
+  js/estimate.js       Schätz-Methoden, Skalen, Poker-Auswertung, WSJF
+  js/flows.js          Retro-Formate und Schätz-Methoden unter einem Dach
+  js/dor.js            DoR lesen (MD/TXT/JSON), Reifegrad berechnen
+  js/importer.js       Jira-Import: CSV, XLSX, Jira-„Excel“, Einfügen, Spalten erkennen
+  js/layout.js         Wachsende Felder: Größen, Verschiebung, Umrechnung Grundraster ↔ Board
+  js/export.js         Retro-Ergebnis als Markdown, HTML (Confluence) und HTML-Datei
+  js/export-est.js     Schätz-Ergebnis als Markdown, HTML, HTML-Datei, CSV
+  js/ui/*.js           Startseite, Lobby, Board, Actions, Abschluss, Raum-Rahmen
+  js/ui/prep.js        Schätzen: Vorbereitung (Methode, Einstellungen, Import, DoR)
+  js/ui/poker.js       Planning Poker und Reife-Check
+  js/ui/bucket.js      Eimer-Board (Bucket System, WSJF-Spalten)
+  js/ui/rank.js        WSJF-Rangliste
+  js/ui/erules.js      Regeln vor dem Schätzen
+  js/ui/eclose.js      Abschluss mit Confidence Vote und Export
+  js/ui/estparts.js    Gemeinsame Teile: Item-Detail, Reife, Notizen, Dialoge
+  js/ui/netui.js       Verbinden: Etappen, Fehler mit Tipps, Verbindungstest
+  js/vendor/           PeerJS 1.5.4, Herkunft, Prüfsumme und Lizenztexte
+config/                Umgebungen: example.json im Repo, dev/test/prod.json und deploy.env nur lokal
+tools/                 devserver.py, deploy.sh, check.py, Git-Hook
+docs/                  Handbuch und Betrieb
+```
+
+---
+
+## Betrieb
+
+Hosting, Umgebungen, TURN, Ausspielen, Sicherheits-Header und Datenschutz: [BETRIEB.md](BETRIEB.md).
+
+---
+
+## Grenzen
+
+- **Der Raum lebt im Moderations-Browser.** Tab zu = Raum pausiert. Neu laden setzt fort.
+- **Zugang nur über den Code.** Wer den Code kennt, kommt rein. Kurz halten, nicht posten.
+- **Die Moderation sieht alles** – auch, wer welchen Zettel geschrieben hat, steht in ihrem Browser.
+  Anonym ist es für die Gruppe, nicht für die Moderation. Karten sieht auch sie erst beim Aufdecken.
+- Schätzen: höchstens 150 Items pro Raum. Altes binäres `.xls` wird nicht gelesen.
+- Kein Rückspielen nach Jira (gewollt).
+- **TURN ist optional.** Ohne TURN, oder wenn das Kontingent des Anbieters aufgebraucht ist, scheitern
+  Gäste in strengen Firmennetzen – Pinnwandel sagt dann, woran es liegt. Netze, die nur freigegebene
+  Adressen durchlassen, brauchen eine Freigabe für den TURN-Server (bei Metered `standard.relay.metered.ca`).
+- Echtes Netz (PeerJS) bisher mit mehreren Tabs auf einem Rechner getestet, nicht über getrennte Netze.
+  Ein blockiertes Netz wurde nachgestellt (nur TURN erlaubt, keiner eingetragen). Plan B wurde mit
+  einem nachgestellten Umweg geprüft (Ablauf, Fristen, Anzeige). Der Metered-Server antwortet im
+  Verbindungstest über UDP, TCP und TLS. Eine echte Sitzung lief über ihn: Gast mit gesperrtem
+  Direktweg, nach 10,6 s im Raum über `standard.relay.metered.ca:80`, 36 ms Laufzeit, Abstimmung kam an.
+  Noch nicht getestet: getrennte Netze und ein echtes Firmennetz.
+- **Die PeerJS-Cloud (`0.peerjs.com`) begrenzt Verbindungen je IP-Adresse.** Nach vielen Testverbindungen
+  lehnte sie mit „429 Too Many Requests“ ab, für rund eine Stunde. In Firmen teilen sich oft viele Leute
+  eine öffentliche IP. Pinnwandel drosselt deshalb sein Wiederverbinden. Ganz unabhängig macht davon
+  nur ein eigener PeerJS-Server (siehe [BETRIEB.md](BETRIEB.md)).
+- Mobil nutzbar, aber für Laptops gedacht.
+
+---
+
+## Ausblick
+
+Vorgemerkt (Ergebnis-Liste):
+
+- **Umrechnungs-Tabelle** für abstrakte Schätzungen – entweder T-Shirt → Story Points (z. B. S = 3, M = 5)
+  oder → Dauer in Sprints, nach einer Vor-Definition des Teams (ähnlich der DoR: als Datei vom Admin
+  oder im Raum). Dann zeigt der Strich auch bei T-Shirt eine Summe bzw. „≈ 2 Sprints“.
+- **Kapazität** als Zielwert (z. B. Velocity 30 SP): Der Strich warnt, wenn darüber mehr liegt,
+  und kann sich auf Wunsch selbst an die Grenze setzen.
+- **Retro-Abschluss (optionales Modul):** Actions per Ziehen ordnen und ein Strich
+  „Das schaffen wir diesen Sprint“. Lohnt erst bei mehr als 3 Actions – die Regel bleibt „höchstens 3“,
+  deshalb nicht standardmäßig.
+
+Vorgemerkt (Verbindung):
+
+- **WebSocket-Relay als Rückfallebene:** Scheitert WebRTC, laufen die Nachrichten über einen eigenen
+  kleinen Server (Port 443). Optional mit Ende-zu-Ende-Verschlüsselung (Schlüssel im Einladungs-Link),
+  damit der Server keine Inhalte lesen kann.
+- PeerJS auf 1.5.5 heben, nachdem die Änderungen geprüft sind.
+
+Sonst:
+
+- Jira-API (JQL) direkt statt Export-Datei – braucht Token und CORS-Freigabe, daher bewusst nicht drin.
+- Poker: Item-übergreifende Referenzleiste („Das war eine 3“) aus bereits geschätzten Items.
+- Mehr Retro-Formate (Ecocycle, Perfection Game, 4L), Stapel benennen, Timer-Sound,
+  Raum als Datei sichern und wieder öffnen.

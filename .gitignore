@@ -1,0 +1,42 @@
+# --- Umgebungen: Zugangsdaten und Ziele bleiben lokal ---
+# Nur die Vorlagen sind im Repo.
+/config/*
+!/config/example.json
+!/config/deploy.example.env
+
+# Wird beim Ausspielen erzeugt, nie von Hand anlegen
+/public/config.json
+
+# --- Arbeitsdateien ---
+/dist/
+/.deploy/
+*.log
+*.tmp
+*.bak
+*.orig
+*.swp
+*~
+
+# --- Betriebssystem und Editoren ---
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.code-workspace
+
+# --- Python (tools/) ---
+__pycache__/
+*.pyc
+
+# --- Claude Code: geteilte Einstellungen ja, persönliche nein ---
+/.claude/settings.local.json
+/.claude/worktrees/
+
+# --- Sicherheitsnetz: typische Geheimnis-Dateien ---
+.env
+.env.*
+*.pem
+*.key
+id_rsa*

@@ -1,0 +1,453 @@
+// Der Raum-Rahmen: Kopfzeile mit Ablauf & Timer, Leute-Leiste, Regie (Moderation), Melden & Reaktionen.
+// Darin wechseln die Ansichten: Lobby → Board → Actions → Abschluss.
+
+import { icon, stageOrder } from '../formats.js';
+import { FLOWS } from '../flows.js';
+import { esc, avatar, fmtTime, copyText } from '../util.js';
+import { REACTIONS } from '../host.js';
+import { toast, floatReaction, LOGO } from './common.js';
+import { lobbyScreen } from './lobby.js';
+import { boardScreen } from './board.js';
+import { actionsScreen } from './actions.js';
+import { closeScreen } from './close.js';
+import { prepScreen } from './prep.js';
+import { erulesScreen } from './erules.js';
+import { pokerScreen } from './poker.js';
+import { bucketScreen } from './bucket.js';
+import { rankScreen } from './rank.js';
+import { ecloseScreen } from './eclose.js';
+import { estStatus } from './estparts.js';
+import { openNetCheck } from './netui.js';
+import { relayConfigured } from '../net.js';
+import { APP_NAME } from '../config.js';
+
+const SCREENS = {
+  lobby: lobbyScreen, board: boardScreen, actions: actionsScreen, close: closeScreen,
+  prep: prepScreen, erules: erulesScreen, poker: pokerScreen, bucket: bucketScreen, rank: rankScreen, eclose: ecloseScreen,
+};
+
+function screenOf(v) {
+  const st = FLOWS[v.formatId]?.steps[v.stepIdx];
+  if (v.kind === 'est') {
+    if (v.phase === 'lobby') return 'prep';
+    if (v.phase === 'ended' || st?.type === 'close') return 'eclose';
+    return { intro: 'erules', poker: 'poker', bucket: 'bucket', rank: 'rank' }[st?.type] || 'erules';
+  }
+  if (v.phase === 'lobby') return 'lobby';
+  if (v.phase === 'ended') return 'close';
+  if (st?.type === 'actions') return 'actions';
+  if (st?.type === 'close') return 'close';
+  return 'board';
+}
+const isEst = (v) => v?.kind === 'est';
+
+export class RoomUI {
+  constructor(root, session, opts) {
+    this.root = root;
+    this.s = session;
+    this.opts = opts;
+    this.v = null;
+    this.key = null;
+    this.screen = null;
+    this.drawerOpen = false;
+    this.regieMin = false;
+    this.sig = {};
+    this.errs = {}; // Teil -> zuletzt gemeldeter Anzeige-Fehler
+    this.lastRx = 0;
+
+    root.innerHTML = `
+    <div class="room">
+      <header class="topbar">
+        <div class="tb-left">
+          <button class="tb-logo" data-leave title="Raum verlassen" aria-label="Raum verlassen">${LOGO}</button>
+          <div class="tb-title"><span class="tb-room"></span><button class="tb-code" data-copy title="Einladungs-Link kopieren"></button></div>
+        </div>
+        <ol class="rail"></ol>
+        <div class="tb-right">
+          <div class="tb-timer" hidden><span class="tt-ic">${icon('clock')}</span><span class="tt-v">0:00</span></div>
+          <button class="tb-people" data-people aria-label="Leute im Raum"></button>
+        </div>
+        <div class="timebar"><i></i></div>
+      </header>
+      <div class="screen"></div>
+      <div class="dock"></div>
+      <aside class="regie" hidden></aside>
+      <aside class="drawer" aria-label="Leute im Raum">
+        <header><h3>Im Raum</h3><button class="icon-btn" data-people aria-label="Schließen">${icon('x')}</button></header>
+        <div class="drawer-body"></div>
+      </aside>
+      <div class="banner" hidden></div>
+      <div class="netnote" role="alert" hidden></div>
+    </div>`;
+
+    const q = (s) => root.querySelector(s);
+    this.el = {
+      screen: q('.screen'), rail: q('.rail'), room: q('.tb-room'), code: q('.tb-code'),
+      timer: q('.tb-timer'), timerV: q('.tt-v'), bar: q('.timebar i'), people: q('.tb-people'),
+      dock: q('.dock'), regie: q('.regie'), drawer: q('.drawer'), drawerBody: q('.drawer-body'),
+      banner: q('.banner'), netnote: q('.netnote'),
+    };
+    this.failed = []; // Namen, deren Verbindung gerade gescheitert ist (nur Moderation)
+
+    this.ctx = {
+      send: (m) => this.s.send(m),
+      view: () => this.v,
+      inviteLink: opts.inviteLink,
+      isLocal: opts.mode === 'local',
+      ui: this,
+    };
+
+    this.onClick = (e) => this.click(e);
+    this.onKey = (e) => this.key_(e);
+    root.addEventListener('click', this.onClick);
+    window.addEventListener('keydown', this.onKey);
+
+    session.on('state', (v) => this.update(v));
+    session.on('fx', (m) => this.fx(m));
+    session.on('status', (st, info) => this.status(st, info));
+    this.tick = setInterval(() => this.guard('timer', () => this.renderTimer()), 250);
+    if (session.last) this.update(session.last);
+  }
+
+  destroy() {
+    clearInterval(this.tick);
+    this.screen?.destroy?.();
+    this.root.removeEventListener('click', this.onClick);
+    window.removeEventListener('keydown', this.onKey);
+  }
+
+  /* ---------- Zustand ---------- */
+
+  update(v) {
+    const prev = this.v;
+    this.v = v;
+    // Jeder Teil für sich: Stürzt eine Ansicht ab, laufen Kopfzeile, Regie und Timer trotzdem weiter.
+    // Sonst bliebe die Leiste auf dem alten Schritt stehen, und die Moderation käme weder vor noch zurück.
+    this.guard('screen', () => this.renderScreen(v, prev));
+    this.guard('top', () => this.renderTop(v));
+    this.guard('drawer', () => this.renderDrawer(v));
+    this.guard('regie', () => this.renderRegie(v));
+    this.guard('dock', () => this.renderDock(v));
+    this.guard('timer', () => this.renderTimer());
+
+    if (prev && v.phase === 'retro' && prev.phase === 'retro' && prev.stepIdx !== v.stepIdx) this.stepMoved(prev.stepIdx);
+    if (prev && v.timer.rang && v.timer.rang !== prev.timer.rang) {
+      toast('Zeit! Stifte runter.');
+      this.el.timer.classList.remove('ring'); void this.el.timer.offsetWidth; this.el.timer.classList.add('ring');
+    }
+    if (prev && v.isMod) {
+      v.people.filter((p) => p.hand && !prev.people.find((x) => x.pid === p.pid)?.hand)
+        .forEach((p) => toast(`${p.name} möchte etwas sagen.`));
+    }
+    if (prev && v.phase === 'ended' && prev.phase !== 'ended' && !v.isMod) toast(isEst(v) ? 'Die Moderation hat die Schätzung beendet.' : 'Die Moderation hat die Retro beendet.');
+  }
+
+  renderScreen(v, prev) {
+    const key = screenOf(v);
+    if (key !== this.key) {
+      this.guard('screen', () => this.screen?.destroy?.()); // Scheitert das Aufräumen, kommt die neue Ansicht trotzdem.
+      // Frischer Container: Die Ansichten hängen ihre Klick- und Zieh-Handler an ihn. Mit innerHTML = '' blieben
+      // die Handler der alten Ansicht aktiv (z. B. öffnete „Details“ zusätzlich das Item-Fenster der Vorbereitung).
+      const fresh = this.el.screen.cloneNode(false);
+      this.el.screen.replaceWith(fresh);
+      this.el.screen = fresh;
+      this.el.screen.className = `screen screen-${key}`;
+      this.el.screen.scrollTop = 0;
+      // Schlüssel vorab setzen: Scheitert der Aufbau, bleibt die Fläche leer – ohne bei jedem neuen Zustand neu anzusetzen.
+      this.key = key;
+      this.screen = null;
+      this.screen = SCREENS[key](this.el.screen, this.ctx);
+    }
+    this.screen?.update(v, prev);
+  }
+
+  // Fehler beim Zeichnen: einmal in die Konsole und einmal als Hinweis – nicht bei jedem neuen Zustand erneut.
+  // Klappt der Teil wieder, wird ein späterer Fehler wieder gemeldet.
+  guard(part, fn) {
+    try {
+      fn();
+      delete this.errs[part];
+    } catch (err) {
+      const sig = `${this.key}|${err?.message}`;
+      if (this.errs[part] === sig) return;
+      const first = !Object.keys(this.errs).length; // Ein Defekt zieht oft Folgefehler nach sich: nur einmal melden.
+      this.errs[part] = sig;
+      console.error(`${APP_NAME}: Anzeige-Fehler (${part}, Ansicht ${this.key})`, err);
+      if (first) toast(part === 'screen'
+        ? (this.v?.isMod ? 'Diese Ansicht hat einen Fehler. Über die Regie kommst du weiter.' : 'Diese Ansicht hat einen Fehler. Neu laden hilft vielleicht.')
+        : 'Anzeige-Fehler. Neu laden hilft meist.');
+    }
+  }
+
+  fx(m) {
+    if (m.t === 'net:fail') return this.netFail(m.name, m.relay);
+    if (m.t === 'react') {
+      const p = !m.anon && this.v?.people.find((x) => x.pid === m.from);
+      floatReaction(m.e, p ? p.name : '');
+      return;
+    }
+    this.guard('fx', () => this.screen?.fx?.(m));
+  }
+
+  status(st, info = {}) {
+    const b = this.el.banner;
+    let txt = { 'host-left': 'Die Moderation hat den Raum verlassen. Wir warten, ob sie zurückkommt …' }[st] || '';
+    let help = false, again = '';
+    if (st === 'reconnecting') {
+      const secs = info.since ? (Date.now() - info.since) / 1000 : 0;
+      const why = info.err?.message;
+      // Die Abstände wachsen (bis 1 Minute) – wer nicht warten will, drückt „Jetzt versuchen“.
+      const later = info.delay >= 15000 ? ' Nächster Versuch in\u00a0' + (info.delay >= 50000 ? 'etwa einer\u00a0Minute.' : 'etwa\u00a0' + Math.round(info.delay / 1000) + '\u00a0s.') : ' Wir versuchen es weiter …';
+      txt = why === 'notfound' || why === 'nohost' ? 'Der Raum ist gerade nicht erreichbar – hat die Moderation den Tab geschlossen?' + later
+        : why === 'blocked' ? 'Keine Leitung zur Moderation. Netz gewechselt oder VPN an?' + later
+        : why === 'signal' ? 'Der Vermittlungs-Server antwortet gerade nicht.' + later
+        : secs > 20 ? 'Immer noch keine Verbindung.' + later
+        : 'Verbindung weg. Neuer Versuch läuft …';
+      help = secs > 20;
+      again = help ? 'Jetzt versuchen' : '';
+    } else if (st === 'gaveup') {
+      txt = 'Seit 30 Minuten keine Verbindung. Wir versuchen es nicht mehr von selbst.';
+      help = true;
+      again = 'Neu verbinden';
+    }
+    b.hidden = !txt;
+    b.innerHTML = txt ? `<span>${esc(txt)}</span>${again ? `<button class="link" data-reconnect>${again}</button>` : ''}${help ? '<button class="link" data-netcheck>Verbindung testen</button>' : ''}` : '';
+  }
+
+  // Moderation: Jemand wollte rein, die Verbindung scheiterte (relay: auch über den Umweg). Bleibt stehen, bis sie es wegklickt.
+  netFail(name, relay = false) {
+    const n = name || 'Jemand';
+    this.failed = [n, ...this.failed.filter((x) => x !== n)].slice(0, 4);
+    const names = this.failed.length > 1 ? `${this.failed.slice(0, -1).join(', ')} und ${this.failed[this.failed.length - 1]}` : this.failed[0];
+    const turn = relayConfigured();
+    const el = this.el.netnote;
+    el.hidden = false;
+    el.innerHTML = `<div class="nn-t">${icon('flag')}<b>${esc(names)} ${this.failed.length > 1 ? 'kommen' : 'kommt'} nicht in den Raum.</b>
+        <button class="icon-btn" data-netnote-x aria-label="Hinweis schließen">${icon('x')}</button></div>
+      <p>${relay ? 'Weder direkt noch über den Umweg-Server kam eine Verbindung zustande' : 'Die direkte Verbindung scheitert'} – meist blockiert ein Firmennetz, VPN oder Proxy. Tipp: VPN an- oder ausschalten, anderes WLAN oder Handy-Hotspot. Auf der Startseite gibt es einen Verbindungstest.</p>
+      ${turn ? '' : `<p class="muted">Dauerhaft hilft ein Umweg-Server (TURN). Er ist für ${APP_NAME} noch nicht eingerichtet – siehe docs/BETRIEB.md.</p>`}`;
+  }
+
+  /* ---------- Kopfzeile ---------- */
+
+  renderTop(v) {
+    if (this.el.room.textContent !== v.title) this.el.room.textContent = v.title;
+    const code = `${esc(v.code)}${icon('copy')}`;
+    if (this.sig.code !== code) { this.sig.code = code; this.el.code.innerHTML = code; }
+
+    let rail = '';
+    if (v.phase === 'retro') {
+      const f = FLOWS[v.formatId];
+      rail = f.steps.map((s, i) => {
+        const cls = i < v.stepIdx ? 'done' : i === v.stepIdx ? 'now' : '';
+        return `<li class="${cls}">${v.isMod ? `<button data-goto="${i}" title="Zu „${esc(s.title)}“ springen">` : '<span class="rl">'}
+          <span class="rn">${i < v.stepIdx ? icon('check') : i + 1}</span><span class="rt">${esc(s.title)}</span>${v.isMod ? '</button>' : '</span>'}</li>`;
+      }).join('');
+    } else {
+      const label = v.phase === 'lobby' ? (isEst(v) ? (v.isMod ? 'Vorbereitung' : 'Lobby · Gleich wird geschätzt') : 'Lobby · Format wählen') : 'Beendet';
+      rail = `<li class="now solo"><span class="rl"><span class="rt">${label}</span></span></li>`;
+    }
+    if (this.sig.rail !== rail) { this.sig.rail = rail; this.el.rail.innerHTML = rail; }
+    this.el.rail.classList.toggle('long', v.phase === 'retro' && (FLOWS[v.formatId]?.steps.length || 0) > 6);
+
+    const on = v.people.filter((p) => p.online);
+    const hands = v.people.filter((p) => p.hand && p.online).length;
+    const ppl = `<span class="stack">${on.slice(0, 4).map((p) => avatar(p)).join('')}</span><span class="pc">${on.length}</span>${hands ? `<span class="hands">${icon('hand')}${hands}</span>` : ''}`;
+    if (this.sig.ppl !== ppl) { this.sig.ppl = ppl; this.el.people.innerHTML = ppl; }
+  }
+
+  renderTimer() {
+    const v = this.v;
+    if (!v) return;
+    const step = FLOWS[v.formatId]?.steps[v.stepIdx];
+    const t = v.timer;
+    const show = v.phase === 'retro' && t.dur > 0 && step?.type !== 'close';
+    this.el.timer.hidden = !show;
+    this.el.bar.parentElement.classList.toggle('on', show);
+    if (!show) return;
+    const left = Math.max(0, t.running ? t.endsAt - (Date.now() + this.s.offset) : t.left);
+    const txt = fmtTime(left);
+    if (this.el.timerV.textContent !== txt) this.el.timerV.textContent = txt;
+    this.el.timer.classList.toggle('paused', !t.running && left > 0);
+    this.el.timer.classList.toggle('warn', left > 0 && left <= 60000);
+    this.el.timer.classList.toggle('over', left <= 0);
+    this.el.bar.style.transform = `scaleX(${t.dur ? Math.min(1, left / t.dur) : 0})`;
+    this.el.bar.parentElement.classList.toggle('warn', left <= 60000);
+  }
+
+  // Schrittwechsel ohne Overlay: neuer Schritt füllt sich in der Leiste, der erledigte bekommt sein Häkchen.
+  stepMoved(from) {
+    const lis = this.el.rail.children;
+    lis[from]?.classList.add('just');
+    const now = this.el.rail.querySelector('li.now');
+    if (!now) return;
+    now.classList.remove('enter'); void now.offsetWidth; now.classList.add('enter');
+  }
+
+  /* ---------- Leute ---------- */
+
+  renderDrawer(v) {
+    this.el.drawer.classList.toggle('open', this.drawerOpen);
+    const step = FLOWS[v.formatId]?.steps[v.stepIdx];
+    const showDone = v.phase === 'retro' && (isEst(v)
+      ? (step?.type === 'poker' && !step.noVote) || (step?.type === 'bucket' && step.mode === 'own') || step?.type === 'close'
+      : ['write', 'vote', 'close'].includes(step?.type));
+    const doneTxt = step?.type === 'poker' ? 'gewählt' : 'fertig';
+    const hands = v.people.filter((p) => p.hand && p.online).sort((a, b) => a.hand - b.hand);
+    const rows = [...v.people].sort((a, b) => (b.role === 'mod') - (a.role === 'mod') || b.online - a.online);
+    const html = `
+      ${hands.length ? `<section class="dr-hands"><span class="eyebrow">${icon('hand')} Wortmeldungen</span><ol>${hands.map((p) => `
+        <li>${avatar(p)}<span class="nm">${esc(p.name)}</span>${v.isMod ? `<button class="btn ghost sm" data-lower="${p.pid}">Dran gewesen</button>` : ''}</li>`).join('')}</ol></section>` : ''}
+      <ul class="dr-list">${rows.map((p) => `
+        <li class="${p.online ? '' : 'off'}">${avatar(p)}
+          <span class="nm">${esc(p.name)}${p.pid === v.me ? ' <em>du</em>' : ''}</span>
+          ${p.role === 'mod' ? '<span class="tag">Moderation</span>' : !p.online ? '<span class="tag">offline</span>'
+            : p.watch && isEst(v) ? `<span class="tag">${icon('eye')} schaut zu</span>`
+            : showDone && p.done ? `<span class="tag ok">${icon('check')} ${doneTxt}</span>` : showDone ? '<span class="tag">…</span>' : ''}
+          ${p.hand && p.online ? `<span class="tag hand">${icon('hand')}</span>` : ''}
+        </li>`).join('')}</ul>
+      <p class="dr-foot">${icon('lock')} ${isEst(v)
+        ? (v.est?.named ? 'Karten bleiben verdeckt, bis alle aufdecken. Notizen sind anonym.' : 'Karten werden anonym aufgedeckt. Notizen sind anonym.')
+        : 'Zettel sind anonym. Niemand sieht, wer was geschrieben hat.'}</p>
+      ${v.phase === 'ended' ? '' : `<button class="dr-code" data-copy title="Einladungs-Link kopieren"><span>Code</span><b>${esc(v.code)}</b>${icon('copy')}</button>`}`;
+    if (this.sig.drawer !== html) { this.sig.drawer = html; this.el.drawerBody.innerHTML = html; }
+  }
+
+  /* ---------- Melden & Reagieren ---------- */
+
+  renderDock(v) {
+    const me = v.people.find((p) => p.pid === v.me);
+    const up = !!me?.hand;
+    const html = `
+      ${v.isMod || v.phase === 'ended' ? '' : `<button class="dk-hand${up ? ' on' : ''}" data-hand aria-pressed="${up}" title="${up ? 'Hand senken' : 'Melden – du kommst auf die Redeliste'}">${icon('hand')}<span>${up ? 'Gemeldet' : 'Melden'}</span></button><span class="dk-sep"></span>`}
+      ${REACTIONS.map((e) => `<button class="dk-rx" data-rx="${e}" aria-label="Reaktion ${e}">${e}</button>`).join('')}`;
+    if (this.sig.dock !== html) { this.sig.dock = html; this.el.dock.innerHTML = html; }
+  }
+
+  /* ---------- Regie (nur Moderation) ---------- */
+
+  renderRegie(v) {
+    const el = this.el.regie;
+    const show = v.isMod && v.phase === 'retro';
+    el.hidden = !show;
+    el.closest('.room')?.classList.toggle('regie-on', show && !this.regieMin);
+    if (!show) return;
+    const f = FLOWS[v.formatId];
+    const i = v.stepIdx, st = f.steps[i], next = f.steps[i + 1];
+    const parts = v.people.filter((p) => p.role === 'part' && p.online);
+    const done = parts.filter((p) => p.done).length;
+    const endLabel = isEst(v) ? 'Schätzung beenden' : 'Retro beenden';
+    const extra = isEst(v) && st.type === 'bucket' && st.mode === 'own'
+      ? `<div class="rg-row"><button data-rg="deal" class="rg-btn wide">${icon('cards')} Offene Karten neu verteilen</button></div>` : '';
+    // Die Statuszeile ist Beiwerk: Scheitert sie, bleiben Timer und Vor/Zurück trotzdem bedienbar.
+    let status = '';
+    this.guard('status', () => { status = isEst(v) ? estStatus(v, st) : {
+      write: `${done}/${parts.length} fertig · ${v.notes.length} Zettel`,
+      discuss: `${v.notes.length} Zettel auf dem Board`,
+      vote: `${done}/${parts.length} haben alle Punkte gesetzt`,
+      actions: `${v.actions.length} Action${v.actions.length === 1 ? '' : 's'} · Ziel: höchstens 3`,
+      close: `${v.roti.count}/${parts.length} haben bewertet`,
+      intro: `${parts.length} ${parts.length === 1 ? 'Person' : 'Leute'} im Raum`,
+    }[st.type] || ''; });
+    const order = st.type === 'discuss' ? stageOrder(v) : [];
+    const si = order.findIndex((n) => n.id === v.spotlight);
+    const run = v.timer.running;
+
+    const html = this.regieMin ? `
+      <div class="rg-head"><span class="rg-eye">Regie · ${i + 1}/${f.steps.length}</span><b class="rg-mini-t">${esc(st.title)}</b>
+        <button class="rg-x" data-rg="min" title="Aufklappen" aria-label="Regie aufklappen">${icon('max')}</button></div>
+      <div class="rg-nav">${next ? `<button class="rg-primary" data-rg="next">Weiter: ${esc(next.title)} ${icon('arrow')}</button>` : `<button class="rg-primary" data-rg="end">${endLabel}</button>`}</div>`
+      : `
+      <div class="rg-head"><span class="rg-eye">Regie · Schritt ${i + 1}/${f.steps.length}</span>
+        <button class="rg-x" data-rg="min" title="Einklappen" aria-label="Regie einklappen">${icon('min')}</button></div>
+      <h4>${esc(st.title)}</h4>
+      <ul class="rg-cues">${(st.cue || []).map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+      <p class="rg-status"><i></i>${esc(status)}</p>
+      ${st.type !== 'close' ? `<div class="rg-row rg-timer">
+        <button data-rg="toggle" class="rg-btn wide">${run ? `${icon('pause')} Pause` : `${icon('play')} ${v.timer.left < v.timer.dur && v.timer.left > 0 ? 'Weiter' : 'Start'}`}</button>
+        <button data-rg="minus" class="rg-btn" title="1 Minute weniger">−1′</button>
+        <button data-rg="plus" class="rg-btn" title="1 Minute mehr">+1′</button>
+        <button data-rg="reset" class="rg-btn" title="Timer zurücksetzen" aria-label="Timer zurücksetzen">${icon('reset')}</button>
+      </div>` : ''}
+      ${st.type === 'discuss' ? `<div class="rg-row rg-stage">
+        <button data-rg="sprev" class="rg-btn" ${order.length ? '' : 'disabled'} aria-label="Vorheriger Zettel">${icon('chevl')}</button>
+        <button data-rg="spot" class="rg-btn wide${v.spotlight ? ' on' : ''}" ${order.length ? '' : 'disabled'}>${icon('spot')} ${v.spotlight ? `Bühne ${si + 1}/${order.length}` : 'Bühne starten'}</button>
+        <button data-rg="snext" class="rg-btn" ${order.length ? '' : 'disabled'} aria-label="Nächster Zettel">${icon('chevr')}</button>
+      </div>` : ''}
+      ${extra}
+      <div class="rg-nav">
+        <button class="rg-ghost" data-rg="back" ${i === 0 ? 'disabled' : ''} aria-label="Zurück">${icon('back')}</button>
+        ${next ? `<button class="rg-primary" data-rg="next">Weiter: ${esc(next.title)} ${icon('arrow')}</button>` : `<button class="rg-primary" data-rg="end">${endLabel}</button>`}
+      </div>`;
+    el.classList.toggle('min', this.regieMin);
+    if (this.sig.regie !== html) { this.sig.regie = html; el.innerHTML = html; }
+  }
+
+  regie(cmd) {
+    const v = this.v;
+    const send = this.ctx.send;
+    const order = stageOrder(v);
+    const si = order.findIndex((n) => n.id === v.spotlight);
+    switch (cmd) {
+      case 'min':
+        this.regieMin = !this.regieMin;
+        this.renderRegie(v);
+        break;
+      case 'next': send({ t: 'goto', i: v.stepIdx + 1 }); break;
+      case 'back': send({ t: 'goto', i: v.stepIdx - 1 }); break;
+      case 'end':
+        if (confirm(`${isEst(v) ? 'Schätzung' : 'Retro'} beenden? Danach sind nur noch Ergebnis und Export sichtbar.`)) send({ t: 'end' });
+        break;
+      case 'deal': send({ t: 'e:deal' }); toast('Offene Karten neu verteilt.'); break;
+      case 'toggle': send({ t: 'timer', c: 'toggle' }); break;
+      case 'plus': send({ t: 'timer', c: 'add', v: 60000 }); break;
+      case 'minus': send({ t: 'timer', c: 'add', v: -60000 }); break;
+      case 'reset': send({ t: 'timer', c: 'reset' }); break;
+      case 'spot': send({ t: 'spot', id: v.spotlight ? null : order[0]?.id || null }); break;
+      case 'snext': if (order.length) send({ t: 'spot', id: order[(si + 1) % order.length].id }); break;
+      case 'sprev': if (order.length) send({ t: 'spot', id: order[(si - 1 + order.length) % order.length].id }); break;
+      default: break;
+    }
+  }
+
+  /* ---------- Eingaben ---------- */
+
+  async click(e) {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.hasAttribute('data-netcheck')) return openNetCheck();
+    if (b.hasAttribute('data-reconnect')) return this.s.retryNow?.();
+    if (b.hasAttribute('data-netnote-x')) { this.failed = []; this.el.netnote.hidden = true; return; }
+    if (!this.v) return;
+    if (b.dataset.rg) return this.regie(b.dataset.rg);
+    if (b.dataset.goto) return this.ctx.send({ t: 'goto', i: +b.dataset.goto });
+    if (b.dataset.rx) {
+      const now = Date.now();
+      if (now - (this.lastRx || 0) < 350) return;
+      this.lastRx = now;
+      floatReaction(b.dataset.rx, 'du');
+      this.ctx.send({ t: 'react', e: b.dataset.rx });
+      return;
+    }
+    if (b.hasAttribute('data-hand')) {
+      const me = this.v.people.find((p) => p.pid === this.v.me);
+      this.ctx.send({ t: 'hand', v: !me?.hand });
+      if (!me?.hand) toast('Gemeldet. Die Moderation sieht dich.');
+      return;
+    }
+    if (b.dataset.lower) return this.ctx.send({ t: 'lower', pid: b.dataset.lower });
+    if (b.hasAttribute('data-people')) { this.drawerOpen = !this.drawerOpen; this.renderDrawer(this.v); return; }
+    if (b.hasAttribute('data-copy')) { if (await copyText(this.opts.inviteLink)) toast('Einladungs-Link kopiert.'); return; }
+    if (b.hasAttribute('data-leave')) this.opts.onLeave();
+  }
+
+  key_(e) {
+    if (!this.v?.isMod || e.target.closest?.('input, textarea')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const st = FLOWS[this.v.formatId]?.steps[this.v.stepIdx];
+    if (!isEst(this.v) && st?.type === 'discuss' && this.v.spotlight) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); this.regie('snext'); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); this.regie('sprev'); }
+    }
+  }
+}

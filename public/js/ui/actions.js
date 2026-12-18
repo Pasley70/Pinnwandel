@@ -1,0 +1,145 @@
+// Actions ableiten: links die Top-Themen (nach Punkten), rechts konkrete Schritte mit Namen und Termin.
+
+import { FORMATS, zoneOf, icon } from '../formats.js';
+import { stacks, stackText } from '../stacks.js';
+import { esc } from '../util.js';
+
+const short = (t, n) => (t.length > n ? t.slice(0, n) + '…' : t);
+
+export function actionsScreen(el, ctx) {
+  el.innerHTML = `
+  <main class="acts">
+    <header class="acts-head">
+      <span class="eyebrow acts-step"></span>
+      <h1 class="acts-title"></h1>
+      <p class="acts-sub"></p>
+    </header>
+    <div class="acts-grid">
+      <section class="panel topics">
+        <div class="panel-head"><h2>Top-Themen</h2><span class="muted">nach Punkten</span></div>
+        <ol class="topic-list"></ol>
+        <button class="link more" hidden></button>
+      </section>
+      <section class="panel actions">
+        <div class="panel-head"><h2>Actions <span class="cnt"></span></h2><span class="muted">Was? Wer? Bis wann?</span></div>
+        <form class="act-form" autocomplete="off">
+          <div class="act-ref" hidden></div>
+          <textarea name="text" rows="2" maxlength="200" required></textarea>
+          <div class="act-row">
+            <label class="mini">${icon('user')}<input name="owner" list="act-people" maxlength="40" placeholder="Wer?"></label>
+            <label class="mini">${icon('clock')}<input name="due" maxlength="40" placeholder="Bis wann?"></label>
+            <button class="btn primary" type="submit">${icon('plus')} Hinzufügen</button>
+          </div>
+          <datalist id="act-people"></datalist>
+        </form>
+        <ul class="act-list"></ul>
+      </section>
+    </div>
+  </main>`;
+
+  const q = (s) => el.querySelector(s);
+  const form = q('.act-form');
+  const sig = {};
+  let ref = null, showAll = false, v = null, gs = [];
+  // Stapel zählen als ein Thema; Bezüge zeigen auf die Wurzel des Stapels.
+  const groupOf = (id) => gs.find((g) => g.items.some((n) => n.id === id)) || null;
+
+  function setRef(id) {
+    ref = id;
+    const g = groupOf(id);
+    const box = q('.act-ref');
+    box.hidden = !g;
+    box.innerHTML = g ? `<span>${icon('note')} Bezug: „${esc(short(stackText(g.items), 70))}“</span><button type="button" data-unref aria-label="Bezug entfernen">${icon('x')}</button>` : '';
+    sig.topics = null;
+    renderTopics();
+  }
+
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.derive) { setRef(b.dataset.derive); form.text.focus(); }
+    else if (b.hasAttribute('data-unref')) setRef(null);
+    else if (b.dataset.del) ctx.send({ t: 'act:del', id: b.dataset.del });
+    else if (b.classList.contains('more')) { showAll = !showAll; sig.topics = null; renderTopics(); }
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = form.text.value.trim();
+    if (!text) return form.text.focus();
+    ctx.send({ t: 'act:add', text, owner: form.owner.value.trim(), due: form.due.value.trim(), ref });
+    form.reset();
+    setRef(null);
+    form.text.focus();
+  });
+  form.text.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+  });
+
+  function renderTopics() {
+    const fmt = FORMATS[v.formatId];
+    const step = fmt.steps[v.stepIdx];
+    const voteStep = fmt.steps.find((s) => s.type === 'vote');
+    const all = gs.filter((g) => !g.root.ghost && g.items.some((n) => n.text) && (!voteStep?.voteZones || voteStep.voteZones.includes(g.root.zone)));
+    const voted = all.filter((g) => g.root.dots > 0).sort((a, b) => b.root.dots - a.root.dots);
+    const rest = all.filter((g) => !(g.root.dots > 0));
+    const list = showAll ? [...voted, ...rest] : (voted.length ? voted.slice(0, 6) : rest.slice(0, 6));
+    const linked = (id) => v.actions.filter((a) => a.ref === id).length;
+    const html = list.length ? list.map(({ root: n, items }, i) => {
+      const z = zoneOf(fmt, n.zone);
+      const k = linked(n.id);
+      const texts = items.filter((x) => x.text);
+      return `<li class="topic${ref === n.id ? ' on' : ''}${k ? ' has' : ''}">
+        <span class="t-rank">${n.dots > 0 ? i + 1 : '·'}</span>
+        <div class="t-body">
+          <div class="t-texts${texts.length > 1 ? ' stack' : ''}">${texts.map((x) => `<p>${esc(x.text)}</p>`).join('')}</div>
+          <span class="t-meta">${z ? `<span class="ztag tone-${z.tone}">${esc(z.label)}</span>` : ''}${texts.length > 1 ? `<span class="t-stack">${icon('stack')} ${texts.length}</span>` : ''}${n.dots > 0 ? `<span class="t-dots">● ${n.dots}</span>` : ''}${k ? `<span class="t-linked">${icon('check')} ${k} Action${k > 1 ? 's' : ''}</span>` : ''}</span>
+        </div>
+        <button class="t-derive" data-derive="${n.id}" title="Action daraus ableiten">${step.type === 'actions' ? 'Ableiten' : ''} ${icon('arrow')}</button>
+      </li>`;
+    }).join('') : '<li class="empty">Keine Zettel im Spiel. Dann direkt rechts los.</li>';
+    if (html !== sig.topics) { sig.topics = html; q('.topic-list').innerHTML = html; }
+    const more = q('.more');
+    const hidden = voted.length + rest.length - list.length;
+    more.hidden = !showAll && hidden <= 0;
+    more.textContent = showAll ? 'Nur Top-Themen' : `Alle Zettel zeigen (+${hidden})`;
+  }
+
+  function renderActions() {
+    const html = v.actions.length ? v.actions.map((a) => {
+      const r = groupOf(a.ref);
+      return `<li class="act${a.mine ? ' mine' : ''}">
+        <span class="a-box">${icon('check')}</span>
+        <div class="a-body">
+          <p>${esc(a.text)}</p>
+          <span class="a-meta">
+            ${a.owner ? `<span class="chip">${icon('user')}${esc(a.owner)}</span>` : '<span class="chip warn">Wer?</span>'}
+            ${a.due ? `<span class="chip">${icon('clock')}${esc(a.due)}</span>` : ''}
+            ${r ? `<span class="a-ref">↳ ${esc(short(stackText(r.items), 60))}</span>` : ''}
+          </span>
+        </div>
+        ${a.mine || v.isMod ? `<button class="a-del" data-del="${a.id}" title="Entfernen" aria-label="Action entfernen">${icon('x')}</button>` : ''}
+      </li>`;
+    }).join('') : '<li class="empty">Noch keine Actions. Fang klein an.</li>';
+    if (html !== sig.acts) { sig.acts = html; q('.act-list').innerHTML = html; }
+    q('.cnt').textContent = v.actions.length ? `· ${v.actions.length}` : '';
+    const ppl = v.people.filter((p) => p.role === 'part').map((p) => `<option value="${esc(p.name)}">`).join('') + '<option value="Alle">';
+    if (ppl !== sig.ppl) { sig.ppl = ppl; q('#act-people').innerHTML = ppl; }
+  }
+
+  return {
+    update(nv) {
+      v = nv;
+      gs = stacks(v.notes);
+      const fmt = FORMATS[v.formatId];
+      const step = fmt.steps[v.stepIdx];
+      q('.acts-step').textContent = `${v.stepIdx + 1}/${fmt.steps.length} · ${step.title}`;
+      q('.acts-title').textContent = step.head || 'Von Themen zu Taten.';
+      q('.acts-sub').textContent = step.hint || '';
+      form.text.placeholder = step.placeholder || 'Was genau tun wir?';
+      if (ref && !groupOf(ref)) setRef(null);
+      renderTopics();
+      renderActions();
+    },
+  };
+}

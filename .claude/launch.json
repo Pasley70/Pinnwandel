@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "pinnwandel",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["tools/devserver.py", "5174"],
+      "port": 5174
+    },
+    {
+      "name": "pinnwandel-ohne-config",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["tools/devserver.py", "5175", "--env", "none"],
+      "port": 5175
+    }
+  ]
+}

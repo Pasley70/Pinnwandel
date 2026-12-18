@@ -1,0 +1,5 @@
+#!/bin/sh
+# Vor jedem Commit: Prüfungen (vor allem: keine Zugangsdaten ins Git).
+# Einschalten (einmal pro Klon):  git config core.hooksPath tools/hooks
+# Notfalls überspringen:          git commit --no-verify
+exec python3 "$(git rev-parse --show-toplevel)/tools/check.py"

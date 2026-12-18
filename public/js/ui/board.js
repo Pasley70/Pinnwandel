@@ -1,0 +1,978 @@
+// Das Board: ein bewusst einfaches Whiteboard.
+//   Mausrad/Pinch = zoomen · Ziehen auf freier Fläche = verschieben · Doppelklick ins Feld = neue Notiz
+//   Zettel ziehen = umsortieren · Zettel auf Zettel = Stapel · Klick auf markierten eigenen Zettel = bearbeiten
+//   Abstimmen = Klick auf Zettel oder Stapel
+//   Felder wachsen mit ihren Zetteln und schieben die Nachbarn beiseite (siehe layout.js).
+//   Zettel liegen im Grundraster (x, y + Anker az); gezeichnet wird die Welt-Lage aus dem Layout.
+
+import { FORMATS, NOTE_W, NOTE_H, zoneOf, icon, levelDots } from '../formats.js';
+import { stacks, rootIdOf } from '../stacks.js';
+import { computeLayout, anchorOf } from '../layout.js';
+import { esc, uid, throttle, clamp, hash } from '../util.js';
+import { toast } from './common.js';
+
+const MINZ = 0.2, MAXZ = 2.5;
+const STACK_HIT = 0.45; // Anteil Überdeckung, ab dem zwei Zettel verschmelzen
+
+export function boardScreen(el, ctx) {
+  el.innerHTML = `
+  <div class="board">
+    <div class="viewport">
+      <div class="world">
+        <div class="l-zones"></div>
+        <div class="l-deco"></div>
+        <div class="l-notes"></div>
+        <div class="l-cursors"></div>
+      </div>
+    </div>
+    <div class="hint" aria-live="polite"></div>
+    <div class="stage" hidden></div>
+    <div class="toolbar" role="toolbar" aria-label="Board"></div>
+    <div class="rules" hidden></div>
+  </div>`;
+
+  const $ = (s) => el.querySelector(s);
+  const boardEl = $('.board'), vp = $('.viewport'), world = $('.world');
+  const lZones = $('.l-zones'), lDeco = $('.l-deco'), lNotes = $('.l-notes'), lCur = $('.l-cursors');
+  const hintEl = $('.hint'), stageEl = $('.stage'), toolEl = $('.toolbar'), rulesEl = $('.rules');
+
+  const cam = { x: 40, y: 80, z: 0.8 };
+  let v = null, fmt = null, step = null, stepKey = null, fitted = false;
+  // noteEls: Wurzel-ID -> Element (ein Element pro Stapel). byId: alle Zettel. groups: Wurzel-ID -> Stapel-Inhalt.
+  const noteEls = new Map(), pending = new Map(), cursors = new Map(), pointers = new Map();
+  let byId = new Map(), groups = new Map();
+  // Layout der wachsenden Spalten + Welt-Lage jedes Stapels (Wurzel-ID -> {x, y, h})
+  let lay = null, freshFormat = false;
+  const wpos = new Map();
+  let editing = null, selected = null, drag = null, pan = null, pinch = null, dropZone = null;
+  const sig = {};
+
+  /* ---------- Kamera ---------- */
+
+  function applyCam(glide) {
+    if (glide) {
+      world.classList.add('glide');
+      clearTimeout(applyCam.t);
+      applyCam.t = setTimeout(() => world.classList.remove('glide'), 480);
+    }
+    world.style.transform = `translate3d(${cam.x}px,${cam.y}px,0) scale(${cam.z})`;
+    const g = 26 * cam.z;
+    vp.style.backgroundSize = `${g}px ${g}px`;
+    vp.style.backgroundPosition = `${cam.x}px ${cam.y}px`;
+    cursors.forEach(placeCursor);
+    const zl = toolEl.querySelector('[data-zl]');
+    if (zl) zl.textContent = `${Math.round(cam.z * 100)}%`;
+  }
+
+  const rect = () => vp.getBoundingClientRect();
+  function toWorld(cx, cy) {
+    const r = rect();
+    return { x: (cx - r.left - cam.x) / cam.z, y: (cy - r.top - cam.y) / cam.z };
+  }
+  function zoomAt(cx, cy, nz, glide) {
+    const r = rect(), px = cx - r.left, py = cy - r.top;
+    nz = clamp(nz, MINZ, MAXZ);
+    cam.x = px - (px - cam.x) * (nz / cam.z);
+    cam.y = py - (py - cam.y) * (nz / cam.z);
+    cam.z = nz;
+    applyCam(glide);
+  }
+  function zoomBy(f) { const r = rect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, cam.z * f, true); }
+
+  function safeArea() {
+    const r = rect();
+    const right = v?.isMod && !ctx.ui.regieMin && r.width > 900 ? 352 : 32;
+    return { l: 32, t: 92, r: right, b: 96, w: r.width, h: r.height };
+  }
+
+  const narrow = () => rect().width < 720;
+
+  // Auf schmalen Screens: nur die Felder, um die es gerade geht.
+  const zoneRects = () => lay?.rects || fmt.zones;
+  function focusZones() {
+    const ids = ['write', 'discuss'].includes(step?.type) ? step.zones : step?.type === 'vote' ? step.voteZones : null;
+    const zs = ids ? zoneRects().filter((z) => ids.includes(z.id)) : [];
+    return zs.length ? zs : zoneRects();
+  }
+
+  function fit(glide = true) {
+    if (!fmt) return;
+    const a = safeArea();
+    if (!a.w) return;
+    const aw = Math.max(160, a.w - a.l - a.r), ah = Math.max(160, a.h - a.t - a.b);
+    const zs = narrow() ? focusZones() : zoneRects();
+    const box = (list) => {
+      const minX = Math.min(...list.map((z) => z.x)), minY = Math.min(...list.map((z) => z.y));
+      const maxX = Math.max(...list.map((z) => z.x + z.w)), maxY = Math.max(...list.map((z) => z.y + z.h));
+      return { minX, minY, bw: maxX - minX, bh: maxY - minY };
+    };
+    let b = box(zs);
+    // Zu klein zum Lesen? Dann erstes Feld zeigen, der Rest liegt seitlich.
+    if (narrow() && Math.min(aw / b.bw, ah / b.bh) < 0.45) b = box([zs[0]]);
+    const { minX, minY, bw, bh } = b;
+    cam.z = clamp(Math.min(aw / bw, ah / bh), MINZ, 1.1);
+    cam.x = a.l + (aw - bw * cam.z) / 2 - minX * cam.z;
+    cam.y = a.t + (ah - bh * cam.z) / 2 - minY * cam.z;
+    applyCam(glide);
+  }
+
+  // Zettel ins Blickfeld holen, falls er außerhalb liegt.
+  function ensureVisible(n) {
+    const a = safeArea();
+    const p = wpos.get(rootOf(n.id)) || lay?.toWorld(n) || n;
+    const sx = cam.x + p.x * cam.z, sy = cam.y + p.y * cam.z;
+    const w = NOTE_W * cam.z, h = NOTE_H * cam.z;
+    if (sx >= a.l && sy >= a.t && sx + w <= a.w - a.r && sy + h <= a.h - a.b) return;
+    cam.x = a.l + (a.w - a.l - a.r) / 2 - (p.x + NOTE_W / 2) * cam.z;
+    cam.y = a.t + (a.h - a.t - a.b) / 2 - (p.y + NOTE_H / 2) * cam.z;
+    applyCam(true);
+  }
+
+  /* ---------- Rechte ---------- */
+
+  const inStep = (...types) => v?.phase === 'retro' && step && types.includes(step.type);
+  // Offene Felder im Schritt (Schreiben & Besprechen). Ohne Angabe: alle. Die Moderation darf immer.
+  const stepOpen = (zid) => !step?.zones || step.zones.includes(zid);
+  function canWriteZone(zid) {
+    if (!zid || !inStep('write', 'discuss')) return false;
+    return v.isMod || stepOpen(zid);
+  }
+  // Darf ein Zettel in dieses Feld wandern?
+  const zoneOpen = (zid) => !zid || v.isMod || !inStep('write', 'discuss') || stepOpen(zid);
+  const itemsOf = (rid) => groups.get(rid) || (byId.has(rid) ? [byId.get(rid)] : []);
+  const hasText = (rid) => itemsOf(rid).some((n) => n.text);
+  const canMove = (n) => !!n && !n.ghost && v.phase === 'retro' && (v.isMod || n.mine || step?.type === 'discuss');
+  const canEdit = (n) => !!n && !n.ghost && n.mine && inStep('write', 'discuss');
+  const canDel = (n) => !!n && !n.ghost && (n.mine || v.isMod) && inStep('write', 'discuss');
+  const canUnstack = (n) => !!n && !n.ghost && inStep('write', 'discuss') && (v.isMod || n.mine || step.type === 'discuss');
+  const canVote = (n) => !!n && !n.ghost && hasText(n.id) && step?.type === 'vote' && (!step.voteZones || step.voteZones.includes(n.zone));
+  function canStackOnto(dragId, t) {
+    if (!t || t.ghost || t.id === dragId || !inStep('write', 'discuss')) return false;
+    if (!zoneOpen(t.zone)) return false; // Stapel in einem geschlossenen Feld
+    if (step.type === 'discuss' || v.isMod) return true;
+    return [...itemsOf(dragId), ...itemsOf(t.id)].every((n) => n.mine);
+  }
+  const isDim = (zid) => !!step && ((['write', 'discuss'].includes(step.type) && !stepOpen(zid))
+    || (step.type === 'vote' && !!step.voteZones && !step.voteZones.includes(zid)));
+
+  /* ---------- Felder ---------- */
+
+  function renderFormat() {
+    lZones.innerHTML = fmt.zones.map((z) => `
+      <section class="zone tone-${z.tone}" data-zone="${z.id}" style="left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px">
+        <header>
+          <span class="z-ic">${icon(z.icon)}</span>
+          <div class="z-tx"><h3>${esc(z.label)}</h3><p>${esc(z.hint)}</p></div>
+          <button class="z-add" data-add="${z.id}" title="Neue Notiz in „${esc(z.label)}“">${icon('plus')}<span>Notiz</span></button>
+        </header>
+      </section>`).join('');
+    lDeco.innerHTML = fmt.deco || '';
+    freshFormat = true;
+  }
+
+  function updateZones() {
+    for (const zel of lZones.children) {
+      const id = zel.dataset.zone;
+      zel.classList.toggle('writable', canWriteZone(id));
+      zel.classList.toggle('dim', isDim(id));
+    }
+  }
+
+  /* ---------- Zettel ---------- */
+
+  function setPending(id, fields, seq) {
+    pending.set(id, { ...(pending.get(id) || {}), ...fields, seq, at: Date.now() });
+  }
+
+  // Server-Stand + eigene, noch unbestätigte Änderungen.
+  function merged() {
+    const out = [], ids = new Set();
+    for (const n of v.notes) {
+      ids.add(n.id);
+      const p = pending.get(n.id);
+      if (p?.deleted) continue;
+      if (!p) { out.push(n); continue; }
+      const m = { ...n };
+      if (p.x != null) { m.x = p.x; m.y = p.y; }
+      if (p.text != null) m.text = p.text;
+      if (p.z != null) m.z = p.z;
+      if ('in' in p) m.in = p.in;
+      if ('zone' in p && !p.isNew) m.zone = p.zone;
+      if ('az' in p) m.az = p.az;
+      out.push(m);
+    }
+    for (const [id, p] of pending) {
+      if (p.isNew && !p.deleted && !ids.has(id)) out.push({ id, x: p.x, y: p.y, az: p.az ?? null, z: p.z, in: null, zone: p.zone, text: p.text ?? '', mine: true, myDots: 0, dots: null });
+    }
+    return out;
+  }
+
+  const noteOf = (id) => byId.get(id) || null;
+  const rootOf = (id) => rootIdOf(byId, id);
+  const elOf = (id) => noteEls.get(rootOf(id)) || null;
+  const itemEl = (id) => lNotes.querySelector(`.n-item[data-item="${id}"]`);
+  const toneOf = (zid) => zoneOf(fmt, zid)?.tone || 'paper';
+
+  function ghostLines(id, len) {
+    if (!len) return '<div class="g-dots"><i></i><i></i><i></i></div>';
+    const lines = clamp(Math.ceil(len / 22), 1, 5);
+    let h = hash(id), out = '';
+    for (let i = 0; i < lines; i++) {
+      h = (h * 9301 + 49297) % 233280;
+      out += `<i style="width:${i === lines - 1 ? 30 + (h % 50) : 78 + (h % 20)}%"></i>`;
+    }
+    return `<div class="g-lines">${out}</div>`;
+  }
+
+  function makeNote(n) {
+    const e = document.createElement('div');
+    e.className = 'note';
+    e.dataset.id = n.id;
+    e.innerHTML = `
+      <div class="n-card">
+        <div class="n-items"></div>
+        <div class="n-stickers"></div>
+        <div class="n-foot">
+          <span class="n-mine">du</span>
+          <span class="n-count">${icon('stack')}<b></b></span>
+          <span class="n-total"></span>
+          <button class="n-minus" data-dot="-1" title="Punkt zurücknehmen" aria-label="Punkt zurücknehmen">${icon('minus')}</button>
+        </div>
+        <div class="n-tools">
+          <button class="n-spot" data-spot title="Auf die Bühne holen" aria-label="Auf die Bühne">${icon('spot')}</button>
+          <button class="n-del" data-del title="Löschen" aria-label="Löschen">${icon('x')}</button>
+        </div>
+      </div>`;
+    return e;
+  }
+
+  function makeItem(id) {
+    const ie = document.createElement('div');
+    ie.className = 'n-item';
+    ie.dataset.item = id;
+    ie.innerHTML = `<div class="n-body"></div><span class="n-idu">du</span>
+      <span class="n-iact">
+        <button data-out title="Aus dem Stapel lösen" aria-label="Aus dem Stapel lösen">${icon('out')}</button>
+        <button data-idel title="Diesen Zettel löschen" aria-label="Zettel löschen">${icon('x')}</button>
+      </span>`;
+    return ie;
+  }
+
+  // Ein Zettel im Stapel: Text oder (verdeckt) graue Linien.
+  function paintItem(e, ie, n) {
+    ie.classList.toggle('mine', !!n.mine);
+    ie.classList.toggle('ghost', !!n.ghost);
+    ie.querySelector('[data-out]').hidden = !canUnstack(n);
+    ie.querySelector('[data-idel]').hidden = !canDel(n);
+    if (editing === n.id) return;
+    const body = ie.querySelector('.n-body');
+    if (n.ghost) {
+      const k = 'g' + (n.len ? clamp(Math.ceil(n.len / 22), 1, 5) : 0);
+      if (body.dataset.k !== k) { body.dataset.k = k; body.innerHTML = ghostLines(n.id, n.len); }
+      return;
+    }
+    const t = n.text || '';
+    const wasGhost = body.dataset.k?.startsWith('g');
+    if (body.dataset.k !== 't' || body.textContent !== t) {
+      body.dataset.k = 't';
+      body.textContent = t;
+      if (wasGhost) { e.classList.remove('reveal'); void e.offsetWidth; e.classList.add('reveal'); }
+    }
+    ie.classList.toggle('empty', !t);
+  }
+
+  function paintNote(e, n, items) {
+    e._n = n;
+    const tone = toneOf(n.zone);
+    if (e.dataset.tone !== tone) e.dataset.tone = tone;
+    const stacked = items.length > 1;
+    e.classList.toggle('stacked', stacked);
+    e.classList.toggle('ghost', items.every((x) => x.ghost));
+    e.classList.toggle('mine', !!n.mine);
+    e.classList.toggle('spot', v.spotlight === n.id);
+    e.classList.toggle('movable', canMove(n));
+    e.classList.toggle('votable', canVote(n));
+    e.classList.toggle('can-del', !stacked && canDel(n));
+    e.classList.toggle('can-spot', v.isMod && step?.type === 'discuss' && !n.ghost);
+    e.classList.toggle('sel', selected === n.id);
+    e.classList.toggle('dimmed', step?.type === 'vote' && !canVote(n));
+
+    // Zettel im Stapel abgleichen, ohne ein offenes Textfeld anzufassen.
+    const box = e.querySelector('.n-items');
+    const want = items.map((x) => x.id);
+    const have = new Map([...box.children].map((c) => [c.dataset.item, c]));
+    for (const [id, c] of have) if (!want.includes(id)) c.remove();
+    want.forEach((id, i) => {
+      let ie = have.get(id) || null;
+      if (!ie) ie = itemEl(id) || makeItem(id); // aus einem anderen Stapel herübergewandert
+      if (box.children[i] !== ie) box.insertBefore(ie, box.children[i] || null);
+      paintItem(e, ie, items[i]);
+    });
+
+    e.querySelector('.n-count b').textContent = stacked ? String(items.length) : '';
+    const st = e.querySelector('.n-stickers');
+    const md = n.ghost ? 0 : n.myDots || 0;
+    while (st.childElementCount < md) st.appendChild(document.createElement('i'));
+    while (st.childElementCount > md) st.lastChild.remove();
+
+    const tot = e.querySelector('.n-total');
+    const showTot = n.dots != null && n.dots > 0;
+    const tt = showTot ? `● ${n.dots}` : '';
+    if (tot.textContent !== tt) tot.textContent = tt;
+    tot.hidden = !showTot;
+    e.querySelector('.n-minus').hidden = !(canVote(n) && md > 0);
+  }
+
+  function renderNotes() {
+    const list = merged();
+    byId = new Map(list.map((n) => [n.id, n]));
+    const gs = stacks(list).sort((a, b) => (a.root.z || 0) - (b.root.z || 0));
+    groups = new Map(gs.map((g) => [g.root.id, g.items]));
+    const seen = new Set();
+    gs.forEach((g, i) => {
+      const n = g.root;
+      seen.add(n.id);
+      let e = noteEls.get(n.id);
+      if (!e) {
+        e = makeNote(n);
+        noteEls.set(n.id, e);
+        e.classList.add('enter');
+        setTimeout(() => e.classList.remove('enter'), 400);
+        lNotes.appendChild(e);
+      }
+      e.style.zIndex = i + 1; // zuletzt angelegt/bewegt = oben
+      paintNote(e, n, g.items);
+    });
+    for (const [id, e] of noteEls) {
+      if (seen.has(id)) continue;
+      noteEls.delete(id);
+      wpos.delete(id);
+      if (selected === id) selected = null;
+      e.classList.add('leaving');
+      setTimeout(() => e.remove(), 200);
+    }
+    relayout();
+    // Bearbeiteter Zettel ist verschwunden oder umgezogen? Dann sauber beenden.
+    if (editing && !itemEl(editing)?.querySelector('textarea')) { editing = null; renderNotes(); }
+  }
+
+  const hOf = (id) => noteEls.get(id)?.offsetHeight || NOTE_H;
+  const place = (e, p) => { e.style.transform = `translate(${p.x}px,${p.y}px)`; };
+
+  // Wachsende Spalten: Layout aus den Zetteln rechnen, dann Felder, Pfeile und Zettel an ihre Welt-Lage.
+  function relayout() {
+    if (!fmt) return;
+    if (freshFormat) { // erster Aufbau: ohne Animation an Ort und Stelle
+      freshFormat = false;
+      boardEl.classList.add('no-trans');
+      requestAnimationFrame(() => requestAnimationFrame(() => boardEl.classList.remove('no-trans')));
+    }
+    lay = computeLayout(fmt, roots(), hOf);
+    for (const zel of lZones.children) {
+      const r = lay.rect(zel.dataset.zone);
+      const key = r && `${r.x},${r.y},${r.w},${r.h}`;
+      if (!r || zel._r === key) continue;
+      zel._r = key;
+      Object.assign(zel.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+    }
+    for (const d of lDeco.children) {
+      if (d.dataset.x == null) continue;
+      const half = (+d.dataset.s || 0) / 2;
+      const p = lay.point(+d.dataset.x + half, +d.dataset.y + half);
+      d.style.left = `${Math.round(p.x - half)}px`;
+      d.style.top = `${Math.round(p.y - half)}px`;
+    }
+    for (const [id, e] of noteEls) {
+      if (!e._n) continue;
+      const p = lay.toWorld(e._n);
+      wpos.set(id, { ...p, h: hOf(id) });
+      if ((drag?.id === id && drag.moved) || e.classList.contains('remote')) continue; // folgt gerade dem Zeiger
+      place(e, p);
+    }
+  }
+  const relayoutSoon = () => { if (!relayoutSoon.r) relayoutSoon.r = requestAnimationFrame(() => { relayoutSoon.r = 0; relayout(); }); };
+
+  function select(id) {
+    if (selected === id) return;
+    noteEls.get(selected)?.classList.remove('sel');
+    selected = id;
+    noteEls.get(id)?.classList.add('sel');
+  }
+
+  const roots = () => [...noteEls.values()].map((e) => e._n).filter(Boolean);
+  // Frei = kein anderer Stapel deckt die Stelle deutlich ab (Welt-Lagen, Höhe zählt mit).
+  const isFree = (x, y, list) => !list.some((n) => Math.abs(n.x - x) < NOTE_W - 30 && n.y - y < NOTE_H - 20 && y - n.y < (n.h || NOTE_H) - 20);
+
+  // Freier Platz im Feld (Grundraster). Ist es voll, geht es im Feld nach unten weiter – das Feld wächst mit.
+  function freeSpot(z) {
+    const list = [...wpos.values()];
+    const dx = lay ? lay.toWorld({ x: 0, y: 0, az: z.id }).x : 0; // so weit ist das Feld gerade verschoben
+    const gx = NOTE_W + 12, gy = NOTE_H + 14;
+    const cols = Math.max(1, Math.floor((z.w - 24 + 12) / gx));
+    const x0 = z.x + Math.round((z.w - (cols * gx - 12)) / 2);
+    const top = 112; // unter Titel + Frage des Felds
+    for (let r = 0; r < 40; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = x0 + c * gx, y = z.y + top + r * gy;
+        if (isFree(x + dx, y, list)) return { x, y };
+      }
+    }
+    const k = list.length % 12;
+    return { x: z.x + 20 + (k % 4) * 18, y: z.y + top + k * 14 };
+  }
+
+  // Platz neben einem Stapel (Welt-Lage), für herausgelöste Zettel.
+  function freeNear(r) {
+    const list = [...wpos].filter(([id]) => id !== r.id).map(([, p]) => p);
+    const p = wpos.get(r.id) || { x: r.x, y: r.y, h: NOTE_H };
+    const cand = [[p.x + NOTE_W + 22, p.y], [p.x + NOTE_W + 22, p.y + NOTE_H + 16], [p.x, p.y + p.h + 22], [p.x - NOTE_W - 22, p.y], [p.x + NOTE_W + 22, p.y + 2 * (NOTE_H + 16)]];
+    const hit = cand.find(([x, y]) => isFree(x, y, list)) || cand[0];
+    return { x: Math.round(hit[0]), y: Math.round(hit[1]) };
+  }
+
+  // x, y im Grundraster; az = Feld, an dem der Zettel hängt (null = frei daneben)
+  function createNote(x, y, zid, az = zid) {
+    const id = uid(10);
+    const seq = ctx.send({ t: 'note:add', id, x, y, zone: zid, az, text: '' });
+    setPending(id, { isNew: true, x, y, az, z: 1e9, text: '', zone: zid }, seq);
+    renderNotes();
+    select(id);
+    const n = noteOf(id);
+    if (n) ensureVisible(n);
+    startEdit(id);
+  }
+
+  function addSomewhere() {
+    if (!fmt || !inStep('write', 'discuss')) return;
+    const r = rect();
+    const c = toWorld(r.left + r.width / 2, r.top + r.height / 2);
+    const cand = zoneRects().filter((z) => canWriteZone(z.id));
+    if (!cand.length) return toast('Gerade keine Notizen möglich.');
+    const d = (z) => Math.hypot(z.x + z.w / 2 - c.x, z.y + z.h / 2 - c.y);
+    const hit = lay?.zoneAt(c.x, c.y);
+    const zr = cand.find((zz) => zz.id === hit) || cand.sort((a, b) => d(a) - d(b))[0];
+    const z = zoneOf(fmt, zr.id);
+    const p = freeSpot(z);
+    createNote(p.x, p.y, z.id);
+  }
+
+  const sendTyping = throttle((id) => ctx.send({ t: 'typing', id }), 900);
+
+  function startEdit(id) {
+    const ie = itemEl(id);
+    const n = noteOf(id);
+    if (!ie || !canEdit(n)) return;
+    if (editing === id) { ie.querySelector('textarea')?.focus({ preventScroll: true }); return; }
+    if (editing) commitEdit();
+    editing = id;
+    ie.classList.add('editing');
+    ie.closest('.note')?.classList.add('editing');
+    const body = ie.querySelector('.n-body');
+    body.dataset.k = 'edit';
+    const ta = document.createElement('textarea');
+    ta.value = n.text || '';
+    ta.maxLength = 280;
+    ta.rows = 2;
+    ta.placeholder = 'Kurz & konkret …';
+    ta.setAttribute('aria-label', 'Notiz-Text');
+    body.replaceChildren(ta);
+    const size = () => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; };
+    ta.addEventListener('input', () => { size(); sendTyping(id); relayoutSoon(); });
+    ta.addEventListener('keydown', (ev) => {
+      ev.stopPropagation();
+      // Enter und Esc heißen „fertig“ wie in Whiteboards: Text bleibt
+      if ((ev.key === 'Enter' && !ev.shiftKey) || ev.key === 'Escape') { ev.preventDefault(); commitEdit(); }
+    });
+    ta.addEventListener('blur', () => { if (editing === id && ta.isConnected) commitEdit(); });
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    size();
+    requestAnimationFrame(size);
+  }
+
+  function commitEdit() {
+    const id = editing;
+    if (!id) return;
+    editing = null;
+    const ie = itemEl(id);
+    const n = noteOf(id);
+    const ta = ie?.querySelector('textarea');
+    const before = n?.text || '';
+    const text = ta ? ta.value.trim() : before;
+    ie?.classList.remove('editing');
+    ie?.closest('.note')?.classList.remove('editing');
+    if (ie) ie.querySelector('.n-body').dataset.k = '';
+    if (!text) {
+      setPending(id, { deleted: true }, ctx.send({ t: 'note:del', id }));
+    } else if (text !== before) {
+      setPending(id, { text }, ctx.send({ t: 'note:edit', id, text }));
+    }
+    renderNotes();
+  }
+
+  function deleteNote(id) {
+    if (editing === id) editing = null;
+    setPending(id, { deleted: true }, ctx.send({ t: 'note:del', id }));
+    renderNotes();
+  }
+
+  function unstack(id) {
+    const n = noteOf(id), r = noteOf(rootOf(id));
+    if (!canUnstack(n) || !r) return;
+    const w = freeNear(r);
+    const az = anchorOf(r, fmt) ?? null; // bleibt beim Feld seines Stapels
+    const p = lay ? lay.toBase(w.x, w.y, az) : w;
+    setPending(id, { in: null, x: p.x, y: p.y, az, z: 1e9 }, ctx.send({ t: 'note:unstack', id, x: p.x, y: p.y, az }));
+    renderNotes();
+    select(id);
+  }
+
+  function dot(id, d) {
+    const n = noteOf(id);
+    if (!canVote(n)) return;
+    if (d > 0 && v.dots.used >= v.dots.budget) { toast('Alle Punkte verteilt. Mit − nimmst du einen zurück.'); return; }
+    if (d < 0 && !n.myDots) return;
+    ctx.send({ t: 'dot', id, d });
+    // sofort zeigen, der Host bestätigt gleich
+    const vn = v.notes.find((x) => x.id === id);
+    if (vn) vn.myDots = (vn.myDots || 0) + d;
+    v.dots.used += d;
+    renderNotes();
+    renderTools();
+  }
+
+  /* ---------- Cursor & Live-Signale ---------- */
+
+  const sendCursor = throttle((x, y) => ctx.send({ t: 'cursor', x, y }), 90);
+  const sendDrag = throttle((id, x, y) => ctx.send({ t: 'drag', id, x, y }), 70);
+
+  function placeCursor(c) { c.el.style.transform = `translate(${c.x}px,${c.y}px) scale(${1 / cam.z})`; }
+
+  function cursorFx(m) {
+    let c = cursors.get(m.from);
+    if (m.off) { c?.el.classList.add('idle'); return; }
+    if (!c) {
+      const e = document.createElement('div');
+      e.className = 'cursor';
+      e.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2.5 16.5 9l-6 1.6L8 16.8z"/></svg><span></span>';
+      lCur.appendChild(e);
+      c = { el: e, x: m.x, y: m.y };
+      cursors.set(m.from, c);
+    }
+    const p = m.anon ? null : v.people.find((pp) => pp.pid === m.from);
+    c.el.classList.toggle('anon', !p);
+    if (p) {
+      c.el.style.setProperty('--c', p.color);
+      const s = c.el.querySelector('span');
+      if (s.textContent !== p.name) s.textContent = p.name;
+    }
+    c.x = m.x; c.y = m.y;
+    placeCursor(c);
+    c.el.classList.remove('idle');
+    clearTimeout(c.t);
+    c.t = setTimeout(() => c.el.classList.add('idle'), 5000);
+  }
+
+  function clearCursors() { cursors.forEach((c) => { clearTimeout(c.t); c.el.remove(); }); cursors.clear(); }
+
+  function fx(m) {
+    if (m.t === 'cursor') cursorFx(m);
+    else if (m.t === 'drag') {
+      const e = noteEls.get(m.id);
+      if (!e || drag?.id === m.id || (editing && rootOf(editing) === m.id)) return;
+      place(e, m); // Welt-Lage beim Ziehenden
+      e.style.zIndex = 1400;
+      e.classList.add('remote');
+      clearTimeout(e._rt);
+      e._rt = setTimeout(() => {
+        e.classList.remove('remote');
+        const p = wpos.get(m.id);
+        if (p && drag?.id !== m.id) place(e, p); // zurück ins Layout (bzw. an die neue Lage)
+      }, 450);
+    } else if (m.t === 'typing') {
+      const e = elOf(m.id);
+      if (!e) return;
+      e.classList.add('typing');
+      clearTimeout(e._tt);
+      e._tt = setTimeout(() => e.classList.remove('typing'), 1800);
+    }
+  }
+
+  /* ---------- Zeiger ---------- */
+
+  function onDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) { startPinch(); return; }
+    if (e.target.closest('button, textarea')) return;
+
+    const ne = e.target.closest('.note');
+    if (ne && e.button === 0 && ne._n) {
+      const n = ne._n;
+      const itemId = e.target.closest('.n-item')?.dataset.item || n.id;
+      if (editing && editing !== itemId) commitEdit();
+      if (editing === itemId) return;
+      e.preventDefault();
+      const wasSel = selected === n.id;
+      select(n.id);
+      const w = toWorld(e.clientX, e.clientY);
+      const p = wpos.get(n.id) || n;
+      drag = { id: n.id, itemId, el: ne, sx: e.clientX, sy: e.clientY, ox: w.x - p.x, oy: w.y - p.y, x: p.x, y: p.y, nh: hOf(n.id), moved: false, fixed: !canMove(n), wasSel, tgt: null };
+      return;
+    }
+    if (editing) commitEdit();
+    select(null);
+    pan = { sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+    vp.classList.add('panning');
+  }
+
+  const dragH = (d) => d.nh || NOTE_H;
+
+  // Liegt der gezogene Zettel deutlich über einem anderen? Dann ist das das Stapel-Ziel.
+  function stackTarget(d) {
+    if (!d.h) {
+      d.h = new Map([...noteEls].map(([id, te]) => [id, te.offsetHeight || NOTE_H]));
+    }
+    const dh = d.h.get(d.id) || NOTE_H;
+    let best = null, bestR = STACK_HIT;
+    for (const [id, te] of noteEls) {
+      const t = wpos.get(id);
+      if (id === d.id || !t || !canStackOnto(d.id, te._n)) continue;
+      const th = d.h.get(id) || NOTE_H;
+      const ix = Math.min(d.x + NOTE_W, t.x + NOTE_W) - Math.max(d.x, t.x);
+      const iy = Math.min(d.y + dh, t.y + th) - Math.max(d.y, t.y);
+      if (ix <= 0 || iy <= 0) continue;
+      const r = (ix * iy) / (NOTE_W * Math.min(dh, th));
+      if (r > bestR) { bestR = r; best = id; }
+    }
+    return best;
+  }
+
+  function setTarget(d, id) {
+    if (d.tgt === id) return;
+    noteEls.get(d.tgt)?.classList.remove('stack-target');
+    d.tgt = id;
+    noteEls.get(id)?.classList.add('stack-target');
+    d.el.classList.toggle('will-stack', !!id);
+  }
+
+  function onMove(e) {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch) { if (pointers.size === 2) doPinch(); return; }
+    const overBoard = vp.contains(e.target) || drag || pan;
+    if (!overBoard) return;
+    const w = toWorld(e.clientX, e.clientY);
+    if (v?.phase === 'retro') sendCursor(Math.round(w.x), Math.round(w.y));
+
+    if (drag) {
+      const far = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) >= 4;
+      if (!drag.moved && !far) return;
+      if (drag.fixed) { drag.moved = true; return; }
+      if (!drag.moved) { drag.moved = true; drag.el.classList.add('dragging'); }
+      drag.x = Math.round(w.x - drag.ox);
+      drag.y = Math.round(w.y - drag.oy);
+      drag.el.style.transform = `translate(${drag.x}px,${drag.y}px)`;
+      sendDrag(drag.id, drag.x, drag.y);
+      setTarget(drag, stackTarget(drag));
+      const zid = drag.tgt ? null : lay?.anchorAt(drag.x, drag.y, dragH(drag)) || null;
+      if (zid !== dropZone) {
+        lZones.querySelector(`[data-zone="${dropZone}"]`)?.classList.remove('drop');
+        dropZone = zid;
+        if (zid) lZones.querySelector(`[data-zone="${zid}"]`)?.classList.add('drop');
+      }
+    } else if (pan) {
+      const dx = e.clientX - pan.sx, dy = e.clientY - pan.sy;
+      if (!pan.moved && Math.hypot(dx, dy) < 3) return;
+      pan.moved = true;
+      cam.x = pan.cx + dx;
+      cam.y = pan.cy + dy;
+      applyCam();
+    }
+  }
+
+  function onUp(e) {
+    pointers.delete(e.pointerId);
+    if (pinch) { if (pointers.size < 2) pinch = null; return; }
+    if (drag) {
+      const d = drag;
+      drag = null;
+      if (dropZone) { lZones.querySelector(`[data-zone="${dropZone}"]`)?.classList.remove('drop'); dropZone = null; }
+      const tgt = d.tgt;
+      setTarget(d, null);
+      if (d.moved && !d.fixed) {
+        d.el.classList.remove('dragging');
+        const n = noteOf(d.id);
+        if (tgt) {
+          // Verschmelzen: der gezogene Stapel landet auf dem Ziel.
+          setPending(d.id, { in: tgt, z: 1e9 }, ctx.send({ t: 'note:move', id: d.id, onto: tgt }));
+          renderNotes();
+          select(tgt);
+          const te = noteEls.get(tgt);
+          if (te) { te.classList.remove('merged'); void te.offsetWidth; te.classList.add('merged'); }
+          return;
+        }
+        // Anker = Feld mit der größten Überdeckung. Ganz daneben: frei, ändert keine Feldgröße.
+        const zid = lay?.anchorAt(d.x, d.y, dragH(d)) || null;
+        if (!zoneOpen(zid)) {
+          toast('Dieses Feld ist gerade zu.');
+          const p = wpos.get(d.id);
+          if (p) place(d.el, p);
+          return;
+        }
+        // Ohne den gezogenen Zettel gerechnet: So bleibt er genau da, wo er losgelassen wurde –
+        // nur die anderen Felder machen Platz oder rücken wieder zusammen.
+        const L0 = computeLayout(fmt, roots().filter((r) => r.id !== d.id), hOf);
+        const b = L0.toBase(d.x, d.y, zid);
+        setPending(d.id, { x: b.x, y: b.y, az: zid, z: 1e9, zone: zid || n?.zone || null }, ctx.send({ t: 'note:move', id: d.id, x: b.x, y: b.y, az: zid }));
+        renderNotes();
+      } else if (!d.moved) {
+        const n = noteOf(d.id);
+        if (canVote(n)) dot(d.id, 1);
+        else if (d.wasSel && canEdit(noteOf(d.itemId))) startEdit(d.itemId);
+      }
+    }
+    if (pan) { pan = null; vp.classList.remove('panning'); }
+  }
+
+  function startPinch() {
+    const [a, b] = [...pointers.values()];
+    if (drag?.moved && !drag.fixed) { drag.el.classList.remove('dragging'); setTarget(drag, null); }
+    drag = null; pan = null;
+    vp.classList.remove('panning');
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: cam.z, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, camx: cam.x, camy: cam.y };
+  }
+  function doPinch() {
+    const [a, b] = [...pointers.values()];
+    const r = rect();
+    const nz = clamp(pinch.z * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d), MINZ, MAXZ);
+    const px = pinch.cx - r.left, py = pinch.cy - r.top;
+    const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    cam.z = nz;
+    cam.x = px - (px - pinch.camx) * (nz / pinch.z) + (cx - pinch.cx);
+    cam.y = py - (py - pinch.camy) * (nz / pinch.z) + (cy - pinch.cy);
+    applyCam();
+  }
+
+  // Mausrad = zoomen (zum Mauszeiger hin). Shift + Rad = seitlich schieben.
+  function onWheel(e) {
+    e.preventDefault();
+    if (e.shiftKey) { cam.x -= e.deltaY || e.deltaX; applyCam(); return; }
+    const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+    const dy = clamp(e.deltaY * unit, -160, 160);
+    const k = e.ctrlKey ? 0.01 : 0.0024; // ctrlKey = Pinch auf dem Trackpad
+    zoomAt(e.clientX, e.clientY, cam.z * Math.exp(-dy * k));
+  }
+
+  function onDbl(e) {
+    if (e.target.closest('button')) return;
+    const ne = e.target.closest('.note');
+    if (ne) {
+      const id = e.target.closest('.n-item')?.dataset.item || ne._n?.id;
+      if (canEdit(noteOf(id))) startEdit(id);
+      return;
+    }
+    if (!inStep('write', 'discuss')) return;
+    const w = toWorld(e.clientX, e.clientY);
+    const zid = lay?.zoneAt(w.x, w.y) || null;
+    // Das angeklickte Feld bestimmt die Farbe. Daneben (ohne Feld) nur beim Besprechen.
+    if (zid ? !canWriteZone(zid) : !(step.type === 'discuss' || v.isMod)) {
+      toast(zid ? 'Dieses Feld ist gerade zu. Die hellen Felder sind offen.' : 'Doppelklick in ein helles Feld.');
+      return;
+    }
+    const b = lay.toBase(Math.round(w.x - NOTE_W / 2), Math.round(w.y - 24), zid);
+    createNote(b.x, b.y, zid);
+  }
+
+  function onClick(e) {
+    const b = e.target.closest('button');
+    if (!b || !el.contains(b)) return;
+    const nid = b.closest('.note')?.dataset.id;
+    const iid = b.closest('.n-item')?.dataset.item;
+    if (b.dataset.add) {
+      const z = zoneOf(fmt, b.dataset.add);
+      if (z && canWriteZone(z.id)) { const p = freeSpot(z); createNote(p.x, p.y, z.id); }
+    } else if (b.hasAttribute('data-out') && iid) unstack(iid);
+    else if (b.hasAttribute('data-idel') && iid) deleteNote(iid);
+    else if (b.hasAttribute('data-del') && nid) deleteNote(nid);
+    else if (b.hasAttribute('data-spot') && nid) ctx.send({ t: 'spot', id: v.spotlight === nid ? null : nid });
+    else if (b.dataset.dot && nid) dot(nid, +b.dataset.dot);
+    else if (b.dataset.act) {
+      switch (b.dataset.act) {
+        case 'add': addSomewhere(); break;
+        case 'done': ctx.send({ t: 'done', v: !v.people.find((p) => p.pid === v.me)?.done }); break;
+        case 'zin': zoomBy(1.25); break;
+        case 'zout': zoomBy(0.8); break;
+        case 'fit': fit(true); break;
+        case 'go': ctx.send({ t: 'goto', i: v.stepIdx + 1 }); break;
+        default: break;
+      }
+    }
+  }
+
+  function onKey(e) {
+    if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const n = noteOf(selected);
+    const single = n && itemsOf(n.id).length === 1;
+    if ((e.key === 'Delete' || e.key === 'Backspace') && single && canDel(n)) { e.preventDefault(); deleteNote(n.id); }
+    else if (e.key === 'Enter' && single && canEdit(n)) { e.preventDefault(); startEdit(n.id); }
+    else if (e.key === 'Escape') select(null);
+    else if (e.key === 'n' || e.key === 'N') { if (inStep('write', 'discuss')) { e.preventDefault(); addSomewhere(); } }
+    else if (e.key === '+' || e.key === '=') zoomBy(1.25);
+    else if (e.key === '-') zoomBy(0.8);
+    else if (e.key === '0') fit(true);
+  }
+
+  const onLeaveVp = () => { if (v?.phase === 'retro') ctx.send({ t: 'cursor', off: true }); };
+
+  vp.addEventListener('pointerdown', onDown);
+  vp.addEventListener('wheel', onWheel, { passive: false });
+  vp.addEventListener('dblclick', onDbl);
+  vp.addEventListener('pointerleave', onLeaveVp);
+  el.addEventListener('click', onClick);
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+  window.addEventListener('keydown', onKey);
+
+  /* ---------- Overlays ---------- */
+
+  function renderHint() {
+    if (!step) return;
+    const focusTxt = step.focus ? (v.isMod ? 'Fokus: Nur du siehst alle Zettel.' : 'Fokus: Deine Zettel sieht nur die Moderation.') : '';
+    const how = { write: 'Doppelklick ins Feld oder „+ Notiz“', discuss: 'Zettel auf Zettel ziehen = stapeln', vote: 'Klick auf Zettel = 1 Punkt' }[step.type] || '';
+    const html = `
+      <div class="h-main"><span class="h-n">${v.stepIdx + 1}/${fmt.steps.length}</span><b>${esc(step.title)}</b><span class="h-t">${esc(step.hint || '')}</span></div>
+      ${focusTxt || how ? `<div class="h-sub">${focusTxt ? `<span class="h-focus">${icon('eyeoff')}${esc(focusTxt)}</span>` : ''}${how ? `<span class="h-how">${esc(how)}</span>` : ''}</div>` : ''}`;
+    if (sig.hint === html) return;
+    const newStep = sig.hintStep !== undefined && sig.hintStep !== v.stepIdx;
+    sig.hint = html;
+    sig.hintStep = v.stepIdx;
+    hintEl.innerHTML = html;
+    hintEl.classList.remove('in', 'step');
+    void hintEl.offsetWidth;
+    hintEl.classList.add('in');
+    hintEl.classList.toggle('step', newStep); // neuer Schritt: kurzer Akzent-Ring statt Overlay
+  }
+
+  function renderTools() {
+    if (!step) return;
+    const parts = [];
+    if (inStep('write', 'discuss')) parts.push(`<button class="tb-btn tb-add" data-act="add" title="Neue Notiz (N)">${icon('plus')}<span>Notiz</span></button>`);
+    if (step.type === 'write' && !v.isMod) {
+      const done = !!v.people.find((p) => p.pid === v.me)?.done;
+      parts.push(`<button class="tb-btn tb-done${done ? ' on' : ''}" data-act="done" aria-pressed="${done}">${icon('check')}<span>${done ? 'Fertig!' : 'Ich bin fertig'}</span></button>`);
+    }
+    if (step.type === 'vote') {
+      const { budget, used } = v.dots;
+      parts.push(`<span class="tb-dots" title="Deine Punkte">${Array.from({ length: budget }, (_, k) => `<i class="${k < budget - used ? 'on' : ''}"></i>`).join('')}<span>${used >= budget ? 'Alle verteilt' : `noch ${budget - used}`}</span></span>`);
+    }
+    if (parts.length) parts.push('<span class="tb-sep"></span>');
+    parts.push(`
+      <button class="tb-btn icon" data-act="zout" title="Kleiner (−) · oder Mausrad" aria-label="Verkleinern">${icon('minus')}</button>
+      <button class="tb-btn zl" data-act="fit" title="Alles zeigen (0)"><span data-zl>${Math.round(cam.z * 100)}%</span></button>
+      <button class="tb-btn icon" data-act="zin" title="Größer (+) · oder Mausrad" aria-label="Vergrößern">${icon('plus')}</button>
+      <button class="tb-btn icon" data-act="fit" title="Alles zeigen (0)" aria-label="Alles zeigen">${icon('fit')}</button>`);
+    const html = parts.join('');
+    const key = html.replace(/\d+%/, '');
+    if (sig.tools !== key) { sig.tools = key; toolEl.innerHTML = html; }
+  }
+
+  function renderStage() {
+    const n = step?.type === 'discuss' && v.spotlight ? noteOf(v.spotlight) : null;
+    if (!n) {
+      if (!stageEl.hidden && !stageEl.classList.contains('out')) {
+        stageEl.classList.add('out');
+        setTimeout(() => { if (!sig.stage) { stageEl.hidden = true; stageEl.classList.remove('out'); } }, 220);
+      }
+      sig.stage = null;
+      return;
+    }
+    const items = itemsOf(n.id).filter((x) => x.text);
+    const z = zoneOf(fmt, n.zone);
+    const body = items.length > 1
+      ? `<ol class="st-stack">${items.map((x) => `<li>${esc(x.text)}</li>`).join('')}</ol>`
+      : `<p class="st-text">${esc(items[0]?.text || '')}</p>`;
+    const html = `<span class="eyebrow">${icon('spot')} Auf der Bühne${z ? ` · ${esc(z.label)}` : ''}${items.length > 1 ? ` · Stapel aus ${items.length}` : ''}</span>${body}
+      <span class="st-hint">${v.isMod ? 'Weiter mit › in der Regie' : 'Fragen? Hand heben oder kurz reagieren.'}</span>`;
+    if (sig.stage === html) return;
+    const first = !sig.stage;
+    sig.stage = html;
+    stageEl.innerHTML = html;
+    stageEl.hidden = false;
+    stageEl.classList.remove('out', 'in');
+    void stageEl.offsetWidth;
+    stageEl.classList.add('in');
+    if (first || n.id !== stageEl.dataset.id) ensureVisible(n);
+    stageEl.dataset.id = n.id;
+  }
+
+  function renderRules() {
+    if (step?.type !== 'intro') { rulesEl.hidden = true; sig.rules = null; return; }
+    const html = `
+      <div class="rules-card">
+        <div class="rules-side">
+          <div class="rules-art">${fmt.art}</div>
+          ${v.isMod && fmt.modTips?.length ? `<section class="rules-mod"><h5>${icon('spark')} Nur für dich</h5><ul>${fmt.modTips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>` : ''}
+        </div>
+        <div class="rules-body">
+          <span class="eyebrow">${levelDots(fmt)} · ≈ ${fmt.minutes} min</span>
+          <h2>${esc(fmt.name)}</h2>
+          <p class="rules-tag">${esc(fmt.about || fmt.tagline)}</p>
+          <div class="rules-cols">
+            <section><h5>Spielregeln</h5><ol class="rules-list">${fmt.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol></section>
+            <section><h5>Ablauf</h5><ol class="agenda">${fmt.steps.map((s, i) => `<li class="${i === v.stepIdx ? 'now' : ''}"><span>${esc(s.title)}</span><em>${s.min} min</em></li>`).join('')}</ol></section>
+          </div>
+          <div class="rules-foot">${v.isMod
+            ? `<button class="btn primary big" data-act="go">Los geht’s ${icon('arrow')}</button><span class="muted">Regeln kurz vorlesen. Dann starten.</span>`
+            : '<span class="waiting"><i></i><i></i><i></i></span><span class="muted">Gleich geht’s los. Die Moderation startet.</span>'}</div>
+        </div>
+      </div>`;
+    if (sig.rules === html) return;
+    sig.rules = html;
+    rulesEl.classList.toggle('mod', v.isMod);
+    rulesEl.innerHTML = html;
+    rulesEl.hidden = false;
+  }
+
+  /* ---------- Update ---------- */
+
+  function update(nv) {
+    v = nv;
+    for (const [id, p] of pending) if (v.ack >= p.seq || Date.now() - p.at > 8000) pending.delete(id);
+    const f = FORMATS[v.formatId];
+    if (f !== fmt) { fmt = f; renderFormat(); fitted = false; }
+    const st = f?.steps[v.stepIdx] || null;
+    if (st?.key !== stepKey) {
+      step = st;
+      stepKey = st?.key;
+      clearCursors();
+      if (editing && !canEdit(noteOf(editing))) commitEdit();
+      boardEl.dataset.step = step?.type || '';
+      if (fitted && narrow()) requestAnimationFrame(() => fit(true));
+    }
+    step = st;
+    boardEl.classList.toggle('focus-mode', !!step?.focus);
+    boardEl.classList.toggle('spotting', !!v.spotlight && step?.type === 'discuss');
+    updateZones();
+    renderNotes();
+    renderHint();
+    renderTools();
+    renderStage();
+    renderRules();
+    if (!fitted) { fitted = true; requestAnimationFrame(() => fit(false)); }
+  }
+
+  return {
+    update,
+    fx,
+    fit: () => fit(true),
+    destroy() {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('keydown', onKey);
+      clearCursors();
+    },
+  };
+}

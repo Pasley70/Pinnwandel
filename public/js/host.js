@@ -1,0 +1,546 @@
+// Der Moderations-Browser ist der Host: Er hält den einzigen vollständigen Zustand,
+// prüft jede Aktion und schickt jedem Gast eine eigene, gefilterte Sicht ("Projektion").
+// So bleiben fremde Zettel in der Fokus-Phase wirklich privat – nicht nur per CSS versteckt.
+
+import { FORMATS, NOTE_W, zoneAt } from './formats.js';
+import { METHODS } from './estimate.js';
+import { FLOWS } from './flows.js';
+import { overlapZone } from './layout.js';
+import { uid, clamp, debounce, hash } from './util.js';
+import { freshEst, applyEst, enterStep, startEst, estDone, projectEst } from './host-est.js';
+import { roomDor } from './dor.js';
+import { NS } from './config.js';
+
+export const COLORS = ['#D0643F', '#2F7D6D', '#4A6FD1', '#8C62C9', '#B7861C', '#2E8FB0', '#C24F7E', '#5E8C3A',
+  '#9B6A43', '#5B6BBF', '#C7702A', '#3F8F6B', '#A85570', '#3E7DA6', '#7C6B58'];
+export const REACTIONS = ['👏', '😂', '💡', '❤️', '🤔'];
+
+const KEY = `${NS}:host:`;
+const TTL = 1000 * 60 * 60 * 48;
+const FX = new Set(['cursor', 'drag', 'typing', 'react']);
+const MAX_PEOPLE = 30;
+// Beim Schätzen gibt es keine Zettel: nur diese allgemeinen Nachrichten (plus alles mit „e:“).
+const EST_OK = new Set(['start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind']);
+
+const num = (v) => (Number.isFinite(+v) ? Math.round(clamp(+v, -4000, 8000)) : 0);
+const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+const cleanText = (s) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 280);
+const alias = (pid, key) => 'a' + hash(pid + '|' + key).toString(36);
+
+/* ---------- lokale Ablage (nur im Moderations-Browser) ---------- */
+
+function persist(s) {
+  try { localStorage.setItem(KEY + s.code, JSON.stringify({ s, at: Date.now() })); } catch { /* voll oder gesperrt */ }
+}
+export function loadHosted(code) {
+  try {
+    const r = JSON.parse(localStorage.getItem(KEY + code));
+    return r && Date.now() - r.at < TTL ? r.s : null;
+  } catch { return null; }
+}
+export function listHosted() {
+  const out = [], stale = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k?.startsWith(KEY)) continue;
+    try {
+      const r = JSON.parse(localStorage.getItem(k));
+      if (r && Date.now() - r.at < TTL) out.push({ code: r.s.code, title: r.s.title, at: r.at, phase: r.s.phase, kind: r.s.kind || 'retro' });
+      else stale.push(k);
+    } catch { stale.push(k); }
+  }
+  stale.forEach((k) => localStorage.removeItem(k));
+  return out.sort((a, b) => b.at - a.at).slice(0, 4);
+}
+export const forgetHosted = (code) => localStorage.removeItem(KEY + code);
+
+function fresh(code, title, modName, kind) {
+  const modPid = 'm' + uid(8);
+  kind = kind === 'est' ? 'est' : 'retro';
+  return {
+    v: 1, code, title: clean(title, 60) || (kind === 'est' ? 'Schätzen' : 'Retro'), createdAt: Date.now(), modPid,
+    kind, // retro | est (Schätzen)
+    phase: 'lobby', // lobby | retro (= läuft, bei Retro wie beim Schätzen) | ended
+    people: {
+      [modPid]: { pid: modPid, name: clean(modName, 24) || 'Moderation', role: 'mod', color: '#1C1F26', online: true, joinedAt: Date.now(), done: false, hand: 0 },
+    },
+    colorIdx: 0,
+    votes: {}, revealed: false,
+    formatId: null, stepIdx: 0,
+    timer: { dur: 0, left: 0, endsAt: null, running: false, rang: 0 },
+    notes: {}, spotlight: null, actions: [], roti: {},
+    zTop: 0, siTop: 0,
+    est: freshEst(roomDor()),
+  };
+}
+
+export class Host {
+  constructor({ code, title, modName, kind, transport, restore }) {
+    this.t = transport;
+    this.state = restore || fresh(code, title, modName, kind);
+    this.modPid = this.state.modPid;
+    const st = this.state;
+    st.zTop ??= 0; st.siTop ??= 0;
+    st.kind ??= 'retro';
+    st.est ??= freshEst(roomDor());
+    st.est.peek = {};
+    // Format gibt es nicht mehr (z. B. Sailboat)? Zurück in die Lobby statt kaputtem Raum.
+    for (const [p, f] of Object.entries(st.votes || {})) if (!FORMATS[f]) delete st.votes[p];
+    const known = st.kind === 'est' ? METHODS : FORMATS;
+    if (st.formatId && !known[st.formatId]) Object.assign(st, { phase: 'lobby', formatId: null, stepIdx: 0, revealed: false, notes: {}, spotlight: null });
+    // Räume von vor den wachsenden Spalten: Anker aus der Lage bestimmen (Grundraster = bisherige Welt).
+    const f0 = FORMATS[st.formatId];
+    if (f0?.zones) for (const n of Object.values(st.notes)) if (n.az === undefined) { const az = overlapZone(f0.zones, n.x, n.y); n.az = az === n.zone ? az : null; }
+    for (const p of Object.values(this.state.people)) { p.online = p.role === 'mod'; if (p.role !== 'mod') p.hand = 0; }
+    if (this.state.timer.running) { this.state.timer.running = false; this.state.timer.left = Math.max(0, this.state.timer.endsAt - Date.now()); this.state.timer.endsAt = null; }
+
+    this.conns = new Map(); // Verbindungs-ID -> { pid, seen }
+    this.acks = {};
+    this.local = null;
+    this.saveSoon = debounce(() => persist(this.state), 400);
+
+    this.t.onConnect = (id) => this.conns.set(id, { pid: null, seen: Date.now() });
+    this.t.onData = (id, m) => this.onData(id, m);
+    this.t.onClose = (id) => this.drop(id);
+    // Jemand wollte rein, aber die Direktverbindung kam nicht zustande: Die Moderation soll es erfahren.
+    this.t.onFail = (info) => this.local?.fx({ t: 'net:fail', name: clean(info?.name, 24), relay: !!info?.relay });
+
+    this.sweeper = setInterval(() => this.sweep(), 3000);
+    this.ticker = setInterval(() => this.checkTimer(), 500);
+    persist(this.state);
+  }
+
+  attachLocal(l) { this.local = l; this.flush(); }
+
+  destroy() {
+    clearInterval(this.sweeper); clearInterval(this.ticker);
+    persist(this.state);
+    for (const id of this.conns.keys()) this.t.send(id, { t: 'bye' });
+    setTimeout(() => this.t.destroy(), 120);
+  }
+
+  // Tab wird neu geladen/geschlossen: sichern und Leitungen kappen, damit Gäste sofort neu verbinden.
+  suspend() {
+    persist(this.state);
+    try { this.t.destroy(); } catch { /* egal */ }
+  }
+
+  step() { return FLOWS[this.state.formatId]?.steps[this.state.stepIdx] || null; }
+
+  /* ---------- Verbindungen ---------- */
+
+  onData(id, m) {
+    if (!m || typeof m !== 'object') return;
+    let c = this.conns.get(id);
+    if (!c) { c = { pid: null, seen: 0 }; this.conns.set(id, c); }
+    c.seen = Date.now();
+    if (m.t === 'ping') return this.t.send(id, { t: 'pong', now: Date.now() });
+    if (m.t === 'join') return this.join(id, m);
+    if (c.pid) this.receive(c.pid, m);
+  }
+
+  join(id, m) {
+    const s = this.state;
+    const name = clean(m.name, 24);
+    let pid = typeof m.pid === 'string' && /^[a-z0-9]{4,24}$/.test(m.pid) ? m.pid : null;
+    let p = pid ? s.people[pid] : null;
+    if (p && (p.role === 'mod' || p.secret !== m.secret)) { this.t.send(id, { t: 'error', code: 'auth' }); return; }
+    if (!p) {
+      if (!name) { this.t.send(id, { t: 'error', code: 'name' }); return; }
+      if (Object.values(s.people).filter((x) => x.role === 'part').length >= MAX_PEOPLE) { this.t.send(id, { t: 'error', code: 'full' }); return; }
+      pid = pid || 'p' + uid(8);
+      p = s.people[pid] = {
+        pid, secret: String(m.secret || '').slice(0, 40), name, role: 'part',
+        color: COLORS[s.colorIdx++ % COLORS.length], online: true, joinedAt: Date.now(), done: false, hand: 0,
+      };
+    }
+    for (const [cid, c] of this.conns) if (c.pid === pid && cid !== id) { this.conns.delete(cid); this.t.close(cid); }
+    p.online = true;
+    if (name) p.name = name;
+    this.conns.get(id).pid = pid;
+    this.t.send(id, { t: 'welcome', pid });
+    this.changed();
+  }
+
+  drop(id) {
+    const c = this.conns.get(id);
+    this.conns.delete(id);
+    if (!c?.pid) return;
+    if ([...this.conns.values()].some((x) => x.pid === c.pid)) return;
+    const p = this.state.people[c.pid];
+    if (p) { p.online = false; p.hand = 0; }
+    this.changed();
+  }
+
+  sweep() {
+    const now = Date.now();
+    // Großzügig: Hintergrund-Tabs pingen u. U. nur einmal pro Minute. Echte Abbrüche meldet der Transport selbst.
+    for (const [id, c] of this.conns) if (now - c.seen > 75000) { this.t.close(id); this.drop(id); }
+  }
+
+  /* ---------- Nachrichten ---------- */
+
+  receive(pid, m) {
+    if (typeof m.seq === 'number') this.acks[pid] = Math.max(this.acks[pid] || 0, m.seq);
+    if (FX.has(m.t)) return this.fx(pid, m);
+    this.apply(pid, m);
+    this.changed();
+  }
+
+  // Flüchtige Signale (Cursor, Ziehen, Tippen, Reaktionen) werden nur weitergereicht.
+  // In der Fokus-Phase anonymisiert: Bewegung ja, Absender nein.
+  fx(pid, m) {
+    const s = this.state, step = this.step();
+    if (!s.people[pid]) return;
+    const anon = s.phase === 'retro' && !!step?.focus;
+    let out;
+    switch (m.t) {
+      case 'cursor':
+        out = m.off ? { t: 'cursor', off: true } : { t: 'cursor', x: num(m.x), y: num(m.y) };
+        break;
+      case 'drag': {
+        const n = s.notes[m.id];
+        if (!n || n.in || !this.canMove(pid, n)) return;
+        out = { t: 'drag', id: n.id, x: num(m.x), y: num(m.y) }; // Welt-Lage, nur live – gespeichert wird beim Ablegen
+        break;
+      }
+      case 'typing': {
+        const n = s.notes[m.id];
+        if (!n || n.author !== pid) return;
+        out = { t: 'typing', id: n.id };
+        break;
+      }
+      case 'react':
+        if (!REACTIONS.includes(m.e)) return;
+        out = { t: 'react', e: m.e };
+        break;
+      default: return;
+    }
+    out.from = anon ? alias(pid, step.key) : pid;
+    if (anon) out.anon = true;
+    for (const [cid, c] of this.conns) if (c.pid && c.pid !== pid) this.t.send(cid, out);
+    if (pid !== this.modPid) this.local?.fx(out);
+  }
+
+  canMove(pid, n) {
+    const s = this.state;
+    if (s.phase !== 'retro') return false;
+    if (n.author === pid || s.people[pid]?.role === 'mod') return true;
+    return this.step()?.type === 'discuss';
+  }
+
+  /* ---------- Stapel ---------- */
+
+  root(n) {
+    const s = this.state;
+    for (let i = 0; n?.in && s.notes[n.in] && i < 50; i++) n = s.notes[n.in];
+    return n;
+  }
+
+  members(r) {
+    return [r, ...Object.values(this.state.notes).filter((n) => n.in === r.id).sort((a, b) => (a.si || 0) - (b.si || 0))];
+  }
+
+  // Darf jemand ein Feld „betreten“? Beim Schreiben und Besprechen nur die offenen Felder des Schritts.
+  zoneOk(pid, zid) {
+    const step = this.step();
+    return this.state.people[pid]?.role === 'mod' || !['write', 'discuss'].includes(step?.type) || !step.zones || step.zones.includes(zid);
+  }
+
+  setZone(r, zid) { for (const n of this.members(r)) n.zone = zid; }
+
+  // Anker eines abgelegten Zettels: ein Feld des Formats, null (frei) – oder bei alten Clients aus der Lage.
+  anchor(fmt, az, x, y) {
+    if (az === null) return null;
+    if (typeof az === 'string' && fmt.zones.some((z) => z.id === az)) return az;
+    return overlapZone(fmt.zones, x, y);
+  }
+
+  canStack(pid, a, target) {
+    const step = this.step();
+    if (!step || !['write', 'discuss'].includes(step.type)) return false;
+    const r = this.root(target);
+    if (!r || r.id === a.id) return false;
+    if (r.zone && !this.zoneOk(pid, r.zone)) return false; // Stapel in einem geschlossenen Feld
+    if (this.state.people[pid]?.role === 'mod' || step.type === 'discuss') return true;
+    // Beim Schreiben (Fokus) nur eigene Zettel – fremde sind ja noch verdeckt.
+    return [...this.members(a), ...this.members(r)].every((n) => n.author === pid);
+  }
+
+  // a (samt seinem Stapel) wandert auf den Stapel r. Punkte und Bühne gehen mit.
+  stack(a, r) {
+    const s = this.state;
+    const moving = this.members(a);
+    const ids = new Set(moving.map((n) => n.id));
+    for (const n of moving) {
+      Object.assign(n, { in: r.id, si: ++s.siTop, zone: r.zone, az: r.az ?? null, x: r.x, y: r.y });
+      for (const [p, c] of Object.entries(n.dots)) r.dots[p] = (r.dots[p] || 0) + c;
+      n.dots = {};
+    }
+    if (ids.has(s.spotlight)) s.spotlight = r.id;
+    s.actions.forEach((x) => { if (ids.has(x.ref)) x.ref = r.id; });
+    r.z = ++s.zTop;
+  }
+
+  // Wurzel verlässt den Stapel: der nächste Zettel übernimmt Platz, Punkte und Bühne.
+  promote(r) {
+    const s = this.state;
+    const [, next, ...rest] = this.members(r);
+    if (!next) return;
+    Object.assign(next, { in: null, x: r.x, y: r.y, z: r.z, zone: r.zone, az: r.az ?? null, dots: r.dots });
+    r.dots = {};
+    rest.forEach((n) => { n.in = next.id; });
+    if (s.spotlight === r.id) s.spotlight = next.id;
+  }
+
+  apply(pid, m) {
+    const s = this.state, me = s.people[pid];
+    if (!me || typeof m.t !== 'string') return;
+    const mod = me.role === 'mod';
+    if (m.t.startsWith('e:')) return applyEst(this, pid, m);
+    if (s.kind === 'est' && !EST_OK.has(m.t)) return;
+    const fmt = FLOWS[s.formatId];
+    const step = this.step();
+    const inRetro = s.phase === 'retro' && !!step;
+
+    switch (m.t) {
+      case 'kind':
+        if (mod && s.phase === 'lobby' && (m.k === 'est' || m.k === 'retro')) { s.kind = m.k; s.votes = {}; s.revealed = false; }
+        break;
+      case 'vote':
+        if (s.phase === 'lobby' && !s.revealed && !mod) {
+          if (FORMATS[m.f]) s.votes[pid] = m.f; else delete s.votes[pid];
+        }
+        break;
+      case 'reveal': if (mod && s.phase === 'lobby') s.revealed = true; break;
+      case 'revote': if (mod && s.phase === 'lobby') { s.revealed = false; s.votes = {}; } break;
+      case 'start':
+        if (mod && s.phase === 'lobby' && (s.kind === 'est' ? METHODS[m.f] : FORMATS[m.f])) {
+          Object.assign(s, { phase: 'retro', formatId: m.f, notes: {}, actions: [], roti: {} });
+          if (s.kind === 'est') { s.est.method = m.f; startEst(s); }
+          // Wer zum Start nicht (mehr) da ist, verschwindet aus der Liste – kommt er zurück, ist er einfach neu.
+          for (const p of Object.values(s.people)) if (p.role === 'part' && !p.online) delete s.people[p.pid];
+          this.goto(0);
+        }
+        break;
+      case 'goto': if (mod && inRetro) this.goto(clamp(m.i | 0, 0, fmt.steps.length - 1)); break;
+      case 'timer': if (mod && inRetro) this.timer(m.c, m.v); break;
+      case 'end': if (mod && s.phase === 'retro') { s.phase = 'ended'; s.timer.running = false; s.timer.endsAt = null; } break;
+      case 'done': if (inRetro) me.done = !!m.v; break;
+      case 'hand': if (!mod) me.hand = m.v ? (me.hand || Date.now()) : 0; break;
+      case 'lower': if (mod && s.people[m.pid]) s.people[m.pid].hand = 0; break;
+
+      case 'note:add': {
+        if (!inRetro || !['write', 'discuss'].includes(step.type)) break;
+        if (typeof m.id !== 'string' || !/^[a-z0-9]{6,24}$/.test(m.id) || s.notes[m.id]) break;
+        if (Object.keys(s.notes).length >= 400) break;
+        const x = num(m.x), y = num(m.y);
+        // Das angeklickte Feld bestimmt Farbe & Zugehörigkeit – egal, wo der Zettel später liegt.
+        let zone = m.zone === null ? null : fmt.zones.some((z) => z.id === m.zone) ? m.zone : zoneAt(fmt, x + NOTE_W / 2, y + 30);
+        // Anker: im Feld angelegt = wandert mit dem Feld. Ohne Angabe (alte Clients): Lage im Grundraster.
+        let az = this.anchor(fmt, m.az, x, y);
+        if (m.az === undefined && az !== zone) az = null; // alte Clients: das angeklickte Feld hat Vorrang
+        if (az) zone = az;
+        if (!mod && step.type === 'write' && !zone) break; // beim Schreiben immer in ein Feld
+        if (zone && !this.zoneOk(pid, zone)) break;
+        s.notes[m.id] = { id: m.id, author: pid, text: cleanText(m.text), x, y, zone, az, stepKey: step.key, at: Date.now(), dots: {}, z: ++s.zTop, in: null, si: 0 };
+        break;
+      }
+      case 'note:edit': {
+        const n = s.notes[m.id];
+        if (n && n.author === pid && inRetro) n.text = cleanText(m.text);
+        break;
+      }
+      case 'note:move': {
+        const n = s.notes[m.id];
+        if (!n || n.in || !this.canMove(pid, n)) break;
+        const target = typeof m.onto === 'string' ? s.notes[m.onto] : null;
+        if (target && this.canStack(pid, n, target)) { n.z = ++s.zTop; this.stack(n, this.root(target)); break; }
+        const x = num(m.x), y = num(m.y);
+        // In ein Feld gezogen: neue Zugehörigkeit (falls offen). Daneben abgelegt: bleibt, was er war.
+        const az = this.anchor(fmt, m.az, x, y);
+        if (az && az !== n.zone && !this.zoneOk(pid, az)) break;
+        Object.assign(n, { x, y, z: ++s.zTop });
+        if (az && az !== n.zone) this.setZone(n, az);
+        for (const k of this.members(n)) k.az = az;
+        break;
+      }
+      case 'note:unstack': {
+        const n = s.notes[m.id];
+        if (!n || !inRetro || !['write', 'discuss'].includes(step.type)) break;
+        if (!(mod || step.type === 'discuss' || n.author === pid)) break;
+        const r = this.root(n);
+        if (this.members(r).length < 2) break;
+        const x = num(m.x), y = num(m.y);
+        const az = m.az === undefined ? (r.az ?? null) : this.anchor(fmt, m.az, x, y);
+        if (az && az !== n.zone && !this.zoneOk(pid, az)) break;
+        if (n === r) this.promote(r);
+        Object.assign(n, { in: null, x, y, az, z: ++s.zTop });
+        if (az) n.zone = az;
+        break;
+      }
+      case 'note:del': {
+        const n = s.notes[m.id];
+        if (n && (n.author === pid || mod)) {
+          if (!n.in) this.promote(n);
+          delete s.notes[m.id];
+          if (s.spotlight === m.id) s.spotlight = null;
+          s.actions.forEach((a) => { if (a.ref === m.id) a.ref = null; });
+        }
+        break;
+      }
+      case 'dot': {
+        if (!inRetro || step.type !== 'vote') break;
+        const n = s.notes[m.id] && this.root(s.notes[m.id]);
+        if (!n || (step.voteZones && !step.voteZones.includes(n.zone))) break;
+        const used = Object.values(s.notes).reduce((a, x) => a + (x.dots[pid] || 0), 0);
+        const cur = n.dots[pid] || 0;
+        if (m.d > 0 && used < step.dots) n.dots[pid] = cur + 1;
+        else if (m.d < 0 && cur > 0) { if (cur === 1) delete n.dots[pid]; else n.dots[pid] = cur - 1; }
+        break;
+      }
+      case 'spot':
+        if (mod && inRetro) s.spotlight = m.id && s.notes[m.id] ? this.root(s.notes[m.id]).id : null;
+        break;
+
+      case 'act:add': {
+        if (!inRetro || (!mod && step.type !== 'actions')) break;
+        const text = clean(m.text, 200);
+        if (text && s.actions.length < 50) {
+          s.actions.push({ id: uid(8), text, owner: clean(m.owner, 40), due: clean(m.due, 40), ref: s.notes[m.ref] ? this.root(s.notes[m.ref]).id : null, by: pid, at: Date.now() });
+        }
+        break;
+      }
+      case 'act:del': {
+        const i = s.actions.findIndex((a) => a.id === m.id);
+        if (i >= 0 && (mod || s.actions[i].by === pid)) s.actions.splice(i, 1);
+        break;
+      }
+      case 'roti':
+        if (inRetro && step.type === 'close' && m.v >= 1 && m.v <= 5) s.roti[pid] = m.v | 0;
+        break;
+      default: break;
+    }
+  }
+
+  goto(i) {
+    const s = this.state;
+    const step = FLOWS[s.formatId].steps[i];
+    s.stepIdx = i;
+    s.spotlight = null;
+    for (const p of Object.values(s.people)) p.done = false;
+    this.setTimer(this.stepMin(step) * 60000, !['intro', 'close'].includes(step.type));
+    if (s.kind === 'est') enterStep(this, step); // Poker: Timebox läuft pro Item
+  }
+
+  // Beim Poker gilt die Timebox pro Item aus der Vorbereitung.
+  stepMin(step) { return step?.perItem ? this.state.est?.timebox || step.min : step?.min || 5; }
+
+  setTimer(ms, run) {
+    const now = Date.now();
+    this.state.timer = { dur: ms, left: ms, endsAt: run ? now + ms : null, running: !!run, rang: this.state.timer?.rang || 0 };
+  }
+
+  timer(c, v) {
+    const t = this.state.timer, now = Date.now();
+    const left = t.running ? Math.max(0, t.endsAt - now) : t.left;
+    if (c === 'toggle') {
+      if (t.running) { t.running = false; t.left = left; t.endsAt = null; }
+      else { const l = left > 0 ? left : t.dur; t.running = true; t.left = l; t.endsAt = now + l; }
+    } else if (c === 'add') {
+      const nl = Math.max(0, left + clamp(v | 0, -600000, 600000));
+      t.left = nl; t.dur = Math.max(t.dur, nl);
+      if (t.running) t.endsAt = now + nl;
+    } else if (c === 'reset') {
+      this.setTimer(this.stepMin(this.step()) * 60000, false);
+    }
+  }
+
+  checkTimer() {
+    const t = this.state.timer;
+    if (t?.running && Date.now() >= t.endsAt) {
+      Object.assign(t, { running: false, left: 0, endsAt: null, rang: Date.now() });
+      this.changed();
+    }
+  }
+
+  /* ---------- Verteilen ---------- */
+
+  // Microtask statt setTimeout: Hintergrund-Tabs drosseln Timer, Microtasks nicht.
+  changed() {
+    this.saveSoon();
+    if (this.q) return;
+    this.q = true;
+    queueMicrotask(() => { this.q = false; this.flush(); });
+  }
+
+  flush() {
+    const now = Date.now();
+    for (const [cid, c] of this.conns) {
+      if (c.pid) this.t.send(cid, { t: 'state', s: project(this.state, c.pid, this.acks[c.pid] || 0), now });
+    }
+    this.local?.state(project(this.state, this.modPid, this.acks[this.modPid] || 0));
+  }
+}
+
+// Die Sicht einer Person auf den Raum. Niemals Autor:innen, niemals fremde Stimmen vor dem Aufdecken.
+export function project(s, viewer, ack) {
+  const me = s.people[viewer];
+  const isMod = me?.role === 'mod';
+  const fmt = FLOWS[s.formatId];
+  const est = s.kind === 'est';
+  const step = s.phase === 'retro' ? fmt?.steps[s.stepIdx] : null;
+  const voteIdx = fmt ? fmt.steps.findIndex((x) => x.type === 'vote') : -1;
+  const showTotals = isMod || s.phase === 'ended' || (voteIdx >= 0 && s.stepIdx > voteIdx);
+  const focus = !!step?.focus;
+
+  const usedBy = {};
+  for (const n of Object.values(s.notes)) for (const [p, c] of Object.entries(n.dots)) usedBy[p] = (usedBy[p] || 0) + c;
+  const budget = fmt?.steps[voteIdx]?.dots || 0;
+
+  const people = Object.values(s.people)
+    .sort((a, b) => a.joinedAt - b.joinedAt)
+    .map((p) => ({
+      pid: p.pid, name: p.name, role: p.role, color: p.color, online: p.online, hand: p.hand, watch: !!p.watch,
+      voted: !!s.votes[p.pid],
+      done: est ? estDone(s, p, step) : step?.type === 'vote' ? (usedBy[p.pid] || 0) >= step.dots : step?.type === 'close' ? !!s.roti[p.pid] : p.done,
+    }));
+  const parts = people.filter((p) => p.role === 'part' && p.online);
+
+  let tally = null;
+  if (s.revealed) {
+    tally = {};
+    for (const id of Object.keys(FORMATS)) tally[id] = [];
+    for (const [pid, f] of Object.entries(s.votes)) if (tally[f] && s.people[pid]) tally[f].push(s.people[pid].name);
+  }
+
+  const notes = Object.values(s.notes).sort((a, b) => a.at - b.at).map((n) => {
+    const mine = n.author === viewer;
+    if (focus && n.stepKey === step.key && !mine && !isMod) {
+      return { id: n.id, x: n.x, y: n.y, az: n.az ?? null, z: n.z || 0, in: n.in || null, si: n.si || 0, zone: n.zone, ghost: true, len: n.text.length, mine: false };
+    }
+    const total = Object.values(n.dots).reduce((a, b) => a + b, 0);
+    return { id: n.id, x: n.x, y: n.y, az: n.az ?? null, z: n.z || 0, in: n.in || null, si: n.si || 0, zone: n.zone, text: n.text, mine, myDots: n.dots[viewer] || 0, dots: showTotals ? total : null };
+  });
+
+  const rv = Object.values(s.roti);
+  const dist = [0, 0, 0, 0, 0];
+  rv.forEach((x) => dist[x - 1]++);
+
+  return {
+    code: s.code, title: s.title, createdAt: s.createdAt, kind: s.kind,
+    phase: s.phase, formatId: s.formatId, stepIdx: s.stepIdx,
+    est: est ? projectEst(s, viewer, isMod) : null,
+    me: viewer, isMod,
+    people,
+    revealed: s.revealed,
+    votes: { mine: s.votes[viewer] || null, count: parts.filter((p) => p.voted).length, of: parts.length, tally },
+    timer: { ...s.timer },
+    notes,
+    spotlight: step?.type === 'discuss' ? s.spotlight : null,
+    dots: { budget, used: usedBy[viewer] || 0 },
+    actions: s.actions.map((a) => ({ id: a.id, text: a.text, owner: a.owner, due: a.due, ref: a.ref, mine: a.by === viewer })),
+    roti: { mine: s.roti[viewer] || 0, count: rv.length, avg: rv.length ? rv.reduce((a, b) => a + b, 0) / rv.length : 0, dist },
+    ack: ack || 0,
+  };
+}

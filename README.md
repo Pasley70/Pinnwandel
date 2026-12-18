@@ -1,0 +1,76 @@
+# Pinnwandel
+
+**Retros und Schätzungen für 5–15 Leute. Direkt im Browser, Peer-to-Peer – ohne Konto, ohne Cloud-Speicher.**
+
+Zettel an die Wand, gemeinsam draufschauen, und danach ändert sich was. Pinnwandel ist ein Whiteboard für
+Retrospektiven und ein Schätz-Tisch für Planning Poker, Bucket System und WSJF. Der Browser der Moderation
+ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in den Browsern der Teilnehmenden.
+
+🌐 **[pinnwandel.de](https://pinnwandel.de)** · 📖 [Handbuch](docs/HANDBUCH.md) · 🛠 [Betrieb](docs/BETRIEB.md) · 📝 [Änderungen](CHANGELOG.md)
+
+---
+
+## Was es kann
+
+**Retro**
+- Drei Formate: *Start, Stop, Continue* · *Was, warum, und jetzt?* · *TRIZ* – mit Regeln, Timer und Regie für die Moderation
+- Whiteboard mit Zetteln, Stapeln, wachsenden Feldern, Bühne, Punkten, Actions mit Wer & Bis wann
+- **Fokus beim Schreiben:** Man sieht, *dass* andere schreiben, nicht *was*. Zettel bleiben anonym.
+
+**Schätzen**
+- **Planning Poker** mit Auswertung (Spanne, Ausreißer, Vorschlag – nie der Durchschnitt)
+- **Bucket System / Magic Estimation** für viele Items
+- **WSJF** mit Eimer-Board je Kriterium und Rangliste
+- **Reife-Check** gegen die eigene Definition of Ready
+- Jira-Import (CSV, Excel), Ergebnis-Liste mit Strich („Das schaffen wir“)
+
+**Für alle**
+- Ergebnis für Confluence, als Markdown, HTML oder CSV
+- Verbindungstest und Klartext-Fehlermeldungen, wenn ein Firmennetz blockiert
+- Demo-Modus ohne Netz: mehrere Tabs eines Browsers
+
+## Ausprobieren
+
+```bash
+git clone git@github.com:<dein-konto>/pinnwandel.git
+cd pinnwandel
+python3 tools/devserver.py
+```
+
+`http://localhost:5173` öffnen, Häkchen bei **Demo-Modus**, Raum erstellen, Einladungs-Link in einem zweiten Tab öffnen.
+
+Nötig ist nur Python 3 für den Dev-Server. Jeder andere statische Webserver auf `public/` geht genauso.
+
+## Wie es gebaut ist
+
+- **Statische Dateien, kein Build:** HTML, CSS und JavaScript-Module in `public/`. Keine Pakete, kein Node, kein Docker.
+- **Peer-to-Peer über WebRTC** ([PeerJS](https://peerjs.com), mitgeliefert). Der Moderations-Browser hält den Zustand
+  und schickt jeder Person nur, was sie sehen darf. Was nicht ankommt, kann niemand in den DevTools finden.
+- **Optionaler TURN-Server** (z. B. Metered) als Plan B für strenge Firmennetze. Ohne läuft alles, nur eben ohne diesen Umweg.
+- **Konfiguration je Umgebung** in `config/<umgebung>.json`, Vorlage in [`config/example.json`](config/example.json).
+  Zugangsdaten bleiben außerhalb des Repos.
+
+```
+public/      die App – nur dieser Ordner kommt auf den Webserver
+config/      Umgebungen (dev, test, prod) – im Repo nur Vorlagen
+tools/       devserver.py · deploy.sh · check.py
+docs/        Handbuch und Betrieb
+```
+
+Details: [Handbuch](docs/HANDBUCH.md) (Bedienung, Architektur, Netz) und [Betrieb](docs/BETRIEB.md)
+(Konfiguration, TURN, Ausspielen, Sicherheit, Datenschutz).
+
+## Datenschutz in einem Satz
+
+Inhalte gehen nur von Browser zu Browser und werden nirgends gespeichert. Die Vermittlung und die STUN/TURN-Server
+sehen IP-Adressen, aber keine Inhalte – siehe [Betrieb → Datenschutz](docs/BETRIEB.md#datenschutz).
+
+## Mitmachen
+
+Fehler und Ideen gern als Issue. Sicherheitslücken bitte nicht öffentlich, sondern wie in [SECURITY.md](SECURITY.md) beschrieben.
+Vor einem Pull Request: `python3 tools/check.py`.
+
+## Lizenz
+
+[MIT](LICENSE) © 2026 Pascal Orth.
+Mitgelieferte Bibliotheken und ihre Lizenzen: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
