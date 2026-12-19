@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.10.0] – 2026-12-19
+
+WSJF für den Einstieg: T-Shirt-Größen statt Zahlen.
+
 ### Neu
 - WSJF: zweite Skala „Einfach“ mit T-Shirt-Größen XS–XL (gerechnet als 1, 2, 3, 5, 8). Bei der Jobgröße markiert XL
   die Grenze des gemeinsamen Zeitraums. „Klassisch“ (SAFe 1–20) bleibt Standard, Ablauf und Rechnung sind gleich.
@@ -12,6 +16,7 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
   Pipeline. `deploy.sh` und der Dev-Server nutzen ihn ebenfalls; `check.py` macht einen Probe-Build.
 
 ### Geändert
+- WSJF-Texte sprechen von der „kleinsten Stufe“ statt von der „1“ und passen so für beide Skalen.
 - Git-Hook wird nach `.git/hooks/` kopiert statt per `core.hooksPath` aus `tools/hooks/` geladen. Neue Hook-Dateien
   aus dem Repo werden so nie von selbst aktiv. `check.py` weist auf die alte Einrichtung hin.
 - GitHub-Prüfung: `actions/checkout` auf einen Commit festgelegt, ohne gespeicherte Zugangsdaten, keine weiteren Actions.
@@ -53,6 +58,7 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.9.1...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/Pasley70/Pinnwandel/releases/tag/v0.9.0
