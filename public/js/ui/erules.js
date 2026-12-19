@@ -1,6 +1,6 @@
 // Regeln vor dem Schätzen (Onboarding): Worum geht's, Spielregeln, Ablauf, Tipps nur für die Moderation.
 
-import { METHODS, scaleLabel, deckOf } from '../estimate.js';
+import { METHODS, scaleLabel, deckOf, wsjfScale } from '../estimate.js';
 import { icon, levelDots } from '../formats.js';
 import { esc } from '../util.js';
 
@@ -20,7 +20,7 @@ export function erulesScreen(el, ctx) {
       const n = e.items.length;
       const facts = [
         `${icon('list')} ${n} ${n === 1 ? 'Item' : 'Items'}`,
-        m.id === 'wsjf' ? `${icon('scale')} Skala 1–20, je Spalte relativ` : m.id === 'dor' ? `${icon('clipboard')} ${esc(e.dor.name)}` : `${icon('cards')} ${esc(scaleLabel(e))}`,
+        m.id === 'wsjf' ? `${icon('scale')} Skala ${esc(wsjfScale(e).range)}, je Spalte relativ` : m.id === 'dor' ? `${icon('clipboard')} ${esc(e.dor.name)}` : `${icon('cards')} ${esc(scaleLabel(e))}`,
         m.id === 'poker' ? `${icon('clock')} ${e.timebox} min pro Item` : '',
         m.id === 'poker' ? `${icon('eye')} ${e.named ? 'Aufdecken mit Namen' : 'Anonym aufdecken'}` : '',
       ].filter(Boolean);

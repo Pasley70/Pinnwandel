@@ -1146,6 +1146,7 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .bk-ch { position: sticky; top: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 14px 16px 10px; }
 .bh-v { font: 800 30px/1 var(--display); letter-spacing: -.03em; }
 .pile .bh-v { font-size: 18px; color: var(--ink-2); }
+.bk-limit { padding: 0 16px 10px; font-size: 12.5px; line-height: 1.4; font-weight: 600; color: var(--ink-2); }
 .bh-v.x { color: var(--lilac-ink); }
 .bh-c { font-size: 12.5px; font-weight: 650; color: var(--ink-3); text-align: right; }
 .bk-cards { flex: 1; display: grid; align-content: start; gap: 8px; padding: 0 10px 14px; min-height: 140px; }
@@ -1213,6 +1214,7 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .frac b { padding: 2px 8px; font-size: 14px; font-weight: 650; }
 .frac b:first-child { border-bottom: 2px solid var(--ink); }
 .rk-formula em { font-style: normal; font-size: 14px; color: var(--ink-3); }
+.rk-key:empty { display: none; }
 .rk-panel { padding: 8px; }
 .rk-wrap { overflow: auto; }
 .rk-table { width: 100%; border-collapse: collapse; }

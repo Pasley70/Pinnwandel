@@ -3,7 +3,7 @@
 // Karten beim Poker bleiben verdeckt, bis die Moderation aufdeckt – auch für die Moderation selbst.
 // Notizen an Items sind anonym: Nur die eigenen sind als „du“ markiert.
 
-import { METHODS, SCALES, DEFAULT_CFG, deckOf, bucketsOf, WSJF_SCALE, EPIC_TYPES } from './estimate.js';
+import { METHODS, SCALES, DEFAULT_CFG, deckOf, bucketsOf, WSJF_SCALE_ORDER, wsjfScale, EPIC_TYPES } from './estimate.js';
 import { sanitizeDor, critsFor } from './dor.js';
 import { uid, clamp } from './util.js';
 
@@ -110,6 +110,7 @@ export function applyEst(h, pid, m) {
       if (!mod || !lobby) break;
       if (METHODS[m.method]) e.method = m.method;
       if (SCALES[m.scale] && m.scale !== e.scale) { e.scale = m.scale; e.range = [...SCALES[m.scale].def]; }
+      if (WSJF_SCALE_ORDER.includes(m.wsjfScale)) e.wsjfScale = m.wsjfScale;
       if (Array.isArray(m.range)) {
         const n = SCALES[e.scale].values.length - 1;
         const a = clamp(m.range[0] | 0, 0, n), b = clamp(m.range[1] | 0, 0, n);
@@ -239,7 +240,7 @@ export function applyEst(h, pid, m) {
     case 'e:deal': if (mod && run && step.type === 'bucket' && step.mode === 'own') deal(s, !!m.all); break;
     case 'e:wsjf': {
       if (!mod || !run || step.type !== 'rank' || !it || !['bv', 'tc', 'rr', 'size'].includes(m.dim)) break;
-      if (m.v === null || WSJF_SCALE.includes(m.v)) it.wsjf[m.dim] = m.v;
+      if (m.v === null || wsjfScale(e).values.includes(m.v)) it.wsjf[m.dim] = m.v;
       break;
     }
 
@@ -316,7 +317,7 @@ export function projectEst(s, viewer, isMod) {
   const deck = deckOf(e);
   const cards = e.revealed ? vs.map((p) => e.votes[p.pid]).filter((x) => x != null).sort((a, b) => deck.indexOf(a) - deck.indexOf(b)) : null;
   return {
-    method: e.method, scale: e.scale, range: [...e.range], extras: { ...e.extras }, named: e.named, modVotes: e.modVotes, timebox: e.timebox,
+    method: e.method, scale: e.scale, range: [...e.range], wsjfScale: wsjfScale(e).id, extras: { ...e.extras }, named: e.named, modVotes: e.modVotes, timebox: e.timebox,
     dor: e.dor, items, current: e.current, round: e.round, revealed: e.revealed,
     voting: { mine: e.votes[viewer] ?? null, seats, cards, count: vs.filter((p) => e.votes[p.pid] != null).length, of: vs.length, canVote: vs.some((p) => p.pid === viewer) },
     peek: e.peek[viewer] || null,

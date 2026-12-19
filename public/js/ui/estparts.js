@@ -5,7 +5,7 @@
 import { icon } from '../formats.js';
 import { esc } from '../util.js';
 import { maturity, critsFor } from '../dor.js';
-import { typeTone, wsjfOf, scaleValues } from '../estimate.js';
+import { typeTone, wsjfOf, scaleValues, wsjfScale, wsjfLabel } from '../estimate.js';
 
 export const itemsOf = (v) => v?.est?.items || [];
 export const itemById = (v, id) => itemsOf(v).find((i) => i.id === id) || null;
@@ -44,7 +44,7 @@ export function estStatus(v, st) {
       const placed = items.filter((i) => val(i) !== null).length;
       const hot = items.filter((i) => i.hot).length;
       if (st.mode === 'clarify') return hot ? `${hot} mit ⚑ · noch zu klären` : 'Keine Karte mehr mit ⚑';
-      if (st.dim !== 'est') return `${placed}/${n} gelegt${placed && !items.some((i) => val(i) === '1') ? ' · noch keine 1!' : ''}`;
+      if (st.dim !== 'est') return `${placed}/${n} gelegt${placed && !items.some((i) => val(i) === '1') ? ` · noch kein${wsjfScale(e).labels ? '' : 'e'} ${wsjfLabel(e, '1')}!` : ''}`;
       return `${placed}/${n} gelegt${hot ? ` · ${hot} mit ⚑` : ''}`;
     }
     case 'rank': return `${items.filter((i) => wsjfOf(i.wsjf).score !== null).length}/${n} vollständig`;
@@ -208,5 +208,7 @@ export function specialHints(st) {
 }
 
 /** Mini-Deck als Vorschau (Vorbereitung). */
-export const deckPreview = (cfg, extras = []) =>
-  `<span class="mini-deck">${scaleValues(cfg).map((x) => `<i>${esc(x)}</i>`).join('')}${extras.map((x) => `<i class="x">${esc(x)}</i>`).join('')}</span>`;
+const miniDeck = (vals, extras = []) =>
+  `<span class="mini-deck">${vals.map((x) => `<i>${esc(x)}</i>`).join('')}${extras.map((x) => `<i class="x">${esc(x)}</i>`).join('')}</span>`;
+export const deckPreview = (cfg, extras = []) => miniDeck(scaleValues(cfg), extras);
+export const wsjfPreview = (cfg) => miniDeck(wsjfScale(cfg).values.map((x) => wsjfLabel(cfg, x)));

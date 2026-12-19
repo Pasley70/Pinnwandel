@@ -2,7 +2,7 @@
 // Kein Rückspielen nach Jira – die CSV hat aber Key und Titel, falls ihr selbst übertragen wollt.
 // Reihenfolge wie auf der Ergebnis-Seite. Gibt es einen Strich, kommen zwei Tabellen: darüber und darunter.
 
-import { METHODS, scaleLabel, wsjfRanking, sumOf, isNumericScale, CONFIDENCE, resultOrder, sliceStats, sliceText } from './estimate.js';
+import { METHODS, scaleLabel, wsjfScale, wsjfLabel, wsjfRanking, sumOf, isNumericScale, CONFIDENCE, resultOrder, sliceStats, sliceText } from './estimate.js';
 import { maturity } from './dor.js';
 import { APP_NAME } from './config.js';
 
@@ -18,6 +18,8 @@ function digest(v) {
   const isW = m?.id === 'wsjf', isD = m?.id === 'dor';
   const rank = isW ? new Map(wsjfRanking(e.items).map((r) => [r.it.id, r])) : null;
   const order = resultOrder(e.items, e.rank, isW);
+  // Einfache Skala: „L (5)“ zum Lesen. Die CSV behält reine Zahlen, damit Excel rechnen kann.
+  const shown = (x) => (x === null || x === undefined ? '' : wsjfLabel(e, x) === x ? x : `${wsjfLabel(e, x)} (${x})`);
   const cut = e.cut === null || e.cut === undefined ? null : Math.min(e.cut, order.length);
   const rows = order.map((it, i) => {
     const mt = maturity(it, e.dor);
@@ -27,7 +29,7 @@ function digest(v) {
       key: it.key, title: it.title, type: it.type || (it.kind === 'epic' ? 'Epic' : 'Story'),
       est: it.est || '', state: STATE[it.state] || '', jira: it.sp || '',
       mat: mt.level === 'unchecked' ? 'ungeprüft' : `${mt.label} (${mt.pct} %)`, missing: mt.missing, notes: it.notes.map((n) => n.text),
-      wsjf: w ? { ...it.wsjf, cod: w.cod, score: w.score, rank: w.rank } : null,
+      wsjf: w ? { ...it.wsjf, cod: w.cod, score: w.score, rank: w.rank, show: Object.fromEntries(['bv', 'tc', 'rr', 'size'].map((k) => [k, shown(it.wsjf[k])])) } : null,
     };
   });
   const part = (title, a, b) => {
@@ -40,7 +42,7 @@ function digest(v) {
     title: v.title, isW, isD, rows, parts, cut, manual: !!e.rank?.length,
     date: new Date(v.createdAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
     method: m?.name || '–',
-    scale: isW ? 'SAFe 1–20' : isD ? e.dor.name : scaleLabel(e),
+    scale: isW ? wsjfScale(e).label : isD ? e.dor.name : scaleLabel(e),
     people: v.people.filter((p) => p.role === 'part').length,
     sum: !isW && !isD && isNumericScale(e) ? sumOf(e.items.map((i) => i.est).filter(Boolean)) : null,
     conf: v.roti.count ? { avg: v.roti.avg.toFixed(1).replace('.', ','), count: v.roti.count, label: CONFIDENCE[Math.round(v.roti.avg) - 1]?.[1] || '' } : null,
@@ -60,7 +62,7 @@ export function estMarkdown(v) {
     out += p.title ? `\n### ${p.title}\n\n${p.stats}\n\n` : '\n';
     if (d.isW) {
       out += '| # | Key | Titel | Nutzen | Zeit | Risiko & Chancen | CoD | Größe | WSJF | WSJF-Rang |\n|---|---|---|---|---|---|---|---|---|---|\n';
-      for (const r of p.rows) out += `| ${r.pos} | ${md(r.key)} | ${md(r.title)} | ${r.wsjf.bv ?? ''} | ${r.wsjf.tc ?? ''} | ${r.wsjf.rr ?? ''} | ${num(r.wsjf.cod)} | ${r.wsjf.size ?? ''} | ${num(r.wsjf.score)} | ${r.wsjf.rank ?? ''} |\n`;
+      for (const r of p.rows) out += `| ${r.pos} | ${md(r.key)} | ${md(r.title)} | ${r.wsjf.show.bv} | ${r.wsjf.show.tc} | ${r.wsjf.show.rr} | ${num(r.wsjf.cod)} | ${r.wsjf.show.size} | ${num(r.wsjf.score)} | ${r.wsjf.rank ?? ''} |\n`;
     } else {
       out += `| # | Key | Titel | ${d.isD ? 'Status' : 'Schätzung'} | Reife | Notizen |\n|---|---|---|---|---|---|\n`;
       for (const r of p.rows) out += `| ${r.pos} | ${md(r.key)} | ${md(r.title)} | ${md(d.isD ? r.state : r.est || r.state)} | ${md(r.mat)} | ${r.notes.length} |\n`;
@@ -91,7 +93,7 @@ export function estHtml(v) {
     if (p.title) o.push(`<h3>${esc(p.title)}</h3>`, `<p><strong>${esc(p.stats)}</strong></p>`);
     if (d.isW) {
       o.push('<table><thead><tr><th>#</th><th>Key</th><th>Titel</th><th>Nutzen</th><th>Zeit</th><th>Risiko &amp; Chancen</th><th>CoD</th><th>Größe</th><th>WSJF</th><th>WSJF-Rang</th></tr></thead><tbody>');
-      for (const r of p.rows) o.push(`<tr><td>${r.pos}</td><td>${esc(r.key)}</td><td>${esc(r.title)}</td><td>${r.wsjf.bv ?? ''}</td><td>${r.wsjf.tc ?? ''}</td><td>${r.wsjf.rr ?? ''}</td><td>${num(r.wsjf.cod)}</td><td>${r.wsjf.size ?? ''}</td><td><strong>${num(r.wsjf.score)}</strong></td><td>${r.wsjf.rank ?? ''}</td></tr>`);
+      for (const r of p.rows) o.push(`<tr><td>${r.pos}</td><td>${esc(r.key)}</td><td>${esc(r.title)}</td><td>${r.wsjf.show.bv}</td><td>${r.wsjf.show.tc}</td><td>${r.wsjf.show.rr}</td><td>${num(r.wsjf.cod)}</td><td>${r.wsjf.show.size}</td><td><strong>${num(r.wsjf.score)}</strong></td><td>${r.wsjf.rank ?? ''}</td></tr>`);
     } else {
       o.push(`<table><thead><tr><th>#</th><th>Key</th><th>Titel</th><th>${d.isD ? 'Status' : 'Schätzung'}</th><th>Reife</th><th>Fehlt laut DoR</th><th>Notizen</th></tr></thead><tbody>`);
       for (const r of p.rows) {

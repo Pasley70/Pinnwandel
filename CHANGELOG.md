@@ -6,6 +6,8 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 ## [Unveröffentlicht]
 
 ### Neu
+- WSJF: zweite Skala „Einfach“ mit T-Shirt-Größen XS–XL (gerechnet als 1, 2, 3, 5, 8). Bei der Jobgröße markiert XL
+  die Grenze des gemeinsamen Zeitraums. „Klassisch“ (SAFe 1–20) bleibt Standard, Ablauf und Rechnung sind gleich.
 - `tools/build.py`: baut den auslieferbaren Ordner (config.json, Impressum, Datenschutz, robots.txt) für jede
   Pipeline. `deploy.sh` und der Dev-Server nutzen ihn ebenfalls; `check.py` macht einen Probe-Build.
 

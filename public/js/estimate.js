@@ -25,8 +25,26 @@ export const EXTRAS = {
   coffee: { v: '☕', label: 'Pause', long: 'Ich brauche eine Pause' },
 };
 
-// SAFe: modifizierte Fibonacci-Folge, je Spalte relativ, das kleinste Item bekommt die 1.
-export const WSJF_SCALE = ['1', '2', '3', '5', '8', '13', '20'];
+// WSJF: je Spalte relativ, das kleinste Item bekommt die kleinste Stufe. Zwei Skalen, gleiche Rechnung:
+//   safe   = modifizierte Fibonacci-Folge nach SAFe
+//   simple = T-Shirt-Größen. Gespeichert und gerechnet wird mit den Zahlen (values), labels sind nur die Anzeige.
+//            Die Werte sind die ersten fünf SAFe-Stufen. Weiter spreizen ändert die Rangfolge kaum;
+//            weniger Stufen bringen dagegen deutlich mehr Gleichstände.
+//   limit  = Hinweis an der größten Stufe, je Spalte
+export const WSJF_SCALES = {
+  safe: { id: 'safe', name: 'Klassisch', label: 'SAFe 1–20', range: '1–20', values: ['1', '2', '3', '5', '8', '13', '20'], info: 'Skala nach SAFe, fein abgestuft.' },
+  simple: { id: 'simple', name: 'Einfach', label: 'T-Shirt XS–XL', range: 'XS–XL', values: ['1', '2', '3', '5', '8'], labels: ['XS', 'S', 'M', 'L', 'XL'],
+    limit: { size: 'Füllt den ganzen Zeitraum (z. B. PI, Quartal) oder mehr. Später schneiden.' },
+    info: 'Weniger Stufen, gut für den Einstieg. Bei der Jobgröße ist XL die Grenze: füllt euren ganzen Zeitraum, z. B. PI oder Quartal. Nennt ihn zu Beginn.' },
+};
+export const WSJF_SCALE_ORDER = ['safe', 'simple'];
+/** Gewählte WSJF-Skala. Räume von früher haben noch keine Wahl: dann klassisch. */
+export const wsjfScale = (cfg) => WSJF_SCALES[cfg?.wsjfScale] || WSJF_SCALES.safe;
+/** Anzeige eines WSJF-Werts: klassisch die Zahl, einfach die T-Shirt-Größe. */
+export function wsjfLabel(cfg, v) {
+  const sc = wsjfScale(cfg);
+  return sc.labels?.[sc.values.indexOf(v)] ?? v;
+}
 export const WSJF_DIMS = [
   { id: 'bv', short: 'Nutzen', name: 'Nutzen für Kunde & Geschäft', q: 'Wie wertvoll ist das für Nutzer:innen und fürs Geschäft?' },
   { id: 'tc', short: 'Zeit', name: 'Zeitkritikalität', q: 'Verliert es an Wert, wenn es später kommt? Gibt es feste Termine?' },
@@ -35,7 +53,7 @@ export const WSJF_DIMS = [
 ];
 export const dimOf = (id) => WSJF_DIMS.find((d) => d.id === id) || null;
 
-export const DEFAULT_CFG = { method: 'poker', scale: 'fib', range: [0, 6], extras: { unsure: true, big: true, coffee: true }, named: true, modVotes: false, timebox: 3 };
+export const DEFAULT_CFG = { method: 'poker', scale: 'fib', range: [0, 6], wsjfScale: 'safe', extras: { unsure: true, big: true, coffee: true }, named: true, modVotes: false, timebox: 3 };
 
 /** Werte der Skala im gewählten Bereich. */
 export function scaleValues(cfg) {
@@ -51,9 +69,12 @@ export function deckOf(cfg) {
   return d;
 }
 
-/** Eimer im Bucket-System: Skala + „Unklar“ und „Zu groß“, je nach Einstellung. Für WSJF die feste SAFe-Skala. */
+/** Eimer im Bucket-System: Skala + „Unklar“ und „Zu groß“, je nach Einstellung. Für WSJF die gewählte WSJF-Skala (v = Zahl, label = Anzeige). */
 export function bucketsOf(cfg, dim = 'est') {
-  if (dim !== 'est') return WSJF_SCALE.map((v) => ({ v, label: v }));
+  if (dim !== 'est') {
+    const sc = wsjfScale(cfg), last = sc.values.length - 1;
+    return sc.values.map((v, i) => ({ v, label: wsjfLabel(cfg, v), ...(i === last && sc.limit?.[dim] ? { limit: sc.limit[dim] } : {}) }));
+  }
   const out = scaleValues(cfg).map((v) => ({ v, label: v }));
   if (cfg.extras?.unsure) out.push({ v: '?', label: EXTRAS.unsure.label, extra: true });
   if (cfg.extras?.big) out.push({ v: '∞', label: EXTRAS.big.label, extra: true });
@@ -239,10 +260,10 @@ const DIM = (id, min) => {
   const d = dimOf(id);
   return BUCKET({
     key: id, dim: id, mode: 'all', title: d.short, min, q: d.q,
-    hint: `${d.q} Kleinstes Item = 1, die anderen im Vergleich.`,
+    hint: `${d.q} Kleinstes Item in die kleinste Stufe, die anderen im Vergleich.`,
     cue: id === 'size'
-      ? ['Aufwand, nicht Dauer. Relativ zueinander.', 'Das kleinste Item bekommt die 1.', 'Liegt schon eine Schätzung vor? Als Anhalt nutzen.']
-      : ['Nur diese Spalte. Andere Werte ausblenden.', 'Das kleinste Item zuerst in die 1.', 'Alle dürfen schieben. Dann gemeinsam prüfen.', id === 'bv' ? 'Business Owner und PM haben hier das letzte Wort.' : 'Uneinig? Kurz begründen, dann entscheiden.'],
+      ? ['Aufwand, nicht Dauer. Relativ zueinander.', 'Das kleinste Item bekommt die kleinste Stufe.', 'Liegt schon eine Schätzung vor? Als Anhalt nutzen.']
+      : ['Nur diese Spalte. Andere Werte ausblenden.', 'Das kleinste Item zuerst in die kleinste Stufe.', 'Alle dürfen schieben. Dann gemeinsam prüfen.', id === 'bv' ? 'Business Owner und PM haben hier das letzte Wort.' : 'Uneinig? Kurz begründen, dann entscheiden.'],
   });
 };
 
@@ -294,11 +315,11 @@ export const METHODS = {
   wsjf: {
     id: 'wsjf', name: 'WSJF', alias: 'Weighted Shortest Job First', level: 3, levelLabel: 'Anspruchsvoll', scope: 'Epics & Features', pace: '≈ 45–90 min',
     tagline: 'Was bringt pro Aufwand am meisten – und was kostet uns Warten?',
-    about: 'Cost of Delay geteilt durch Jobgröße. Wir schätzen Spalte für Spalte relativ: Nutzen, Zeitkritikalität, Risiko & Chancen, Größe. Das kleinste Item jeder Spalte bekommt die 1. Am Ende steht eine Reihenfolge.',
-    rules: ['Eine Spalte nach der anderen – nicht Item für Item.', 'Relativ schätzen: Das kleinste Item bekommt die 1.', 'Jede Spalte braucht mindestens eine 1.', 'Cost of Delay = Nutzen + Zeit + Risiko & Chancen.', 'WSJF = Cost of Delay ÷ Größe. Höchster Wert zuerst.'],
-    modTips: ['Für Epics, Features und Enabler – nicht für einzelne Stories.', 'Die richtigen Leute holen: Business Owner, PM, Architektur.', 'Größe ist Aufwand, nicht Dauer. Vorhandene Schätzungen helfen.', 'Das Ergebnis ist Diskussionsgrundlage, kein Urteil.', 'Nach SAFe (Scaled Agile Framework), gerechnet mit 1–20.'],
+    about: 'Cost of Delay geteilt durch Jobgröße. Wir schätzen Spalte für Spalte relativ: Nutzen, Zeitkritikalität, Risiko & Chancen, Größe. Das kleinste Item jeder Spalte bekommt die kleinste Stufe. Am Ende steht eine Reihenfolge.',
+    rules: ['Eine Spalte nach der anderen – nicht Item für Item.', 'Relativ schätzen: Das kleinste Item bekommt die kleinste Stufe.', 'In jeder Spalte ist die kleinste Stufe besetzt.', 'Cost of Delay = Nutzen + Zeit + Risiko & Chancen.', 'WSJF = Cost of Delay ÷ Größe. Höchster Wert zuerst.'],
+    modTips: ['Für Epics, Features und Enabler – nicht für einzelne Stories.', 'Die richtigen Leute holen: Business Owner, PM, Architektur.', 'Größe ist Aufwand, nicht Dauer. Vorhandene Schätzungen helfen.', 'Das Ergebnis ist Diskussionsgrundlage, kein Urteil.', 'Nach SAFe (Scaled Agile Framework).'],
     steps: [
-      RULES({ min: 5, cue: ['Ziel nennen: Reihenfolge für Epics/Features.', 'Die vier Spalten kurz erklären.', 'Jede Spalte bekommt eine 1. Relativ!'] }),
+      RULES({ min: 5, cue: ['Ziel nennen: Reihenfolge für Epics/Features.', 'Die vier Spalten kurz erklären.', 'In jeder Spalte die kleinste Stufe besetzen. Relativ!'] }),
       DIM('bv', 10), DIM('tc', 8), DIM('rr', 8), DIM('size', 10),
       { key: 'rank', type: 'rank', title: 'Rangfolge', min: 8,
         hint: 'WSJF = Cost of Delay ÷ Größe. Passt die Reihenfolge?',

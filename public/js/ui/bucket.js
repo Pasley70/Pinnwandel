@@ -199,10 +199,10 @@ export function bucketScreen(el, ctx) {
       const isPile = b === null;
       const head = isPile
         ? `<span class="bh-v">Offen</span><span class="bh-c">${list.length}</span>`
-        : `<span class="bh-v${b.extra ? ' x' : ''}">${esc(b.extra ? (b.v === '?' ? '?' : '∞') : b.v)}</span><span class="bh-c">${b.extra ? esc(b.label) + ' · ' : ''}${list.length}</span>`;
+        : `<span class="bh-v${b.extra ? ' x' : ''}">${esc(b.extra ? (b.v === '?' ? '?' : '∞') : b.label)}</span><span class="bh-c">${b.extra ? esc(b.label) + ' · ' : ''}${list.length}</span>`;
       const warn = !isPile && b.v === '1' && dim() !== 'est' && !list.length && e.items.some((i) => valOf(i) !== null);
       return `<section class="bk-col${isPile ? ' pile' : ''}${b?.extra ? ' extra' : ''}${warn ? ' need' : ''}" data-b="${isPile ? '' : esc(b.v)}">
-        <header class="bk-ch">${head}</header>
+        <header class="bk-ch">${head}</header>${b?.limit ? `<p class="bk-limit">${esc(b.limit)}</p>` : ''}
         <div class="bk-cards">${list.map(card).join('')}${warn ? '<p class="bk-need">Kleinstes Item hierher</p>' : ''}</div>
       </section>`;
     };
@@ -223,7 +223,7 @@ export function bucketScreen(el, ctx) {
       sum !== null && placed ? `<span class="chip">Σ ${String(sum).replace('.', ',')}</span>` : '',
       step.mode === 'own' && mineAll.length ? `<span class="chip ${mineLeft ? 'warn' : 'ok'}">${mineLeft ? `Deine Karten: noch ${mineLeft}` : `${icon('check')} Alle deine Karten liegen`}</span>` : '',
       ['own', 'all'].includes(step.mode) && dim() === 'est' ? `<span class="chip">${icon('eyeoff')} Still sein</span>` : '',
-      dim() !== 'est' ? `<span class="chip">Kleinstes = 1</span>` : '',
+      dim() !== 'est' ? `<span class="chip">Kleinstes = ${esc(buckets[0].label)}</span>` : '',
       e.items.some((i) => i.hot) ? `<span class="chip hotc">${icon('flag')} ${e.items.filter((i) => i.hot).length} zu besprechen</span>` : '',
     ].filter(Boolean).join('');
     if (sig.meta !== chips) { sig.meta = chips; q('.bk-meta').innerHTML = chips; }

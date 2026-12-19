@@ -145,8 +145,14 @@ Kartentisch (Poker), Eimer-Board (Bucket/WSJF), Rangliste (WSJF) und Reife-Check
   direkt die Notizen. Wer eine Karte nicht schieben darf, erfährt beim Versuch, warum
   (z. B. „Die Moderation legt die Anker“).
 - **WSJF:** Das Eimer-Board als Erweiterung des Bucket Systems – eine Spalte pro Runde
-  (Nutzen, Zeitkritikalität, Risiko & Chancen, Jobgröße) auf der SAFe-Skala 1, 2, 3, 5, 8, 13, 20.
-  Die Regie warnt, solange eine Spalte keine 1 hat. Danach die Rangliste:
+  (Nutzen, Zeitkritikalität, Risiko & Chancen, Jobgröße). Zwei Skalen stehen zur Wahl:
+  - **Klassisch:** SAFe-Skala 1, 2, 3, 5, 8, 13, 20.
+  - **Einfach:** T-Shirt-Größen XS, S, M, L, XL. Gerechnet wird mit 1, 2, 3, 5, 8; die Umrechnung steht bei der Rangliste.
+    Bei der Jobgröße ist XL die Grenze: füllt den ganzen Zeitraum (z. B. PI oder Quartal) oder mehr.
+    Solche Items später schneiden. Welcher Zeitraum gilt, klärt die Runde zu Beginn im Gespräch.
+
+  Ablauf und Rechnung sind bei beiden gleich.
+  Die Regie warnt, solange in einer Spalte die kleinste Stufe leer ist. Danach die Rangliste:
   Cost of Delay = Nutzen + Zeit + Risiko, WSJF = CoD ÷ Größe. Die Moderation kann Werte dort noch nachjustieren.
 - **Reife-Check:** Item für Item gegen die DoR prüfen – je Kriterium erfüllt / fehlt / trifft nicht zu,
   Fehlendes als Notiz.
@@ -162,9 +168,10 @@ Reife und Notizen gibt es bei **jeder** Methode: Reiter „Reife“ und „Notiz
 | Sonderkarten | ? (unklar), ∞ (zu groß), ☕ (Pause) – einzeln abschaltbar |
 | Aufdecken | mit Namen oder anonym (nur Werte, sortiert – keine Zuordnung möglich) |
 | Timebox | 2, 3, 5 oder 8 min pro Item |
+| Skala (WSJF) | Klassisch (SAFe 1–20) oder Einfach (T-Shirt XS–XL) |
 | Moderation schätzt mit | aus (Standard) / an – nur, wer selbst mitbaut |
 
-WSJF nutzt immer die SAFe-Skala, der Reife-Check die DoR.
+WSJF hat eigene Skalen (siehe oben), der Reife-Check nutzt die DoR.
 
 ### Items laden
 
@@ -217,7 +224,7 @@ Stehen kurz im Regeln-Schritt jeder Methode, die Moderation bekommt zusätzlich 
 2. Geheim wählen, gemeinsam aufdecken (Poker) – still sortieren (Bucket/WSJF).
 3. Ausreißer erklären zuerst, die Leisen zuerst. Nie den Durchschnitt nehmen.
 4. Timebox pro Item. Nach 3 Runden: höheren Wert nehmen oder zurückstellen.
-5. WSJF: eine Spalte nach der anderen, das kleinste Item bekommt die 1.
+5. WSJF: eine Spalte nach der anderen, das kleinste Item bekommt die kleinste Stufe.
 6. „?“ und „∞“ sind Ergebnisse: klären bzw. schneiden.
 
 **Abschluss**
