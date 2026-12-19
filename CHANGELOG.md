@@ -5,6 +5,8 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.11.0] – 2026-12-19
+
 Gespeicherte Räume: klarer, löschbar, sparsamer.
 
 ### Neu
@@ -79,7 +81,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.10.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/Pasley70/Pinnwandel/releases/tag/v0.9.0
