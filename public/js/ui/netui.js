@@ -71,6 +71,7 @@ export function joinError(e) {
       title: 'Dieser Raum ist schon offen.',
       text: 'Vermutlich in einem anderen Tab oder Browser. Dort weitermachen – oder den anderen Tab schließen und nochmal versuchen.',
       tips: [] };
+    case 'ended': return { title: 'Dieser Raum ist beendet.', text: 'Neu hinein kommt niemand mehr. Die Moderation kann dir das Ergebnis schicken.', tips: [] };
     case 'full': return { title: 'Der Raum ist voll.', text: 'Mehr Plätze gibt es nicht. Sprich mit der Moderation.', tips: [] };
     case 'timeout': return {
       title: 'Keine Antwort vom Raum.',

@@ -36,7 +36,7 @@ oder auf der Startseite „Demo-Modus“ anhaken. Ein Tab moderiert, weitere Tab
 
 | Phase | Moderation | Teilnehmende |
 |---|---|---|
-| **Raum** | Titel + Code (z. B. `OTTER-42`), Link kopieren | Code + Name, „Rein da“ |
+| **Raum** | Titel + Code (z. B. `OTTER-KEKS-427`), Link kopieren | Code + Name, „Rein da“ |
 | **Lobby** | Sieht, wer da ist und wer gewählt hat. Deckt auf, wenn alle gewählt haben – oder wartet. | Wählen geheim eines von 3 Formaten |
 | **Regeln** | „Los geht’s“ · sieht zusätzlich Tipps nur für die Moderation | Lesen: Worum geht’s, Spielregeln, Ablauf |
 | **Schreiben** | Sieht alle Zettel live | **Fokus**: eigene Zettel lesbar, fremde nur als Umriss. Bewegung und Tippen der anderen bleiben sichtbar. |
@@ -301,8 +301,10 @@ Jira-Schätzung, Reife, fehlende DoR-Kriterien, Notizen, Summe und Confidence.
 - **Live-Signale** (Cursor, Ziehen, Tippen, Reaktionen) laufen flüchtig über den Host.
   Im Fokus anonymisiert.
 - **Timer** läuft im Host, Clients gleichen die Uhr ab.
-- **Wiederaufnahme:** Der Host speichert den Raum 48 h im `localStorage` der Moderation.
-  Neu laden → Raum ist wieder da, Teilnehmende verbinden sich automatisch neu.
+- **Wiederaufnahme:** Der Host speichert den Raum im `localStorage` der Moderation (`js/rooms.js`).
+  Neu laden → Raum ist wieder da, Teilnehmende verbinden sich automatisch neu. Details: [Gespeicherte Räume](#gespeicherte-räume).
+- **Raum-Kennung:** Jeder Raum hat neben dem Code eine zufällige Kennung (`rid`). Gäste schicken sie beim Wiederverbinden mit.
+  Läuft unter dem Code inzwischen ein anderer Raum, lehnt der Host ab – niemand landet unbemerkt in einer fremden Gruppe.
 
 ### Netz
 
@@ -406,7 +408,8 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/config.js         Name, Standardwerte, liest config.json (Umgebung, STUN/TURN, PeerJS-Server)
   js/host.js           Zustand, Regeln, Projektion (Retro + gemeinsamer Rahmen)
   js/host-est.js       Schätzen: Aktionen, Kartenverteilung, Projektion
-  js/session.js        Verbindung aus Sicht eines Clients
+  js/rooms.js          Gespeicherte Räume: sichern, Frist, löschen, Ergebnis ohne Personen-Zuordnung
+  js/session.js        Verbindung aus Sicht eines Clients, gespeichertes Ergebnis
   js/net.js            PeerJS + Demo-Modus, Etappen und Fristen beim Verbinden, STUN/TURN
   js/formats.js        Retro-Formate, Felder, Icons, Illustrationen
   js/estimate.js       Schätz-Methoden, Skalen, Poker-Auswertung, WSJF
@@ -433,6 +436,29 @@ docs/                  Handbuch und Betrieb
 
 ---
 
+## Gespeicherte Räume
+
+Auf der Startseite stehen unter „Deine Räume“ alle Räume, die in diesem Browser moderiert wurden. Teilnehmende sehen dort
+nichts: Bei ihnen liegen nur Name, Kennung und ein Schlüssel zum Wiederverbinden, keine Inhalte.
+
+| | Offener Raum (Pause) | Beendeter Raum |
+|---|---|---|
+| **Kachel** | „Weiter moderieren“ | „Ergebnis ansehen“ |
+| **Was passiert** | Raum öffnet sich mit demselben Code, Schritt, Zetteln und Stimmen. Der Timer steht, die Restzeit bleibt. | Nur die Ergebnis-Seite mit Export. Kein Netz, niemand kann hinein. |
+| **Teilnehmende** | Verbinden sich 30 Minuten lang von selbst neu, danach beim Zurückkehren in den Tab oder per Knopf. | Sehen das Ergebnis, bis sie ihren Tab schließen. |
+| **Wer hat was geschrieben?** | Steht im Browser der Moderation. | Wird beim Schließen entfernt, ebenso bei Punkten, Bewertungen und Notizen. |
+
+- **Beenden ist erst mit dem Schließen endgültig.** Solange der Raum offen ist, geht „Doch weitermachen“.
+  Neu laden zählt als Schließen.
+- **Frist:** 7 Tage nach der letzten Änderung. Anschauen verlängert nicht. Gelöscht wird, sobald Pinnwandel danach
+  in diesem Browser geöffnet wird. Die Kachel zeigt die Restzeit.
+- **Löschen:** × an der Kachel. Ist der Raum gerade in einem anderen Tab offen, erst dort schließen.
+- **Einladungs-Code:** gilt, solange der Raum offen ist. Eine Liste vergebener Codes gibt es nicht: Gleichzeitig doppelte
+  lehnt die Vermittlung ab, und ist der Code hier schon gespeichert, fragt die App vor dem Überschreiben.
+- **Speicher voll oder gesperrt:** Die Moderation sieht ein Banner. Dann den Tab offen lassen und das Ergebnis exportieren.
+
+---
+
 ## Selbst betreiben
 
 Hosting, Umgebungen, TURN, Ausspielen, Sicherheits-Header und Datenschutz für eine eigene Instanz: [BETRIEB.md](BETRIEB.md).
@@ -441,8 +467,10 @@ Hosting, Umgebungen, TURN, Ausspielen, Sicherheits-Header und Datenschutz für e
 
 ## Grenzen
 
-- **Der Raum lebt im Moderations-Browser.** Tab zu = Raum pausiert. Neu laden setzt fort.
-- **Zugang nur über den Code.** Wer den Code kennt, kommt rein. Kurz halten, nicht posten.
+- **Der Raum lebt im Moderations-Browser.** Tab zu = Raum pausiert. Neu laden setzt fort. Ein anderer Browser oder
+  Rechner kennt ihn nicht. Im privaten Fenster, oder wenn der Browser beim Beenden alles löscht, ist er danach weg.
+- **Zugang nur über den Code.** Wer den Code kennt, kommt rein, solange der Raum offen und nicht beendet ist.
+  Gewürfelte Codes nehmen, nicht posten.
 - **Die Moderation sieht alles** – auch, wer welchen Zettel geschrieben hat, steht in ihrem Browser.
   Anonym ist es für die Gruppe, nicht für die Moderation. Karten sieht auch sie erst beim Aufdecken.
 - Schätzen: höchstens 150 Items pro Raum. Altes binäres `.xls` wird nicht gelesen.

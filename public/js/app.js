@@ -1,29 +1,25 @@
 // Einstieg: Startseite, Raum erstellen (Host), Raum betreten (Gast), Wiederaufnahme nach Reload.
 // Ein Raum ist eine Retro oder eine Schätzung (kind) – Ablauf, Netz und Wiederaufnahme sind gleich.
 
-import { Host, loadHosted } from './host.js';
-import { NetSession, LocalSession } from './session.js';
+import { Host, project } from './host.js';
+import { NetSession, LocalSession, ArchiveSession } from './session.js';
+import { loadHosted, sealRoom, keptUntil, holdRoom, isRoomOpen, sweepRooms, loadMe, saveMe, clearMe, KEEP_DAYS } from './rooms.js';
 import { openHost, getMode } from './net.js';
 import { normCode, sleep } from './util.js';
 import { renderLanding } from './ui/landing.js';
 import { RoomUI } from './ui/room.js';
 import { connectScreen, JOIN_STEPS, HOST_STEPS, HOST_STEP_TEXT } from './ui/netui.js';
 import { loadDor } from './dor.js';
-import { APP_NAME, NS } from './config.js';
+import { toast } from './ui/common.js';
+import { APP_NAME } from './config.js';
 
 const root = document.getElementById('app');
 let mode = getMode();
-let current = null; // { session, host, ui }
+let current = null; // { session, host, ui, release }
 // Definition of Ready laden (eigene, dor.md vom Server oder Standard). Neue Schätz-Räume übernehmen sie.
 const dorReady = loadDor().catch(() => null);
 document.title = APP_NAME;
-
-// Wer bin ich in diesem Raum? Im Demo-Modus teilen sich alle Tabs einen Browser – dort pro Tab merken.
-const ME = `${NS}:me:`;
-const meStore = () => (mode === 'local' ? sessionStorage : localStorage);
-const loadMe = (code) => { try { return JSON.parse(meStore().getItem(ME + code)); } catch { return null; } };
-const saveMe = (code, me) => { try { meStore().setItem(ME + code, JSON.stringify(me)); } catch { /* egal */ } };
-const clearMe = (code) => meStore().removeItem(ME + code);
+try { sweepRooms(); } catch { /* Speicher gesperrt – dann gibt es auch nichts aufzuräumen */ }
 
 function setUrl(params = {}) {
   const p = new URLSearchParams();
@@ -52,12 +48,22 @@ function landing(opts = {}) {
     onMode: (m) => { mode = m; setUrl(); },
     onCreate: (d) => startHost(d),
     onJoin: (d) => join(d),
-    onResume: (code) => {
-      const st = loadHosted(code);
-      if (st) startHost({ code: st.code, title: st.title }, st);
-      else landing({ error: 'Dieser Raum ist nicht mehr gespeichert.' });
+    onResume: async (code) => {
+      if (await isRoomOpen(code)) toast('Dieser Raum ist schon in einem anderen Tab offen.');
+      else openSaved(code);
     },
   });
+}
+
+/** Gespeicherten Raum öffnen: offene zum Weitermachen, beendete nur als Ergebnis – ohne Netz, niemand kann hinein. */
+function openSaved(code) {
+  const st = loadHosted(code);
+  if (!st) { landing({ error: 'Dieser Raum ist nicht mehr gespeichert.' }); return; }
+  if (st.phase !== 'ended') { startHost({ code: st.code, title: st.title }, st); return; }
+  teardown();
+  sealRoom(st);
+  const view = { ...project(st, st.modPid, 0), archive: { until: keptUntil(st) } };
+  enter(new ArchiveSession(view), st.code, null, true);
 }
 
 function teardown() {
@@ -67,6 +73,7 @@ function teardown() {
   c.ui?.destroy();
   c.session?.close();
   c.host?.destroy();
+  c.release?.();
 }
 
 async function startHost({ code, title, name, kind }, restore = null) {
@@ -101,12 +108,13 @@ async function startHost({ code, title, name, kind }, restore = null) {
   enter(new LocalSession(host), code, host);
 }
 
-async function join({ code, name }, retried = false) {
+/** auto: nach Neuladen von selbst – dann nur in denselben Raum, nicht in einen neuen mit gleichem Code. */
+async function join({ code, name, auto = false }, retried = false) {
   code = normCode(code);
-  const saved = loadMe(code);
+  const saved = loadMe(mode, code);
   if (!name && !saved?.name) { landing({ prefill: { code }, error: NAME_ERR }); return; }
   const nm = name || saved.name;
-  const session = new NetSession({ mode, code, name: nm, pid: saved?.pid, secret: saved?.secret });
+  const session = new NetSession({ mode, code, name: nm, pid: saved?.pid, secret: saved?.secret, rid: saved?.rid });
   const ctl = new AbortController();
   let gone = false;
   const back = () => { gone = true; ctl.abort(); session.close(); scr.destroy(); landing({ prefill: { code, name: nm } }); };
@@ -120,34 +128,45 @@ async function join({ code, name }, retried = false) {
   } catch (e) {
     session.close();
     if (gone) return;
-    if (e.message === 'auth' && !retried) { scr.destroy(); clearMe(code); join({ code, name: nm }, true); return; }
+    if (e.message === 'other' && auto) {
+      scr.destroy(); clearMe(mode, code);
+      landing({ prefill: { code, name: nm }, error: 'Unter diesem Code läuft inzwischen ein anderer Raum. Frag die Moderation nach dem aktuellen Code.' });
+      return;
+    }
+    // Code selbst eingegeben, aber die Zugangsdaten stammen aus einem früheren Raum: als neue Person hinein.
+    if ((e.message === 'auth' || e.message === 'other') && !retried) { scr.destroy(); clearMe(mode, code); join({ code, name: nm }, true); return; }
     if (e.message === 'name') { scr.destroy(); landing({ prefill: { code }, error: NAME_ERR }); return; }
     scr.fail(e);
     return;
   }
   if (gone) { session.close(); return; }
   scr.destroy();
-  saveMe(code, { pid: session.pid, secret: session.secret, name: session.name });
+  saveMe(mode, code, { pid: session.pid, secret: session.secret, name: session.name, rid: session.rid });
   enter(session, code, null);
 }
 
-function enter(session, code, host) {
-  current = { session, host };
-  setUrl(host ? { host: code } : { room: code });
+function enter(session, code, host, archive = false) {
+  current = { session, host, release: host ? holdRoom(code) : null };
+  setUrl(host || archive ? { host: code } : { room: code });
   current.ui = new RoomUI(root, session, { mode, inviteLink: inviteLink(code), onLeave: leave });
 }
 
 function leave() {
   if (!current) return;
-  const msg = current.host
-    ? 'Raum schließen? Alle Verbindungen werden getrennt.\nDu kannst ihn auf der Startseite wieder öffnen.'
-    : 'Raum verlassen? Du kannst mit dem Code jederzeit zurück.';
-  if (!confirm(msg)) return;
+  const { host, session } = current;
+  const ended = session.last?.phase === 'ended';
+  let msg = '';
+  if (host?.unsaved) msg = 'Raum schließen? Der aktuelle Stand ließ sich in diesem Browser nicht speichern und geht verloren.';
+  else if (host && ended) msg = `Raum schließen? Danach kommt niemand mehr hinein, und weitermachen geht nicht mehr.\nDas Ergebnis bleibt ${KEEP_DAYS} Tage in diesem Browser – ohne Zuordnung, wer was geschrieben hat.`;
+  else if (host) msg = `Raum schließen? Alle Verbindungen werden getrennt.\nDer Stand bleibt ${KEEP_DAYS} Tage in diesem Browser. Weiter geht es auf der Startseite, mit demselben Code.`;
+  else if (ended && !session.isHost) msg = 'Raum verlassen? Das Ergebnis siehst du danach nicht mehr. Schon gesichert?';
+  else if (!session.isHost) msg = 'Raum verlassen? Mit dem Code kommst du zurück, solange der Raum offen ist.';
+  if (msg && !confirm(msg)) return;
   landing();
 }
 
 window.addEventListener('beforeunload', (e) => {
-  if (current?.host && current.host.state.phase === 'retro') { e.preventDefault(); e.returnValue = ''; } // läuft gerade
+  if (current?.host && (current.host.state.phase === 'retro' || current.host.unsaved)) { e.preventDefault(); e.returnValue = ''; } // läuft gerade
 });
 window.addEventListener('pagehide', () => current?.host?.suspend());
 
@@ -157,12 +176,10 @@ const h = normCode(params.get('host'));
 const r = normCode(params.get('room'));
 const j = normCode(params.get('join'));
 if (h) {
-  const st = loadHosted(h);
-  if (st) startHost({ code: st.code, title: st.title }, st);
-  else landing({ error: 'Dieser Raum ist nicht mehr gespeichert.' });
+  openSaved(h);
 } else if (r) {
-  const me = loadMe(r);
-  if (me?.name) join({ code: r, name: me.name });
+  const me = loadMe(mode, r);
+  if (me?.name) join({ code: r, name: me.name, auto: true });
   else landing({ prefill: { code: r } });
 } else {
   landing({ prefill: { code: j } });

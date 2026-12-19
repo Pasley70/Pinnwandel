@@ -42,8 +42,11 @@ export function hash(str) {
 
 const WORDS = ['OTTER', 'KEKS', 'BREZEL', 'KOMPASS', 'PINGUIN', 'WOLKE', 'KAKTUS', 'ANKER', 'MOND', 'RAKETE',
   'LAMA', 'TOAST', 'DACKEL', 'PAPAYA', 'IGEL', 'KOMET', 'WAFFEL', 'ZEBRA', 'MANGO', 'TUKAN', 'FALKE', 'NUDEL'];
+// Zwei verschiedene Wörter und drei Ziffern: rund 416.000 Codes. Kurz genug zum Vorlesen, zu viele zum Durchprobieren.
+const pick = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 export function genCode() {
-  return `${WORDS[Math.floor(Math.random() * WORDS.length)]}-${10 + Math.floor(Math.random() * 90)}`;
+  const a = pick(WORDS.length), b = (a + 1 + pick(WORDS.length - 1)) % WORDS.length;
+  return `${WORDS[a]}-${WORDS[b]}-${100 + pick(900)}`;
 }
 
 // Codes werden Teil der Peer-ID: nur A-Z, 0-9 und Bindestrich.
@@ -73,6 +76,12 @@ export function ago(ts) {
   if (m < 60) return `vor ${m} min`;
   const h = Math.round(m / 60);
   return h < 24 ? `vor ${h} h` : `vor ${Math.round(h / 24)} T`;
+}
+
+/** Restzeit bis zu einem Zeitpunkt: „noch 5 Tage“, am letzten Tag in Stunden. */
+export function left(ts) {
+  const h = Math.max(1, Math.ceil((ts - Date.now()) / 3600000));
+  return h < 24 ? `noch ${h} h` : `noch ${Math.round(h / 24)} ${Math.round(h / 24) === 1 ? 'Tag' : 'Tage'}`;
 }
 
 export async function copyText(t) {

@@ -173,6 +173,7 @@ export function inviteRenderer(q, ctx) {
       <p class="inv-hint">Code teilen – oder gleich den Link.</p>
       <button class="btn primary" data-copy-link>${icon('copy')} Link kopieren</button>
       <p class="inv-link">${esc(ctx.inviteLink)}</p>
+      <p class="inv-valid">${icon('clock')}<span>Gilt, solange dein Tab offen ist. Nach einer Pause geht es mit demselben Code weiter.</span></p>
       ${ctx.isLocal ? '<p class="inv-note">Demo-Modus: funktioniert nur in Tabs dieses Browsers.</p>' : ''}`;
   };
 }

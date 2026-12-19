@@ -73,7 +73,7 @@ export class RoomUI {
       <div class="dock"></div>
       <aside class="regie" hidden></aside>
       <aside class="drawer" aria-label="Leute im Raum">
-        <header><h3>Im Raum</h3><button class="icon-btn" data-people aria-label="Schließen">${icon('x')}</button></header>
+        <header><h3>${session.last?.archive ? 'Dabei waren' : 'Im Raum'}</h3><button class="icon-btn" data-people aria-label="Schließen">${icon('x')}</button></header>
         <div class="drawer-body"></div>
       </aside>
       <div class="banner" hidden></div>
@@ -107,6 +107,7 @@ export class RoomUI {
     session.on('status', (st, info) => this.status(st, info));
     this.tick = setInterval(() => this.guard('timer', () => this.renderTimer()), 250);
     if (session.last) this.update(session.last);
+    if (session.host?.unsaved) this.status('unsaved');
   }
 
   destroy() {
@@ -191,7 +192,12 @@ export class RoomUI {
 
   status(st, info = {}) {
     const b = this.el.banner;
-    let txt = { 'host-left': 'Die Moderation hat den Raum verlassen. Wir warten, ob sie zurückkommt …' }[st] || '';
+    let txt = {
+      'host-left': 'Die Moderation hat den Raum verlassen. Wir warten, ob sie zurückkommt …',
+      closed: 'Der Raum ist geschlossen. Sichere das Ergebnis, bevor du den Tab schließt.',
+      other: 'Dein Raum ist zu. Unter dem Code läuft inzwischen ein anderer.',
+      unsaved: 'Der Raum lässt sich hier nicht speichern – Browser-Speicher voll oder gesperrt. Lass den Tab offen: Beim Schließen geht der aktuelle Stand verloren.',
+    }[st] || '';
     let help = false, again = '';
     if (st === 'reconnecting') {
       const secs = info.since ? (Date.now() - info.since) / 1000 : 0;
@@ -232,6 +238,7 @@ export class RoomUI {
 
   renderTop(v) {
     if (this.el.room.textContent !== v.title) this.el.room.textContent = v.title;
+    this.el.code.hidden = v.phase === 'ended'; // niemand kommt mehr hinein
     const code = `${esc(v.code)}${icon('copy')}`;
     if (this.sig.code !== code) { this.sig.code = code; this.el.code.innerHTML = code; }
 
@@ -244,7 +251,7 @@ export class RoomUI {
           <span class="rn">${i < v.stepIdx ? icon('check') : i + 1}</span><span class="rt">${esc(s.title)}</span>${v.isMod ? '</button>' : '</span>'}</li>`;
       }).join('');
     } else {
-      const label = v.phase === 'lobby' ? (isEst(v) ? (v.isMod ? 'Vorbereitung' : 'Lobby · Gleich wird geschätzt') : 'Lobby · Format wählen') : 'Beendet';
+      const label = v.phase === 'lobby' ? (isEst(v) ? (v.isMod ? 'Vorbereitung' : 'Lobby · Gleich wird geschätzt') : 'Lobby · Format wählen') : v.archive ? 'Ergebnis' : 'Beendet';
       rail = `<li class="now solo"><span class="rl"><span class="rt">${label}</span></span></li>`;
     }
     if (this.sig.rail !== rail) { this.sig.rail = rail; this.el.rail.innerHTML = rail; }
@@ -316,6 +323,7 @@ export class RoomUI {
   /* ---------- Melden & Reagieren ---------- */
 
   renderDock(v) {
+    this.el.dock.hidden = !!v.archive;
     const me = v.people.find((p) => p.pid === v.me);
     const up = !!me?.hand;
     const html = `
@@ -396,7 +404,7 @@ export class RoomUI {
       case 'next': send({ t: 'goto', i: v.stepIdx + 1 }); break;
       case 'back': send({ t: 'goto', i: v.stepIdx - 1 }); break;
       case 'end':
-        if (confirm(`${isEst(v) ? 'Schätzung' : 'Retro'} beenden? Danach sind nur noch Ergebnis und Export sichtbar.`)) send({ t: 'end' });
+        if (confirm(`${isEst(v) ? 'Schätzung' : 'Retro'} beenden? Danach sehen alle nur noch Ergebnis und Export.\nWeitermachen geht noch, bis du den Raum schließt.`)) send({ t: 'end' });
         break;
       case 'deal': send({ t: 'e:deal' }); toast('Offene Karten neu verteilt.'); break;
       case 'toggle': send({ t: 'timer', c: 'toggle' }); break;
@@ -438,6 +446,7 @@ export class RoomUI {
     if (b.dataset.lower) return this.ctx.send({ t: 'lower', pid: b.dataset.lower });
     if (b.hasAttribute('data-people')) { this.drawerOpen = !this.drawerOpen; this.renderDrawer(this.v); return; }
     if (b.hasAttribute('data-copy')) { if (await copyText(this.opts.inviteLink)) toast('Einladungs-Link kopiert.'); return; }
+    if (b.hasAttribute('data-resume-room')) return this.ctx.send({ t: 'resume' });
     if (b.hasAttribute('data-leave')) this.opts.onLeave();
   }
 

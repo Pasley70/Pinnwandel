@@ -9,56 +9,27 @@ import { overlapZone } from './layout.js';
 import { uid, clamp, debounce, hash } from './util.js';
 import { freshEst, applyEst, enterStep, startEst, estDone, projectEst } from './host-est.js';
 import { roomDor } from './dor.js';
-import { NS } from './config.js';
+import { saveHosted, sealRoom, newRoomId } from './rooms.js';
 
 export const COLORS = ['#D0643F', '#2F7D6D', '#4A6FD1', '#8C62C9', '#B7861C', '#2E8FB0', '#C24F7E', '#5E8C3A',
   '#9B6A43', '#5B6BBF', '#C7702A', '#3F8F6B', '#A85570', '#3E7DA6', '#7C6B58'];
 export const REACTIONS = ['👏', '😂', '💡', '❤️', '🤔'];
 
-const KEY = `${NS}:host:`;
-const TTL = 1000 * 60 * 60 * 48;
 const FX = new Set(['cursor', 'drag', 'typing', 'react']);
 const MAX_PEOPLE = 30;
 // Beim Schätzen gibt es keine Zettel: nur diese allgemeinen Nachrichten (plus alles mit „e:“).
-const EST_OK = new Set(['start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind']);
+const EST_OK = new Set(['start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
 
 const num = (v) => (Number.isFinite(+v) ? Math.round(clamp(+v, -4000, 8000)) : 0);
 const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const cleanText = (s) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 280);
 const alias = (pid, key) => 'a' + hash(pid + '|' + key).toString(36);
 
-/* ---------- lokale Ablage (nur im Moderations-Browser) ---------- */
-
-function persist(s) {
-  try { localStorage.setItem(KEY + s.code, JSON.stringify({ s, at: Date.now() })); } catch { /* voll oder gesperrt */ }
-}
-export function loadHosted(code) {
-  try {
-    const r = JSON.parse(localStorage.getItem(KEY + code));
-    return r && Date.now() - r.at < TTL ? r.s : null;
-  } catch { return null; }
-}
-export function listHosted() {
-  const out = [], stale = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (!k?.startsWith(KEY)) continue;
-    try {
-      const r = JSON.parse(localStorage.getItem(k));
-      if (r && Date.now() - r.at < TTL) out.push({ code: r.s.code, title: r.s.title, at: r.at, phase: r.s.phase, kind: r.s.kind || 'retro' });
-      else stale.push(k);
-    } catch { stale.push(k); }
-  }
-  stale.forEach((k) => localStorage.removeItem(k));
-  return out.sort((a, b) => b.at - a.at).slice(0, 4);
-}
-export const forgetHosted = (code) => localStorage.removeItem(KEY + code);
-
 function fresh(code, title, modName, kind) {
   const modPid = 'm' + uid(8);
   kind = kind === 'est' ? 'est' : 'retro';
   return {
-    v: 1, code, title: clean(title, 60) || (kind === 'est' ? 'Schätzen' : 'Retro'), createdAt: Date.now(), modPid,
+    v: 1, code, rid: newRoomId(), title: clean(title, 60) || (kind === 'est' ? 'Schätzen' : 'Retro'), createdAt: Date.now(), touchedAt: Date.now(), modPid,
     kind, // retro | est (Schätzen)
     phase: 'lobby', // lobby | retro (= läuft, bei Retro wie beim Schätzen) | ended
     people: {
@@ -82,6 +53,8 @@ export class Host {
     const st = this.state;
     st.zTop ??= 0; st.siTop ??= 0;
     st.kind ??= 'retro';
+    st.rid ??= newRoomId();
+    st.touchedAt ??= Date.now();
     st.est ??= freshEst(roomDor());
     st.est.peek = {};
     // Format gibt es nicht mehr (z. B. Sailboat)? Zurück in die Lobby statt kaputtem Raum.
@@ -92,12 +65,14 @@ export class Host {
     const f0 = FORMATS[st.formatId];
     if (f0?.zones) for (const n of Object.values(st.notes)) if (n.az === undefined) { const az = overlapZone(f0.zones, n.x, n.y); n.az = az === n.zone ? az : null; }
     for (const p of Object.values(this.state.people)) { p.online = p.role === 'mod'; if (p.role !== 'mod') p.hand = 0; }
-    if (this.state.timer.running) { this.state.timer.running = false; this.state.timer.left = Math.max(0, this.state.timer.endsAt - Date.now()); this.state.timer.endsAt = null; }
+    // Läuft der Timer hier noch, wurde der Tab nicht sauber geschlossen (Absturz): Restzeit vom letzten Stand.
+    this.pauseTimer(st.touchedAt);
 
     this.conns = new Map(); // Verbindungs-ID -> { pid, seen }
     this.acks = {};
     this.local = null;
-    this.saveSoon = debounce(() => persist(this.state), 400);
+    this.unsaved = false; // Speicher voll oder gesperrt?
+    this.saveSoon = debounce(() => this.save(), 400);
 
     this.t.onConnect = (id) => this.conns.set(id, { pid: null, seen: Date.now() });
     this.t.onData = (id, m) => this.onData(id, m);
@@ -107,21 +82,44 @@ export class Host {
 
     this.sweeper = setInterval(() => this.sweep(), 3000);
     this.ticker = setInterval(() => this.checkTimer(), 500);
-    persist(this.state);
+    this.save();
   }
 
   attachLocal(l) { this.local = l; this.flush(); }
 
+  save() {
+    if (this.dead) return; // Raum ist zu: Nachzügler dürfen einen gelöschten Raum nicht wieder anlegen
+    const bad = !saveHosted(this.state);
+    if (bad !== this.unsaved) { this.unsaved = bad; this.local?.saved?.(!bad); }
+  }
+
+  // Raum geht zu: Der Timer pausiert, damit nach der Unterbrechung noch Zeit übrig ist.
+  // Ein beendeter Raum wird zum reinen Ergebnis (ohne Zuordnung, wer was geschrieben hat).
+  shut() {
+    this.pauseTimer();
+    sealRoom(this.state);
+    this.save();
+  }
+
+  pauseTimer(now = Date.now()) {
+    const t = this.state.timer;
+    if (!t.running) return;
+    Object.assign(t, { running: false, left: clamp(t.endsAt - now, 0, t.dur), endsAt: null });
+  }
+
   destroy() {
     clearInterval(this.sweeper); clearInterval(this.ticker);
-    persist(this.state);
+    this.pauseTimer();
+    this.flush(); // letzter Stand an alle – mit angehaltenem Timer
+    this.shut();
+    this.dead = true;
     for (const id of this.conns.keys()) this.t.send(id, { t: 'bye' });
     setTimeout(() => this.t.destroy(), 120);
   }
 
   // Tab wird neu geladen/geschlossen: sichern und Leitungen kappen, damit Gäste sofort neu verbinden.
   suspend() {
-    persist(this.state);
+    this.shut();
     try { this.t.destroy(); } catch { /* egal */ }
   }
 
@@ -143,9 +141,12 @@ export class Host {
     const s = this.state;
     const name = clean(m.name, 24);
     let pid = typeof m.pid === 'string' && /^[a-z0-9]{4,24}$/.test(m.pid) ? m.pid : null;
+    // Gleicher Code, anderer Raum: Wer noch auf den alten wartet, soll nicht unbemerkt hier landen.
+    if (typeof m.rid === 'string' && m.rid !== s.rid) { this.t.send(id, { t: 'error', code: 'other' }); return; }
     let p = pid ? s.people[pid] : null;
     if (p && (p.role === 'mod' || p.secret !== m.secret)) { this.t.send(id, { t: 'error', code: 'auth' }); return; }
     if (!p) {
+      if (s.phase === 'ended') { this.t.send(id, { t: 'error', code: 'ended' }); return; }
       if (!name) { this.t.send(id, { t: 'error', code: 'name' }); return; }
       if (Object.values(s.people).filter((x) => x.role === 'part').length >= MAX_PEOPLE) { this.t.send(id, { t: 'error', code: 'full' }); return; }
       pid = pid || 'p' + uid(8);
@@ -158,7 +159,7 @@ export class Host {
     p.online = true;
     if (name) p.name = name;
     this.conns.get(id).pid = pid;
-    this.t.send(id, { t: 'welcome', pid });
+    this.t.send(id, { t: 'welcome', pid, rid: s.rid });
     this.changed();
   }
 
@@ -326,6 +327,7 @@ export class Host {
       case 'goto': if (mod && inRetro) this.goto(clamp(m.i | 0, 0, fmt.steps.length - 1)); break;
       case 'timer': if (mod && inRetro) this.timer(m.c, m.v); break;
       case 'end': if (mod && s.phase === 'retro') { s.phase = 'ended'; s.timer.running = false; s.timer.endsAt = null; } break;
+      case 'resume': if (mod && s.phase === 'ended' && !s.sealed) s.phase = 'retro'; break; // „Doch weitermachen“: zurück in den Abschluss
       case 'done': if (inRetro) me.done = !!m.v; break;
       case 'hand': if (!mod) me.hand = m.v ? (me.hand || Date.now()) : 0; break;
       case 'lower': if (mod && s.people[m.pid]) s.people[m.pid].hand = 0; break;
@@ -468,10 +470,12 @@ export class Host {
 
   // Microtask statt setTimeout: Hintergrund-Tabs drosseln Timer, Microtasks nicht.
   changed() {
+    if (this.dead) return;
+    this.state.touchedAt = Date.now(); // ab hier zählt die Aufbewahrungsfrist
     this.saveSoon();
     if (this.q) return;
     this.q = true;
-    queueMicrotask(() => { this.q = false; this.flush(); });
+    queueMicrotask(() => { this.q = false; if (!this.dead) this.flush(); });
   }
 
   flush() {

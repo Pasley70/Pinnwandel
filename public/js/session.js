@@ -29,16 +29,31 @@ export class LocalSession extends Emitter {
     host.attachLocal({
       state: (s) => { this.last = s; this.emit('state', s); },
       fx: (m) => this.emit('fx', m),
+      saved: (ok) => this.emit('status', ok ? 'online' : 'unsaved'),
     });
   }
   send(m) { m.seq = ++this.seq; this.host.receive(this.pid, m); return m.seq; }
   close() { this.off(); }
 }
 
-export class NetSession extends Emitter {
-  constructor({ mode, code, name, pid, secret }) {
+/** Ergebnis eines beendeten Raums, nur aus dem Speicher dieses Browsers: kein Host, kein Netz, nichts änderbar. */
+export class ArchiveSession extends Emitter {
+  constructor(view) {
     super();
-    Object.assign(this, { mode, code, name });
+    this.pid = view.me;
+    this.isHost = true;
+    this.offset = 0;
+    this.last = view;
+  }
+  send() { return 0; }
+  close() { this.off(); }
+}
+
+export class NetSession extends Emitter {
+  /** rid: Kennung des Raums vom letzten Mal – läuft unter dem Code inzwischen ein anderer, lehnt er ab („other“). */
+  constructor({ mode, code, name, pid, secret, rid }) {
+    super();
+    Object.assign(this, { mode, code, name, rid });
     this.pid = pid || 'p' + uid(8);
     this.secret = secret || uid(16);
     this.seq = 0;
@@ -78,7 +93,7 @@ export class NetSession extends Emitter {
     return new Promise((res, rej) => {
       this.waiting = { res, rej };
       setTimeout(() => { if (this.waiting) { this.waiting = null; rej(Object.assign(new Error('timeout'), { stage: 'join' })); } }, 8000);
-      t.send({ t: 'join', pid: this.pid, secret: this.secret, name: this.name });
+      t.send({ t: 'join', pid: this.pid, secret: this.secret, name: this.name, rid: this.rid });
     });
   }
 
@@ -88,6 +103,7 @@ export class NetSession extends Emitter {
     switch (m.t) {
       case 'welcome':
         this.pid = m.pid;
+        this.rid = m.rid;
         this.waiting?.res(); this.waiting = null;
         this.lostAt = null; this.lastErr = null; this.gaveUp = false;
         this.emit('status', 'online');
@@ -98,7 +114,10 @@ export class NetSession extends Emitter {
         this.emit('state', m.s);
         break;
       case 'pong': this.offset = m.now - Date.now(); break;
-      case 'bye': this.emit('status', 'host-left'); break;
+      case 'bye':
+        if (this.last?.phase === 'ended') this.finish('closed'); // beendet und zu: nichts mehr, worauf man warten könnte
+        else this.emit('status', 'host-left');
+        break;
       case 'error':
         if (this.waiting) { this.waiting.rej(Object.assign(new Error(m.code), { stage: 'join' })); this.waiting = null; }
         else this.emit('status', 'error:' + m.code);
@@ -107,8 +126,19 @@ export class NetSession extends Emitter {
     }
   }
 
+  // Endgültig vorbei: keine weiteren Versuche. Die letzte Ansicht bleibt stehen (Ergebnis sichern geht noch).
+  finish(why) {
+    this.over = true;
+    this.reconnecting = false;
+    clearInterval(this.hb);
+    clearTimeout(this.retryTimer); this.retryTimer = null;
+    try { this.t?.destroy(); } catch { /* egal */ }
+    this.t = null;
+    this.emit('status', why);
+  }
+
   lost() {
-    if (this.closed || this.reconnecting) return;
+    if (this.over || this.closed || this.reconnecting) return;
     this.reconnecting = true;
     clearInterval(this.hb);
     try { this.t?.destroy(); } catch { /* egal */ }
@@ -129,6 +159,8 @@ export class NetSession extends Emitter {
       this.reconnecting = false;
     } catch (e) {
       if (this.closed) return;
+      if (e.message === 'other') { this.finish('other'); return; }
+      if (this.last?.phase === 'ended' && ['notfound', 'nohost', 'ended'].includes(e.message)) { this.finish('closed'); return; }
       // Warum klappt es nicht? Für den Hinweis im Raum (z. B. „Raum nicht gefunden“ = Moderation weg).
       this.lastErr = e;
       if (Date.now() - this.lostAt > RETRY.giveUp) {

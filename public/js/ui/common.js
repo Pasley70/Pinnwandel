@@ -1,6 +1,8 @@
 // Gemeinsame UI-Bausteine: Toasts, schwebende Reaktionen, Konfetti, Logo.
 
-import { esc } from '../util.js';
+import { icon } from '../formats.js';
+import { esc, left } from '../util.js';
+import { KEEP_DAYS } from '../rooms.js';
 
 export const LOGO = `<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true">
   <rect width="32" height="32" rx="9" fill="currentColor"/>
@@ -20,6 +22,17 @@ export function toast(msg, kind = '') {
   setTimeout(() => el.classList.add('out'), 2800);
   setTimeout(() => el.remove(), 3200);
 }
+
+/** „Ergebnis sichern“: Wo liegt es, und wie lange? Für Moderation, Gäste und gespeicherte Ergebnisse verschieden. */
+export const keepNote = (v) => (v.archive ? `Liegt nur in diesem Browser, ${left(v.archive.until)}. Danach wird es gelöscht.`
+  : v.isMod ? `Nichts liegt auf einem Server. Das Ergebnis bleibt ${KEEP_DAYS} Tage in diesem Browser. Für die anderen oder für länger: hier sichern.`
+  : 'Nichts liegt auf einem Server – auch nicht in deinem Browser. Sichere das Ergebnis, bevor du den Tab schließt.');
+
+/** Leiste unter der Überschrift, wenn der Raum beendet, aber noch offen ist (nur Moderation). */
+export const endedBar = (v) => (v.phase !== 'ended' || !v.isMod || v.archive ? '' : `
+  <button class="btn sm" data-resume-room>${icon('reset')} Doch weitermachen</button>
+  <button class="btn sm ghost" data-leave>Raum schließen</button>
+  <span class="muted">Noch offen: Alle sehen das Ergebnis. Nach dem Schließen geht Weitermachen nicht mehr.</span>`);
 
 export function floatReaction(emoji, name) {
   const host = document.getElementById('reactions');

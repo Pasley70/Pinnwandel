@@ -16,7 +16,8 @@ spielt Korrekturen mit `tools/deploy.sh` selbst aus.
 
 ## Bekannte Grenzen (keine Lücken)
 
-- **Wer den Raum-Code kennt, kommt rein.** Codes kurz halten, nicht öffentlich posten.
+- **Wer den Raum-Code kennt, kommt rein.** Gewürfelte Codes nehmen (rund 416.000 Möglichkeiten), nicht öffentlich posten.
+  Der Code gilt nur, solange der Raum bei der Moderation offen ist. In beendete Räume kommt niemand Neues.
 - **Die Moderation sieht alles**, auch wer welchen Zettel geschrieben hat. Anonym ist es für die Gruppe.
 - **TURN-Zugangsdaten sind im Browser lesbar.** Das ist bei TURN unvermeidbar; deshalb mit festem Limit beim Anbieter.
 - Details: [Handbuch → Grenzen](docs/HANDBUCH.md#grenzen).

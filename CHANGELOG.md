@@ -5,6 +5,27 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+Gespeicherte Räume: klarer, löschbar, sparsamer.
+
+### Neu
+- Startseite „Deine Räume“: alle gespeicherten Räume statt der letzten vier, getrennt nach „Weiter moderieren“ und
+  „Ergebnis ansehen“, mit Restzeit, Hinweis zum Speicherort und × zum Löschen.
+- „Doch weitermachen“: Eine beendete Retro oder Schätzung lässt sich fortsetzen, bis der Raum geschlossen wird.
+- Warnung, wenn der Browser den Raum nicht speichern kann, und bevor ein neuer Raum einen gespeicherten überschreibt.
+
+### Geändert
+- Räume bleiben 7 Tage nach der letzten Änderung (vorher 48 Stunden, und jedes Öffnen verlängerte). Zugangsdaten der
+  Teilnehmenden verfallen ebenfalls nach 7 Tagen (vorher nie).
+- Beendete Räume öffnen sich nur noch als Ergebnis in diesem Browser, ohne Netz. Beim Schließen wird entfernt, wer was
+  geschrieben, gepunktet oder bewertet hat.
+- Gewürfelte Codes sind länger (z. B. `OTTER-KEKS-427`): rund 416.000 statt 1.980 Möglichkeiten.
+- Hinweise, wie lange Code und Ergebnis gelten, für Moderation und Teilnehmende passend.
+
+### Behoben
+- Der Timer lief in einer Pause weiter und stand danach oft auf 0.
+- Mit dem Code kam man in beendete Räume, sobald die Moderation das Ergebnis noch einmal ansah.
+- Teilnehmende konnten beim Wiederverbinden in einem fremden Raum mit demselben Code landen.
+
 ## [0.10.0] – 2026-12-19
 
 WSJF für den Einstieg: T-Shirt-Größen statt Zahlen.

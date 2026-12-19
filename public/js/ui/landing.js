@@ -1,19 +1,46 @@
 // Startseite: Raum betreten (Teilnehmende) oder Raum erstellen (Moderation) – für Retro oder Schätzen.
-// Dazu: die Definition of Ready dieses Browsers verwalten.
+// Dazu: gespeicherte Räume der Moderation und die Definition of Ready dieses Browsers verwalten.
 
 import { icon } from '../formats.js';
-import { esc, genCode, normCode, ago, download } from '../util.js';
-import { listHosted } from '../host.js';
+import { esc, genCode, normCode, ago, left, download } from '../util.js';
+import { listHosted, loadHosted, forgetHosted, isRoomOpen, KEEP_DAYS } from '../rooms.js';
 import { APP_NAME, ENV, BUILD } from '../config.js';
 import { activeDor, saveOwnDor, resetOwnDor, dorTemplateFile, FALLBACK } from '../dor.js';
 import { LOGO, toast } from './common.js';
 import { openNetCheck } from './netui.js';
 import { modal } from './estparts.js';
 
+/** Neuer Code, unter dem in diesem Browser noch kein Raum gespeichert ist. */
+const freeCode = () => { let c; do c = genCode(); while (loadHosted(c)); return c; };
+
+/** „Deine Räume“: offene zum Weitermachen, beendete zum Nachlesen. Sieht nur, wer moderiert hat. */
+function savedRooms() {
+  const rooms = listHosted();
+  if (!rooms.length) return '';
+  const tile = (r) => {
+    const est = r.kind === 'est', ended = r.phase === 'ended';
+    const where = r.step ? `Schritt „${r.step}“` : est ? 'Vorbereitung' : 'Lobby';
+    return `
+      <li class="resume-item">
+        <button class="ri-open" data-resume="${esc(r.code)}">
+          <b>${icon(est ? 'cards' : 'continue')}<span>${esc(r.title)}</span></b>
+          <span>${est ? 'Schätzen' : 'Retro'} · ${ended ? 'beendet' : `${esc(where)} · ${esc(r.code)}`}</span>
+          <span>${ago(r.at)} · ${left(r.until)} gespeichert</span>
+        </button>
+        <button class="icon-btn ri-x" data-forget="${esc(r.code)}" title="Löschen" aria-label="„${esc(r.title)}“ löschen">${icon('x')}</button>
+      </li>`;
+  };
+  const group = (title, list) => (list.length ? `<div class="resume-group"><h3>${title}</h3><ul class="resume-list">${list.map(tile).join('')}</ul></div>` : '');
+  return `
+    <div class="resume-head"><span class="eyebrow">Deine Räume</span>
+      <p>${icon('lock')}<span>Nur in diesem Browser gespeichert. Jeder Raum verschwindet ${KEEP_DAYS} Tage nach der letzten Änderung – oder sofort mit dem ×. Fremder Rechner? Dann am besten gleich löschen.</span></p></div>
+    ${group('Weiter moderieren', rooms.filter((r) => r.phase !== 'ended'))}
+    ${group('Ergebnis ansehen', rooms.filter((r) => r.phase === 'ended'))}`;
+}
+
 const PLACEHOLDER = { retro: 'Sprint 42 Retro', est: 'Refinement KW 51' };
 
 export function renderLanding(root, { onCreate, onJoin, onResume, onMode, mode, error, prefill = {} }) {
-  const hosted = listHosted();
   document.title = APP_NAME;
   root.innerHTML = `
   <main class="landing">
@@ -34,7 +61,7 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onMode, mode, 
         <span class="eyebrow">Teilnehmen</span>
         <h2>Raum betreten</h2>
         <label class="field"><span>Einladungs-Code</span>
-          <input name="code" required spellcheck="false" autocapitalize="characters" placeholder="z. B. OTTER-42" value="${esc(prefill.code || '')}"></label>
+          <input name="code" required spellcheck="false" autocapitalize="characters" placeholder="z. B. OTTER-KEKS-427" value="${esc(prefill.code || '')}"></label>
         <label class="field"><span>Dein Name</span>
           <input name="name" required maxlength="24" placeholder="So sehen dich die anderen" value="${esc(prefill.name || '')}"></label>
         <button class="btn primary big" type="submit">Rein da ${icon('arrow')}</button>
@@ -51,7 +78,7 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onMode, mode, 
         <label class="field"><span>Titel</span>
           <input name="title" required maxlength="60" placeholder="${PLACEHOLDER.retro}"></label>
         <label class="field"><span>Einladungs-Code</span>
-          <span class="code-row"><input name="code" required maxlength="24" spellcheck="false" value="${genCode()}">
+          <span class="code-row"><input name="code" required maxlength="24" spellcheck="false" value="${freeCode()}">
           <button type="button" class="icon-btn" data-reroll title="Neuen Code würfeln" aria-label="Neuen Code würfeln">${icon('dice')}</button></span></label>
         <label class="field"><span>Dein Name <em>optional</em></span>
           <input name="name" maxlength="24" placeholder="Moderation"></label>
@@ -59,14 +86,7 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onMode, mode, 
       </form>
     </section>
 
-    ${hosted.length ? `
-    <section class="resume">
-      <span class="eyebrow">Weiter moderieren</span>
-      <div class="resume-list">${hosted.map((h) => `
-        <button class="resume-item" data-resume="${esc(h.code)}">
-          <b>${icon(h.kind === 'est' ? 'cards' : 'continue')} ${esc(h.title)}</b><span>${h.kind === 'est' ? 'Schätzen' : 'Retro'} · ${esc(h.code)} · ${h.phase === 'ended' ? 'beendet' : ago(h.at)}</span>
-        </button>`).join('')}</div>
-    </section>` : ''}
+    <section class="resume" aria-label="Deine Räume" hidden></section>
 
     <footer class="land-foot">
       <div class="facts">
@@ -95,15 +115,32 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onMode, mode, 
   create.addEventListener('submit', (e) => {
     e.preventDefault();
     const code = normCode(create.code.value);
-    if (!code) { create.code.value = genCode(); return; }
+    if (!code) { create.code.value = freeCode(); return; }
+    const old = loadHosted(code);
+    if (old && !confirm(`Unter ${code} ist hier noch „${old.title}“ gespeichert.\nNeuen Raum anlegen und den alten löschen?`)) { create.code.focus(); return; }
     onCreate({ code, title: create.title.value.trim(), name: create.name.value.trim(), kind: kind() });
   });
   create.addEventListener('change', (e) => {
     if (e.target.name === 'kind') create.title.placeholder = PLACEHOLDER[kind()];
   });
   create.code.addEventListener('blur', () => { create.code.value = normCode(create.code.value); });
-  root.querySelector('[data-reroll]').addEventListener('click', () => { create.code.value = genCode(); });
-  root.querySelectorAll('[data-resume]').forEach((b) => b.addEventListener('click', () => onResume(b.dataset.resume)));
+  root.querySelector('[data-reroll]').addEventListener('click', () => { create.code.value = freeCode(); });
+
+  const saved = root.querySelector('.resume');
+  const drawSaved = () => { saved.innerHTML = savedRooms(); saved.hidden = !saved.innerHTML; };
+  drawSaved();
+  saved.addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.resume) { onResume(b.dataset.resume); return; }
+    const code = b.dataset.forget;
+    // Ein offener Raum würde sich gleich wieder speichern – und beim Neuladen wäre er mittendrin weg.
+    if (await isRoomOpen(code)) { toast('Dieser Raum ist gerade in einem anderen Tab offen. Schließ ihn erst dort.'); return; }
+    const st = loadHosted(code);
+    if (st && !confirm(`„${st.title}“ löschen?\n${st.phase === 'ended' ? 'Das Ergebnis' : 'Der Raum mit allen Inhalten'} ist dann endgültig weg.`)) return;
+    forgetHosted(code);
+    drawSaved();
+  });
   root.querySelector('[data-demo]').addEventListener('change', (e) => onMode(e.target.checked ? 'local' : 'peer'));
   root.querySelector('[data-dor]').addEventListener('click', dorAdmin);
   root.querySelector('[data-netcheck]')?.addEventListener('click', openNetCheck);

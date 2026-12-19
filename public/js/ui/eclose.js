@@ -9,7 +9,7 @@ import { METHODS, CONFIDENCE, wsjfRanking, sumOf, scaleLabel, isNumericScale, re
 import { maturity } from '../dor.js';
 import { estMarkdown, estHtml, estHtmlFile, estCsv, estFileName } from '../export-est.js';
 import { itemPanel, itemById, keyTag, typeBadge, typeName, matBadge, modal, STATE_LABEL } from './estparts.js';
-import { toast, confetti } from './common.js';
+import { toast, confetti, keepNote, endedBar } from './common.js';
 
 export function ecloseScreen(el, ctx) {
   el.innerHTML = `
@@ -18,6 +18,7 @@ export function ecloseScreen(el, ctx) {
       <span class="eyebrow fin-eyebrow"></span>
       <h1 class="fin-title"></h1>
       <p class="fin-stats"></p>
+      <div class="fin-open" hidden></div>
     </header>
     <div class="fin-grid">
       <section class="panel ef-res">
@@ -35,11 +36,11 @@ export function ecloseScreen(el, ctx) {
         </section>
         <section class="panel fin-export">
           <div class="panel-head"><h2>Ergebnis sichern</h2></div>
-          <p class="muted">Nichts liegt auf einem Server, nichts geht automatisch nach Jira. Ist der Raum zu, ist alles weg.</p>
+          <p class="muted fin-keep"></p>
           <div class="fin-btns">
             <button class="btn primary" data-copyhtml>${icon('copy')} Für Confluence kopieren</button>
           </div>
-          <p class="fin-note">Tabelle mit Schätzung, Reife und Notizen. Klappt auch in Word und Outlook.</p>
+          <p class="fin-note">Tabelle mit Schätzung, Reife und Notizen. Klappt auch in Word und Outlook. Nach Jira geht nichts automatisch.</p>
           <div class="fin-files">
             <div class="ff"><span>Excel (CSV)</span><button class="btn sm" data-csv>${icon('download')} Laden</button></div>
             <div class="ff"><span>Markdown</span>
@@ -291,15 +292,19 @@ export function ecloseScreen(el, ctx) {
       const done = items.filter((i) => (isW ? i.wsjf.size !== null : isD ? i.state === 'done' : i.est !== null)).length;
       const notReady = items.filter((i) => i.state === 'notready' || maturity(i, e.dor).level === 'not').length;
       const later = items.filter((i) => i.state === 'parked').length;
-      q('.fin-eyebrow').textContent = ended ? 'Raum geschlossen' : `${v.stepIdx + 1}/${m.steps.length} · Abschluss`;
-      q('.fin-title').textContent = ended ? 'Danke fürs Mitmachen.' : isD ? 'Geprüft.' : isW ? 'Reihenfolge steht.' : 'Geschätzt.';
+      q('.fin-eyebrow').textContent = v.archive ? 'Gespeichertes Ergebnis' : ended ? 'Schätzung beendet' : `${v.stepIdx + 1}/${m.steps.length} · Abschluss`;
+      q('.fin-title').textContent = v.archive ? 'Das kam raus.' : ended ? 'Danke fürs Mitmachen.' : isD ? 'Geprüft.' : isW ? 'Reihenfolge steht.' : 'Geschätzt.';
       const sum = !isW && !isD && isNumericScale(e) ? sumOf(items.map((i) => i.est).filter(Boolean)) : null;
       q('.fin-stats').textContent = [
         `${items.length} ${items.length === 1 ? 'Item' : 'Items'}`, isD ? `${done} geprüft` : isW ? `${wsjfRanking(items).filter((r) => r.score !== null).length} mit WSJF` : `${done} geschätzt`,
         later ? `${later} zurückgestellt` : '', notReady ? `${notReady} nicht bereit` : '', sum !== null ? `Σ ${String(sum).replace('.', ',')}` : '',
         `${parts} ${parts === 1 ? 'Person' : 'Leute'}`, m?.name || '',
       ].filter(Boolean).join(' · ');
-      if (!celebrated) { celebrated = true; setTimeout(() => confetti(q('.fin-title')), 250); }
+      const bar = endedBar(v);
+      if (sig.bar !== bar) { sig.bar = bar; q('.fin-open').innerHTML = bar; q('.fin-open').hidden = !bar; }
+      const keep = keepNote(v);
+      if (sig.keep !== keep) { sig.keep = keep; q('.fin-keep').textContent = keep; }
+      if (!celebrated && !v.archive) { celebrated = true; setTimeout(() => confetti(q('.fin-title')), 250); }
       q('.ef-sub').textContent = e.rank ? `eigene Reihenfolge · ${isW ? 'WSJF' : isD ? 'Reife' : scaleLabel(e)}` : isW ? 'nach WSJF' : isD ? 'Reife laut DoR' : scaleLabel(e);
 
       // Verteilung (Schätzwerte) bzw. Reife-Übersicht

@@ -1,4 +1,4 @@
-// Ergebnis sichern – denn nach dem Schließen des Raums ist alles weg.
+// Ergebnis sichern – denn der Raum bleibt nur ein paar Tage und nur im Browser der Moderation.
 // Ein Auszug (digest), drei Ausgaben: Markdown, HTML zum Einfügen (Confluence), HTML-Datei.
 
 import { FORMATS } from './formats.js';

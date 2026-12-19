@@ -3,7 +3,7 @@
 import { FORMATS, icon } from '../formats.js';
 import { esc, copyText, copyRich, download } from '../util.js';
 import { toMarkdown, toHtml, toHtmlFile, fileName } from '../export.js';
-import { toast, confetti } from './common.js';
+import { toast, confetti, keepNote, endedBar } from './common.js';
 
 const ROTI = [
   [1, 'Hätte eine Mail sein können'],
@@ -20,6 +20,7 @@ export function closeScreen(el, ctx) {
       <span class="eyebrow fin-eyebrow"></span>
       <h1 class="fin-title"></h1>
       <p class="fin-stats"></p>
+      <div class="fin-open" hidden></div>
     </header>
     <div class="fin-grid">
       <section class="panel fin-acts">
@@ -34,7 +35,7 @@ export function closeScreen(el, ctx) {
         </section>
         <section class="panel fin-export">
           <div class="panel-head"><h2>Ergebnis sichern</h2></div>
-          <p class="muted">Nichts liegt auf einem Server. Ist der Raum zu, ist alles weg.</p>
+          <p class="muted fin-keep"></p>
           <div class="fin-btns">
             <button class="btn primary" data-copyhtml>${icon('copy')} Für Confluence kopieren</button>
           </div>
@@ -72,10 +73,14 @@ export function closeScreen(el, ctx) {
       const ended = v.phase === 'ended';
       const parts = v.people.filter((p) => p.role === 'part');
       const notes = v.notes.filter((n) => n.text);
-      q('.fin-eyebrow').textContent = ended ? 'Raum geschlossen' : `${v.stepIdx + 1}/${fmt.steps.length} · Abschluss`;
-      q('.fin-title').textContent = ended ? 'Danke fürs Mitmachen.' : 'Geschafft.';
+      q('.fin-eyebrow').textContent = v.archive ? 'Gespeichertes Ergebnis' : ended ? 'Retro beendet' : `${v.stepIdx + 1}/${fmt.steps.length} · Abschluss`;
+      q('.fin-title').textContent = v.archive ? 'Das kam raus.' : ended ? 'Danke fürs Mitmachen.' : 'Geschafft.';
       q('.fin-stats').textContent = `${notes.length} Zettel · ${v.actions.length} Action${v.actions.length === 1 ? '' : 's'} · ${parts.length} ${parts.length === 1 ? 'Person' : 'Leute'} · ${fmt?.name || ''}`;
-      if (!celebrated) { celebrated = true; setTimeout(() => confetti(q('.fin-title')), 250); }
+      const bar = endedBar(v);
+      if (sig.bar !== bar) { sig.bar = bar; q('.fin-open').innerHTML = bar; q('.fin-open').hidden = !bar; }
+      const keep = keepNote(v);
+      if (sig.keep !== keep) { sig.keep = keep; q('.fin-keep').textContent = keep; }
+      if (!celebrated && !v.archive) { celebrated = true; setTimeout(() => confetti(q('.fin-title')), 250); }
 
       const acts = v.actions.length ? v.actions.map((a) => `
         <li class="act">

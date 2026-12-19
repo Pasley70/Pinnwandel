@@ -187,7 +187,7 @@ export function itemPanel(ctx, opts = {}) {
     const tm = matBadge(it, dor, true);
     if (sig.tm !== tm) { sig.tm = tm; q('.it-mat').innerHTML = tm; }
 
-    const notes = it.notes.length ? it.notes.map((n) => `<li class="${n.mine ? 'mine' : ''}"><p>${para(n.text)}</p>${n.mine ? '<span class="n-du">du</span>' : ''}${n.mine || v.isMod ? `<button data-unnote="${n.id}" aria-label="Notiz löschen" title="Löschen">${icon('x')}</button>` : ''}</li>`).join('')
+    const notes = it.notes.length ? it.notes.map((n) => `<li class="${n.mine ? 'mine' : ''}"><p>${para(n.text)}</p>${n.mine ? '<span class="n-du">du</span>' : ''}${(n.mine || v.isMod) && v.phase !== 'ended' ? `<button data-unnote="${n.id}" aria-label="Notiz löschen" title="Löschen">${icon('x')}</button>` : ''}</li>`).join('')
       : '<li class="empty">Noch keine Notizen.</li>';
     if (sig.notes !== notes) { sig.notes = notes; q('.inotes').innerHTML = notes; }
     q('.it-cnt').textContent = it.notes.length || '';
