@@ -33,6 +33,8 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 - „Wer?“ bei den Actions und „Typ“ beim Item zeigten Safaris graue Vorschlagsliste statt einer normalen Auswahl. Beide
   sind jetzt Auswahlfelder wie alle anderen, freie Eingabe über „Jemand anderes …“ oder „Anderer Typ …“. Bei „Wer?“ steht
   die Moderation jetzt mit in der Liste.
+- Abschluss beim Schätzen: Beim Ziehen des Strichs erschien rechts ein zweiter Scrollbalken, und die gezogene Linie war
+  nicht zu sehen. Jetzt folgt sie dem Zeiger wie die Items, und die Seite bleibt, wie sie ist.
 - Die Reaktionsleiste verdeckte in Lobby und Vorbereitung Einstellungen. Reaktionen gibt es jetzt erst, wenn es losgeht.
 - Auf dem Handy lagen die Bühnen-Karte der Retro und die Karte im Schritt „Klären“ (Bucket System) für die Moderation
   hinter der eingeklappten Regie. Jetzt stehen sie darüber.

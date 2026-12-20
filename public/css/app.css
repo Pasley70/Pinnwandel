@@ -1384,7 +1384,8 @@ select.pick:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4
 .ef-grip { flex: none; display: grid; place-items: center; width: 24px; height: 30px; margin: -2px -6px; border-radius: 8px; color: var(--ink-3); cursor: grab; touch-action: none; }
 .ef-grip:hover, .ef-grip:focus-visible { color: var(--ink); background: var(--bg); }
 .ef-list .lifted { opacity: .28; }
-.ef-ghost { position: fixed; top: 0; z-index: 200; margin: 0; list-style: none; pointer-events: none; animation: none; box-shadow: var(--sh-3); background: var(--surface); }
+/* body > …: sonst gewinnt beim Strich das spätere .ef-cut { position: relative }, die Kopie landet unter dem Raum und verlängert die Seite */
+body > .ef-ghost { position: fixed; top: 0; z-index: 200; margin: 0; list-style: none; pointer-events: none; animation: none; box-shadow: var(--sh-3); background: var(--surface); }
 .efin.sorting, .efin.sorting * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
 .ef-cut { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 5px 0; }
 .ef-cut::before { content: ''; position: absolute; left: 0; right: 0; top: 19px; height: 2px; border-radius: 2px; background: var(--ink); }
