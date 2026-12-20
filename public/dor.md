@@ -1,7 +1,7 @@
 # Definition of Ready
 
 Standard-Vorlage. Anpassen, dann als `dor.md` neben `index.html` ablegen (gilt für alle) –
-oder im Tool unter „Definition of Ready“ hochladen (gilt für diesen Browser).
+oder beim Schätzen in der Vorbereitung hochladen (gilt für den Raum, auf Wunsch auch für neue).
 
 Regeln für dieses Dokument:
 - `## Story` und `## Epic` trennen die beiden Checklisten. Features und Enabler nutzen die Epic-Liste.

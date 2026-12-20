@@ -3,7 +3,7 @@
 // wenn nebenan jemand eine Karte legt.
 
 import { icon } from '../formats.js';
-import { esc } from '../util.js';
+import { esc, field } from '../util.js';
 import { maturity, critsFor } from '../dor.js';
 import { typeTone, wsjfOf, scaleValues, wsjfScale, wsjfLabel } from '../estimate.js';
 
@@ -101,7 +101,7 @@ export function itemPanel(ctx, opts = {}) {
     <div class="ipane" data-pane="notes">
       <ul class="inotes"></ul>
       <form class="inote-form" autocomplete="off">
-        <textarea name="text" rows="2" maxlength="280" placeholder="Was fehlt? Was ist offen? Wer klärt es?"></textarea>
+        <textarea ${field('text')} rows="2" maxlength="280" placeholder="Was fehlt? Was ist offen? Wer klärt es?"></textarea>
         <button class="btn sm primary" type="submit">${icon('plus')} Notiz</button>
       </form>
       <p class="inote-foot">${icon('lock')} Notizen sind anonym. Sie bleiben hier und gehen nicht zurück nach Jira.</p>

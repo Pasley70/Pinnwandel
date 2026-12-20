@@ -2,7 +2,7 @@
 // darunter der Tisch mit den verdeckten Karten, unten die eigene Hand.
 
 import { icon } from '../formats.js';
-import { esc, avatar } from '../util.js';
+import { esc, avatar, field } from '../util.js';
 import { METHODS, deckOf, pokerStats, VERDICT, EXTRAS } from '../estimate.js';
 import { itemPanel, itemById, keyTag, matBadge, STATE_LABEL, specialHints, short } from './estparts.js';
 import { toast, confetti } from './common.js';
@@ -13,7 +13,7 @@ export function pokerScreen(el, ctx) {
     <aside class="panel pk-queue">
       <div class="panel-head"><h2>Items</h2><span class="muted pk-prog"></span></div>
       <ol class="pk-list"></ol>
-      <form class="pk-add" autocomplete="off" hidden><input name="title" maxlength="200" placeholder="+ Item hinzufügen"></form>
+      <form class="pk-add" autocomplete="off" hidden><input ${field('title')} maxlength="200" placeholder="+ Item hinzufügen"></form>
     </aside>
     <section class="pk-main">
       <div class="pk-scroll">

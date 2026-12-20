@@ -1,14 +1,12 @@
 // Startseite: Raum betreten (Teilnehmende) oder Raum erstellen (Moderation) – für Retro oder Schätzen.
-// Dazu: gespeicherte Räume der Moderation und die Definition of Ready dieses Browsers verwalten.
+// Dazu: die gespeicherten Räume der Moderation.
 
 import { icon } from '../formats.js';
-import { esc, genCode, normCode, ago, left, download } from '../util.js';
+import { esc, genCode, normCode, ago, left, field } from '../util.js';
 import { listHosted, loadHosted, forgetHosted, isRoomOpen, KEEP_DAYS } from '../rooms.js';
 import { APP_NAME, ENV, BUILD } from '../config.js';
-import { activeDor, saveOwnDor, resetOwnDor, dorTemplateFile, FALLBACK } from '../dor.js';
 import { LOGO, toast } from './common.js';
 import { openNetCheck } from './netui.js';
-import { modal } from './estparts.js';
 
 /** Neuer Code, unter dem in diesem Browser noch kein Raum gespeichert ist. */
 const freeCode = () => { let c; do c = genCode(); while (loadHosted(c)); return c; };
@@ -61,9 +59,9 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onMode, mode, 
         <span class="eyebrow">Teilnehmen</span>
         <h2>Raum betreten</h2>
         <label class="field"><span>Einladungs-Code</span>
-          <input name="code" required spellcheck="false" autocapitalize="characters" placeholder="z. B. OTTER-KEKS-427" value="${esc(prefill.code || '')}"></label>
+          <input ${field('code')} required spellcheck="false" autocapitalize="characters" placeholder="z. B. OTTER-KEKS-427" value="${esc(prefill.code || '')}"></label>
         <label class="field"><span>Dein Name</span>
-          <input name="name" required maxlength="24" placeholder="So sehen dich die anderen" value="${esc(prefill.name || '')}"></label>
+          <input ${field('name')} required maxlength="24" placeholder="So sehen dich die anderen" value="${esc(prefill.name || '')}"></label>
         <button class="btn primary big" type="submit">Rein da ${icon('arrow')}</button>
         ${mode === 'local' ? '' : `<button class="link land-check" type="button" data-netcheck>Klappt es nicht? Verbindung testen</button>`}
       </form>
@@ -76,12 +74,12 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onMode, mode, 
           <label><input type="radio" name="kind" value="est"><span>${icon('cards')}<b>Schätzen</b><small>Poker, Bucket, WSJF, Reife-Check</small></span></label>
         </div>
         <label class="field"><span>Titel</span>
-          <input name="title" required maxlength="60" placeholder="${PLACEHOLDER.retro}"></label>
+          <input ${field('title')} required maxlength="60" placeholder="${PLACEHOLDER.retro}"></label>
         <label class="field"><span>Einladungs-Code</span>
-          <span class="code-row"><input name="code" required maxlength="24" spellcheck="false" value="${freeCode()}">
+          <span class="code-row"><input ${field('code')} required maxlength="24" spellcheck="false" value="${freeCode()}">
           <button type="button" class="icon-btn" data-reroll title="Neuen Code würfeln" aria-label="Neuen Code würfeln">${icon('dice')}</button></span></label>
         <label class="field"><span>Dein Name <em>optional</em></span>
-          <input name="name" maxlength="24" placeholder="Moderation"></label>
+          <input ${field('name')} maxlength="24" placeholder="Moderation"></label>
         <button class="btn big" type="submit">Raum öffnen</button>
       </form>
     </section>
@@ -89,15 +87,9 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onMode, mode, 
     <section class="resume" aria-label="Deine Räume" hidden></section>
 
     <footer class="land-foot">
-      <div class="facts">
-        <span>${icon('lock')} Daten bleiben in euren Browsern</span>
-        <span>${icon('users')} Gemacht für 5–15 Leute</span>
-        <button class="fact-btn" data-dor>${icon('clipboard')} Definition of Ready</button>
-        <span class="land-legal"><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></span>
-        ${BUILD.version ? `<span class="build" title="${esc([BUILD.commit, BUILD.date].filter(Boolean).join(' · '))}">${esc(BUILD.version)}</span>` : ''}
-      </div>
       <label class="demo"><input type="checkbox" data-demo ${mode === 'local' ? 'checked' : ''}>
-        Demo-Modus <em>– läuft nur in Tabs dieses Browsers, ganz ohne Netz</em></label>
+        <span>Demo-Modus <em>– läuft nur in Tabs dieses Browsers, ganz ohne Netz</em></span></label>
+      <span class="land-legal">${BUILD.version ? `<span class="build" title="${esc([BUILD.commit, BUILD.date].filter(Boolean).join(' · '))}">${esc(BUILD.version)}</span>` : ''}<a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></span>
     </footer>
   </main>`;
 
@@ -142,58 +134,7 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onMode, mode, 
     drawSaved();
   });
   root.querySelector('[data-demo]').addEventListener('change', (e) => onMode(e.target.checked ? 'local' : 'peer'));
-  root.querySelector('[data-dor]').addEventListener('click', dorAdmin);
   root.querySelector('[data-netcheck]')?.addEventListener('click', openNetCheck);
 
   if (prefill.code && !prefill.name) join.name.focus();
-}
-
-/** Definition of Ready verwalten: ansehen, Vorlage laden, eigene hochladen, zurücksetzen. */
-function dorAdmin() {
-  const m = modal({ title: 'Definition of Ready', wide: true });
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = '.md,.markdown,.txt,.json';
-  input.hidden = true;
-  m.el.appendChild(input);
-
-  const draw = () => {
-    const d = activeDor();
-    const list = (arr) => `<ol class="dor-view">${arr.map((c) => `<li><span>${esc(c.text)}${c.must ? ' <em class="must">Pflicht</em>' : ''}</span>${c.hint ? `<small>${esc(c.hint)}</small>` : ''}</li>`).join('')}</ol>`;
-    m.setTitle(d.name);
-    m.body.innerHTML = `
-      <p class="dor-active">${icon('clipboard')} Aktiv: <b>${esc(d.source)}</b> · gilt für neue Schätz-Räume aus diesem Browser.</p>
-      <div class="dor-cols"><section><h4>Story</h4>${list(d.sets.story)}</section><section><h4>Epic · Feature · Enabler</h4>${list(d.sets.epic)}</section></div>
-      <div class="modal-foot left">
-        <button class="btn sm" data-dl>${icon('download')} Als Vorlage laden (.md)</button>
-        <button class="btn sm primary" data-up>${icon('upload')} Eigene hochladen</button>
-        ${d.own ? `<button class="btn sm ghost" data-reset>${icon('reset')} Zurück zur Standard-Vorlage</button>` : ''}
-      </div>
-      <details class="howto"><summary>Für alle im Team (Admin)</summary>
-        <ol>
-          <li>Vorlage laden und anpassen. Eine Zeile pro Kriterium, als Liste: <code>- [ ] Akzeptanzkriterien sind testbar. (Pflicht)</code></li>
-          <li><code>## Story</code> und <code>## Epic</code> trennen die beiden Listen. Text nach „ – “ ist ein Hilfetext.</li>
-          <li>Als <code>dor.md</code> neben <code>index.html</code> auf den Server legen. Dann gilt sie für alle, die das Tool von dort öffnen.</li>
-          <li>„Eigene hochladen“ hier gilt nur für diesen Browser und hat Vorrang. In der Vorbereitung lässt sich zusätzlich eine DoR nur für einen Raum laden.</li>
-        </ol></details>`;
-  };
-  draw();
-
-  m.body.addEventListener('click', async (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    if (b.hasAttribute('data-dl')) download('dor.md', dorTemplateFile() || FALLBACK);
-    else if (b.hasAttribute('data-up')) input.click();
-    else if (b.hasAttribute('data-reset')) { await resetOwnDor(); toast('Standard gilt wieder.'); draw(); }
-  });
-  input.addEventListener('change', async () => {
-    const f = input.files?.[0];
-    input.value = '';
-    if (!f) return;
-    try {
-      const d = saveOwnDor(await f.text(), f.name);
-      toast(`Übernommen: ${d.sets.story.length} Story- und ${d.sets.epic.length} Epic-Kriterien.`);
-      draw();
-    } catch (err) { toast(err.message || 'Die Datei ließ sich nicht lesen.'); }
-  });
 }

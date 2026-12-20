@@ -84,6 +84,14 @@ export function left(ts) {
   return h < 24 ? `noch ${h} h` : `noch ${Math.round(h / 24)} ${Math.round(h / 24) === 1 ? 'Tag' : 'Tage'}`;
 }
 
+let fieldNo = 0;
+/**
+ * Attribute für ein Textfeld ohne Vorschläge des Browsers: `<input ${field('name')} …>`.
+ * Safari übergeht autocomplete="off" und bietet bei „Name“, „Titel“ usw. Kontaktdaten an. Nur Felder, die es für
+ * Suchfelder hält („search“ als Wort in name oder id), lässt es in Ruhe. Darum steht das Wort in der id.
+ */
+export const field = (name) => `name="${name}" id="search-${name}-${++fieldNo}" autocomplete="off"`;
+
 export async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch { /* Fallback unten */ }
   const ta = document.createElement('textarea');

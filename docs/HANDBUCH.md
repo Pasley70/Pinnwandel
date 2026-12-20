@@ -200,10 +200,14 @@ Markdown-Checkliste mit `## Story` und `## Epic` (Features und Enabler nutzen di
 
 Welche DoR gilt (erste, die vorhanden ist):
 
-1. **Für diesen Raum** hochgeladen (Vorbereitung → „Eigene für diesen Raum“)
-2. **Für diesen Browser** hochgeladen (Startseite → „Definition of Ready“)
+1. **Für diesen Raum** hochgeladen
+2. **Für neue Räume** gemerkt (Häkchen beim Hochladen, nur in diesem Browser)
 3. **Für alle:** `dor.md` auf dem Server – das ist der Weg für Admins
 4. Eingebaute Vorlage (gleicher Inhalt wie `dor.md`)
+
+Ansehen und ersetzen kann sie nur die Moderation, in der Vorbereitung jeder Schätz-Methode: unter den Items →
+„Ansehen oder ersetzen“. Dort gibt es auch die Vorlage zum Herunterladen und den Weg zurück zur Standard-Vorlage.
+Teilnehmende sehen die Kriterien am Item, Reiter „Reife“.
 
 Reifegrad je Item: **Bereit** = alle Pflicht-Kriterien und mind. 80 % erfüllt ·
 **Fast bereit** = keine Pflicht offen, mind. 50 % · sonst **Nicht bereit** · „Trifft nicht zu“ zählt nicht mit.

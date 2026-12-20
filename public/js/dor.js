@@ -2,7 +2,7 @@
 //
 // Woher kommt die DoR? (die erste, die es gibt)
 //   1. Eigene, im Raum hochgeladen (Vorbereitung)        → nur dieser Raum
-//   2. Eigene, unter „Definition of Ready“ hochgeladen   → dieser Browser (localStorage)
+//   2. Eigene, dabei „für neue Räume merken“ angehakt    → dieser Browser (localStorage)
 //   3. dor.md neben index.html auf dem Server            → alle, die das Tool von dort öffnen (Admin)
 //   4. Eingebaute Standard-Vorlage (FALLBACK unten, gleicher Inhalt wie dor.md im Repo)
 //
@@ -13,8 +13,9 @@ import { DOR_URL, NS } from './config.js';
 
 const KEY = `${NS}:dor`;
 const MAX_CRIT = 30;
+export const DOR_NAME = 'Definition of Ready';
 
-export const FALLBACK = `# Definition of Ready
+const FALLBACK = `# Definition of Ready
 
 ## Story
 
@@ -105,7 +106,7 @@ function finish(name, story, epic) {
   const dedupe = (a) => { const seen = new Set(); return a.filter((c) => !seen.has(c.id) && seen.add(c.id)).slice(0, MAX_CRIT); };
   story = dedupe(story);
   if (!story.length) throw new Error('Keine Kriterien gefunden. Eine Zeile pro Kriterium, als Liste („- …“).');
-  return { name: name || 'Definition of Ready', sets: { story, epic: dedupe(epic || story) } };
+  return { name: name || DOR_NAME, sets: { story, epic: dedupe(epic || story) } };
 }
 
 /** Eine DoR aus dem Netz (Gast-Sicht) vor dem Speichern im Raum prüfen und begrenzen. */
@@ -115,7 +116,7 @@ export function sanitizeDor(d) {
     const story = list(d?.sets?.story);
     if (!story.length) return null;
     const epic = list(d?.sets?.epic);
-    return { name: clean(d?.name, 80) || 'Definition of Ready', source: clean(d?.source, 40) || 'Eigene', sets: { story, epic: epic.length ? epic : story } };
+    return { name: clean(d?.name, 80) || DOR_NAME, source: clean(d?.source, 40) || 'Eigene', sets: { story, epic: epic.length ? epic : story } };
   } catch { return null; }
 }
 
@@ -195,4 +196,3 @@ export function maturity(item, dor) {
   return { level, ...LEVELS[level], pct, met, miss, na, open, count: list.length, missing };
 }
 
-export function dorTemplateFile() { return activeDor().text || FALLBACK; }

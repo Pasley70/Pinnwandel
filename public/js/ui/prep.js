@@ -1,11 +1,11 @@
 // Vorbereitung beim Schätzen (Lobby): Methode wählen, Skala einstellen, Items laden (Jira-Export,
-// Einfügen, von Hand), Definition of Ready festlegen. Teilnehmende sehen Methode, Regeln und die Items.
+// Einfügen, von Hand), Definition of Ready ansehen und ersetzen. Teilnehmende sehen Methode, Regeln und die Items.
 
 import { icon, levelDots } from '../formats.js';
-import { esc } from '../util.js';
+import { esc, field, download } from '../util.js';
 import { METHODS, METHOD_ORDER, SCALES, SCALE_ORDER, EXTRAS, WSJF_SCALES, WSJF_SCALE_ORDER, wsjfScale, scaleLabel, deckOf, EPIC_TYPES } from '../estimate.js';
 import { FIELDS, readFile, readPaste, readList, analyze, toItems } from '../importer.js';
-import { parseDor } from '../dor.js';
+import { parseDor, activeDor, saveOwnDor, resetOwnDor, roomDor, dorToMd, DOR_NAME } from '../dor.js';
 import { kindSwitch, whoRenderer, inviteRenderer } from './lobby.js';
 import { itemPanel, itemById, keyTag, typeBadge, matBadge, modal, deckPreview, wsjfPreview, short } from './estparts.js';
 import { toast } from './common.js';
@@ -29,6 +29,7 @@ export function prepScreen(el, ctx) {
         <div class="pr-drop" hidden></div>
         <ol class="pr-list"></ol>
         <div class="pr-foot" hidden></div>
+        <div class="pr-dor" hidden></div>
       </section>
       <div class="lobby-bar pr-bar"></div>
     </div>
@@ -39,7 +40,6 @@ export function prepScreen(el, ctx) {
         <ul class="who-list"></ul>
         <p class="who-empty" hidden>Noch leer hier. Die anderen holen sicher noch Kaffee.</p>
       </section>
-      <section class="card pr-dor"></section>
     </aside>
   </main>
   <input type="file" class="pr-file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xls,.html,.htm" hidden>
@@ -52,6 +52,7 @@ export function prepScreen(el, ctx) {
   let v = null;
   let imp = null; // laufender Import: { name, header, body, map, off: Set(Typ), skip: Set(Zeile) }
   let dlg = null, dlgPanel = null, dlgId = null;
+  let dorDlg = null, dorKeep = true; // DoR-Dialog; Häkchen „für neue Räume merken“
 
   /* ---------- Eingaben ---------- */
 
@@ -74,8 +75,7 @@ export function prepScreen(el, ctx) {
     else if (d.del) ctx.send({ t: 'e:del', id: d.del });
     else if (b.hasAttribute('data-clear')) { if (confirm(`Alle ${v.est.items.length} Items entfernen?`)) ctx.send({ t: 'e:clear' }); }
     else if (b.hasAttribute('data-start')) ctx.send({ t: 'start', f: v.est.method });
-    else if (b.hasAttribute('data-dor-view')) dorDialog();
-    else if (b.hasAttribute('data-dor-up')) q('.pr-dorfile').click();
+    else if (b.hasAttribute('data-dor') && v.isMod) dorDialog();
     else if (d.impType !== undefined) { const t = d.impType; imp.off.has(t) ? imp.off.delete(t) : imp.off.add(t); renderImport(); }
     else if (b.hasAttribute('data-imp-cancel')) { imp = null; renderImport(); }
     else if (b.hasAttribute('data-imp-go')) importGo();
@@ -103,9 +103,13 @@ export function prepScreen(el, ctx) {
     e.target.value = '';
     if (!f) return;
     try {
-      const d = parseDor(await f.text(), f.name);
+      const text = await f.text();
+      const d = parseDor(text, f.name); // wirft bei Unsinn
       ctx.send({ t: 'e:dorset', dor: { ...d, source: `Eigene (${short(f.name, 30)})` } });
-      toast(`DoR übernommen: ${d.sets.story.length} Story- und ${d.sets.epic.length} Epic-Kriterien.`);
+      let kept = true;
+      if (dorKeep) try { saveOwnDor(text, f.name); } catch { kept = false; }
+      toast(`DoR übernommen: ${d.sets.story.length} Story- und ${d.sets.epic.length} Epic-Kriterien.${kept ? '' : ' Merken ging nicht, sie gilt nur für diesen Raum.'}`);
+      drawDor();
     } catch (err) { toast(err.message || 'Die Datei ließ sich nicht lesen.'); }
   });
 
@@ -185,7 +189,7 @@ export function prepScreen(el, ctx) {
     const m = modal({ title: 'Items einfügen' });
     m.body.innerHTML = `
       <p class="muted">Aus Jira oder Excel kopierte Zeilen (mit Kopfzeile) – oder eine einfache Liste, ein Item pro Zeile: <code>ABC-12 Login per SSO</code></p>
-      <textarea class="paste-ta" rows="10" placeholder="ABC-12 Login per SSO&#10;ABC-13 Passwort zurücksetzen&#10;Export als PDF"></textarea>
+      <textarea class="paste-ta" ${field('list')} rows="10" placeholder="ABC-12 Login per SSO&#10;ABC-13 Passwort zurücksetzen&#10;Export als PDF"></textarea>
       <div class="modal-foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-go>Weiter ${icon('arrow')}</button></div>`;
     const ta = m.body.querySelector('textarea');
     ta.focus();
@@ -206,11 +210,11 @@ export function prepScreen(el, ctx) {
     const m = modal({ title: it ? 'Item bearbeiten' : 'Item hinzufügen', wide: true });
     m.body.innerHTML = `
       <form class="edit-form" autocomplete="off">
-        <div class="edit-row"><label class="field"><span>Key <em>optional</em></span><input name="key" maxlength="40" placeholder="ABC-123" value="${esc(it?.key || '')}"></label>
-          <label class="field"><span>Typ</span><input name="type" list="pr-types" maxlength="30" value="${esc(it?.type || 'Story')}"></label></div>
-        <label class="field"><span>Titel</span><input name="title" required maxlength="200" value="${esc(it?.title || '')}"></label>
-        <label class="field"><span>Beschreibung</span><textarea name="desc" rows="5" maxlength="3000">${esc(it?.desc || '')}</textarea></label>
-        <label class="field"><span>Akzeptanzkriterien</span><textarea name="ac" rows="4" maxlength="2000">${esc(it?.ac || '')}</textarea></label>
+        <div class="edit-row"><label class="field"><span>Key <em>optional</em></span><input ${field('key')} maxlength="40" placeholder="ABC-123" value="${esc(it?.key || '')}"></label>
+          <label class="field"><span>Typ</span><input ${field('type')} list="pr-types" maxlength="30" value="${esc(it?.type || 'Story')}"></label></div>
+        <label class="field"><span>Titel</span><input ${field('title')} required maxlength="200" value="${esc(it?.title || '')}"></label>
+        <label class="field"><span>Beschreibung</span><textarea ${field('desc')} rows="5" maxlength="3000">${esc(it?.desc || '')}</textarea></label>
+        <label class="field"><span>Akzeptanzkriterien</span><textarea ${field('ac')} rows="4" maxlength="2000">${esc(it?.ac || '')}</textarea></label>
         <datalist id="pr-types">${TYPES.map((t) => `<option value="${t}">`).join('')}</datalist>
         <div class="modal-foot"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary" type="submit">${it ? 'Speichern' : `${icon('plus')} Hinzufügen`}</button></div>
       </form>`;
@@ -241,12 +245,51 @@ export function prepScreen(el, ctx) {
     dlgPanel.update(itemById(v, id), v);
   }
 
+  /** Definition of Ready: ansehen, als Vorlage laden, durch eine eigene ersetzen, zurücksetzen. Nur Moderation. */
   function dorDialog() {
+    dorDlg = modal({ title: DOR_NAME, wide: true, onClose: () => { dorDlg = null; sig.dorDlg = null; } });
+    dorDlg.body.addEventListener('click', async (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.hasAttribute('data-dl')) download('dor.md', dorToMd(v.est.dor));
+      else if (b.hasAttribute('data-up')) q('.pr-dorfile').click();
+      else if (b.hasAttribute('data-reset')) {
+        ctx.send({ t: 'e:dorset', dor: roomDor(await resetOwnDor()) });
+        toast('Die Standard-Vorlage gilt wieder, hier und für neue Räume.');
+        drawDor();
+      }
+    });
+    dorDlg.body.addEventListener('change', (e) => { if (e.target.matches('[data-keep]')) dorKeep = e.target.checked; });
+    drawDor();
+  }
+
+  function drawDor() {
+    if (!dorDlg) return;
     const d = v.est.dor;
-    const m = modal({ title: d.name, wide: true });
+    const own = activeDor().own || /^Eigene/.test(d.source || '');
     const list = (arr) => `<ol class="dor-view">${arr.map((c) => `<li><span>${esc(c.text)}${c.must ? ' <em class="must">Pflicht</em>' : ''}</span>${c.hint ? `<small>${esc(c.hint)}</small>` : ''}</li>`).join('')}</ol>`;
-    m.body.innerHTML = `<p class="muted">${esc(d.source || '')} · Bereit heißt: alle Pflicht-Kriterien erfüllt und mindestens 80 % insgesamt. „Trifft nicht zu“ zählt nicht mit.</p>
-      <div class="dor-cols"><section><h4>Story</h4>${list(d.sets.story)}</section><section><h4>Epic · Feature · Enabler</h4>${list(d.sets.epic)}</section></div>`;
+    const html = `
+      <p class="dor-active">${icon('clipboard')} <span>In diesem Raum gilt: <b>${esc(d.source || '')}</b></span></p>
+      <div class="dor-cols"><section><h4>Story</h4>${list(d.sets.story)}</section><section><h4>Epic · Feature · Enabler</h4>${list(d.sets.epic)}</section></div>
+      <p class="muted">Bereit heißt: alle Pflicht-Kriterien erfüllt und mindestens 80 % insgesamt. „Trifft nicht zu“ zählt nicht mit.</p>
+      <div class="dor-own">
+        <div class="modal-foot left">
+          <button class="btn sm primary" data-up>${icon('upload')} Eigene hochladen</button>
+          <button class="btn sm" data-dl>${icon('download')} Als Vorlage laden (.md)</button>
+          ${own ? `<button class="btn sm ghost" data-reset>${icon('reset')} Zurück zur Standard-Vorlage</button>` : ''}
+        </div>
+        <label class="set-check"><input type="checkbox" data-keep ${dorKeep ? 'checked' : ''}> <span>Hochgeladene für neue Räume merken <span class="set-h">– nur in diesem Browser</span></span></label>
+      </div>
+      <details class="howto"><summary>Eigene DoR schreiben</summary>
+        <ol>
+          <li>Vorlage laden und anpassen. Eine Zeile pro Kriterium, als Liste: <code>- [ ] Akzeptanzkriterien sind testbar. (Pflicht)</code></li>
+          <li><code>## Story</code> und <code>## Epic</code> trennen die beiden Listen. Text nach „ – “ ist ein Hilfetext.</li>
+          <li>Für alle im Team: Als <code>dor.md</code> neben <code>index.html</code> auf den Server legen (Admin). Eine eigene hat Vorrang.</li>
+        </ol></details>`;
+    if (sig.dorDlg === html) return;
+    sig.dorDlg = html;
+    dorDlg.setTitle(d.name);
+    dorDlg.body.innerHTML = html;
   }
 
   /* ---------- Zeichnen ---------- */
@@ -310,7 +353,7 @@ export function prepScreen(el, ctx) {
     const modRow = ['poker', 'bucket'].includes(m) ? `
       <div class="set-row"><span class="set-l">Moderation</span><label class="set-check"><input type="checkbox" data-modvotes ${e.modVotes ? 'checked' : ''}> schätzt mit <span class="set-h">– nur, wenn du selbst mitbaust</span></label></div>` : '';
     const info = m === 'wsjf' ? `<p class="set-info">${icon('scale')} ${esc(ws.info)}</p>`
-      : m === 'dor' ? `<p class="set-info">${icon('clipboard')} Geprüft wird gegen <b>${esc(e.dor.name)}</b> (${esc(e.dor.source || '')}). Eigene DoR rechts hochladen.</p>` : '';
+      : m === 'dor' ? `<p class="set-info">${icon('clipboard')} Geprüft wird gegen <b>${esc(e.dor.name)}</b> (${esc(e.dor.source || '')}). <button class="link" data-dor>Ansehen oder ersetzen</button></p>` : '';
     const html = `<div class="panel-head"><h2>Einstellungen</h2><span class="muted">${esc(METHODS[m].name)}</span></div>${m === 'wsjf' ? wsjfRows + info : info}${scaleRows}${pokerRows}${tbRows}${modRow}`;
     if (sig.set !== html || force) { sig.set = html; box.innerHTML = html; }
   }
@@ -347,15 +390,16 @@ export function prepScreen(el, ctx) {
     if (sig.foot !== fh) { sig.foot = fh; foot.innerHTML = fh; }
   }
 
+  /** Zeile unter den Items, nur für die Moderation. Teilnehmende sehen die Kriterien am Item (Reiter „Reife“). */
   function renderDor() {
+    const box = q('.pr-dor');
+    box.hidden = !v.isMod;
+    if (!v.isMod) return;
     const d = v.est.dor;
-    const html = `
-      <span class="eyebrow">${icon('clipboard')} Definition of Ready</span>
-      <b class="pd-name">${esc(d.name)}</b>
-      <p class="pd-src">${esc(d.source || '')} · Story ${d.sets.story.length} · Epic ${d.sets.epic.length} Kriterien</p>
-      <div class="pd-btns"><button class="btn sm" data-dor-view>${icon('eye')} Ansehen</button>${v.isMod ? `<button class="btn sm ghost" data-dor-up>${icon('upload')} Eigene für diesen Raum</button>` : ''}</div>
-      <p class="pd-h">Reife prüfen geht bei jedem Item: Reiter „Reife“.</p>`;
-    if (sig.dor !== html) { sig.dor = html; q('.pr-dor').innerHTML = html; }
+    const html = `${icon('clipboard')}<span class="pd-t"><b>${DOR_NAME}</b>
+      <small>${d.name !== DOR_NAME ? `${esc(d.name)} · ` : ''}${esc(d.source || '')} · ${d.sets.story.length} Story- und ${d.sets.epic.length} Epic-Kriterien</small></span>
+      <button class="btn sm" data-dor>${icon('eye')} Ansehen oder ersetzen</button>`;
+    if (sig.dor !== html) { sig.dor = html; box.innerHTML = html; }
   }
 
   function renderBar() {
@@ -395,8 +439,9 @@ export function prepScreen(el, ctx) {
       who(v);
       invite(v);
       if (imp) q('.imp-foot') && renderImportFoot();
+      drawDor();
       if (dlgPanel && dlgId) { const it = itemById(v, dlgId); if (it) dlgPanel.update(it, v); else dlg?.close(); }
     },
-    destroy() { dlg?.close(); },
+    destroy() { dlg?.close(); dorDlg?.close(); },
   };
 }

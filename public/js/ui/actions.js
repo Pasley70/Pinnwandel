@@ -2,7 +2,7 @@
 
 import { FORMATS, zoneOf, icon } from '../formats.js';
 import { stacks, stackText } from '../stacks.js';
-import { esc } from '../util.js';
+import { esc, field } from '../util.js';
 
 const short = (t, n) => (t.length > n ? t.slice(0, n) + '…' : t);
 
@@ -24,10 +24,10 @@ export function actionsScreen(el, ctx) {
         <div class="panel-head"><h2>Actions <span class="cnt"></span></h2><span class="muted">Was? Wer? Bis wann?</span></div>
         <form class="act-form" autocomplete="off">
           <div class="act-ref" hidden></div>
-          <textarea name="text" rows="2" maxlength="200" required></textarea>
+          <textarea ${field('text')} rows="2" maxlength="200" required></textarea>
           <div class="act-row">
-            <label class="mini">${icon('user')}<input name="owner" list="act-people" maxlength="40" placeholder="Wer?"></label>
-            <label class="mini">${icon('clock')}<input name="due" maxlength="40" placeholder="Bis wann?"></label>
+            <label class="mini">${icon('user')}<input ${field('owner')} list="act-people" maxlength="40" placeholder="Wer?"></label>
+            <label class="mini">${icon('clock')}<input ${field('due')} maxlength="40" placeholder="Bis wann?"></label>
             <button class="btn primary" type="submit">${icon('plus')} Hinzufügen</button>
           </div>
           <datalist id="act-people"></datalist>

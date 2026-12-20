@@ -474,6 +474,8 @@ export function boardScreen(el, ctx) {
     ta.maxLength = 280;
     ta.rows = 2;
     ta.placeholder = 'Kurz & konkret …';
+    ta.name = 'search-note'; // keine Vorschläge von Safari, siehe field() in util.js
+    ta.autocomplete = 'off';
     ta.setAttribute('aria-label', 'Notiz-Text');
     body.replaceChildren(ta);
     const size = () => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; };
