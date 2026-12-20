@@ -17,8 +17,11 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 - Planning Poker: Der berechnete Wert ist nach dem Aufdecken grau statt schwarz markiert, denn er ist nur ein Vorschlag.
   Die Zeile darüber sagt, dass ein Klick übernimmt und zum nächsten Item springt. „Neue Runde“ heißt „Runde wiederholen“.
 - Der „Demo-Modus“ heißt jetzt „Nur in diesem Browser“. Er war nie eine Demo, sondern ein Raum ohne Netz für mehrere Tabs.
-- „Bühne starten“ ist in der Regie hervorgehoben und pulst kurz, bis die Bühne im jeweiligen Schritt einmal lief. Die
-  Hinweise nennen den Knopf jetzt beim Namen. Auch die eingeklappte Regie zeigt ihn, und solange die Bühne läuft ‹ ›.
+- Regie: „Weiter“ bleibt ruhig und wird erst hell, wenn der Schritt erledigt oder die Zeit um ist. Klicken geht immer. Beim
+  Besprechen ist zuerst „Bühne starten“ hell. Auch die eingeklappte Regie zeigt den Knopf, und solange die Bühne läuft ‹ ›.
+- Regie: höchstens drei Stichworte pro Schritt, und der Schrittname steht nur noch in der Kopfleiste (am Handy in der Regie).
+- Besprechen in der Retro (z. B. „Reflexion“): Für die Moderation entfällt die Hinweiszeile über dem Board. Teilnehmende
+  lesen den Hinweis aufs Stapeln nur noch einmal.
 
 ### Behoben
 - Bucket System und WSJF: Auf Laptops lagen die großen Stufen außerhalb des Bildschirms. Die Spalten füllen jetzt genau die

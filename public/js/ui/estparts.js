@@ -53,6 +53,27 @@ export function estStatus(v, st) {
   }
 }
 
+/** Ist der Schritt erledigt? Davon hängt ab, ob „Weiter“ in der Regie hell ist. */
+export function estReady(v, st) {
+  const e = v.est, items = e.items;
+  const parts = v.people.filter((p) => p.role === 'part' && p.online);
+  if (st.type === 'close') return parts.length > 0 && parts.every((p) => p.done);
+  if (!items.length) return false;
+  switch (st.type) {
+    case 'poker': return items.every((i) => i.state !== 'open');
+    case 'rank': return items.every((i) => wsjfOf(i.wsjf).score !== null);
+    case 'bucket': {
+      const val = (i) => (st.dim === 'est' ? i.est : i.wsjf[st.dim]);
+      if (st.mode === 'anchor') return items.some((i) => val(i) !== null);
+      if (st.mode === 'clarify') return !items.some((i) => i.hot);
+      if (st.mode === 'own') return items.every((i) => val(i) !== null);
+      if (st.dim !== 'est') return items.every((i) => val(i) !== null) && items.some((i) => val(i) === '1'); // kleinste Stufe besetzt
+      return false; // Gegenprüfen hat kein messbares Ende: Da zählt die Zeit
+    }
+    default: return false;
+  }
+}
+
 /* ---------- Modal ---------- */
 
 export function modal({ title, wide = false, onClose } = {}) {

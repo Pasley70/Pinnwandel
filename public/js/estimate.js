@@ -252,7 +252,7 @@ const RULES = (x = {}) => ({
 const CLOSE = (x = {}) => ({
   key: 'close', type: 'close', title: 'Abschluss', min: 4,
   hint: 'Ergebnis anschauen. Wie sicher sind wir?',
-  cue: ['Ergebnis zusammenfassen: geschätzt, offen, nicht bereit.', 'Reihenfolge ziehen. Strich setzen: Was nehmen wir uns vor?', 'Offene Fragen: wer klärt was bis wann?', 'Confidence: Wie sicher fühlen wir uns?', 'Ergebnis sichern. Jira bleibt unverändert.'],
+  cue: ['Zusammenfassen: geschätzt, offen, nicht bereit.', 'Reihenfolge ziehen. Strich setzen: Was nehmen wir uns vor?', 'Offene Fragen: wer klärt was bis wann?'],
   ...x,
 });
 const BUCKET = (x) => ({ type: 'bucket', dim: 'est', ...x });
@@ -263,7 +263,7 @@ const DIM = (id, min) => {
     hint: `${d.q} Kleinstes Item in die kleinste Stufe, die anderen im Vergleich.`,
     cue: id === 'size'
       ? ['Aufwand, nicht Dauer. Relativ zueinander.', 'Das kleinste Item bekommt die kleinste Stufe.', 'Liegt schon eine Schätzung vor? Als Anhalt nutzen.']
-      : ['Nur diese Spalte. Andere Werte ausblenden.', 'Das kleinste Item zuerst in die kleinste Stufe.', 'Alle dürfen schieben. Dann gemeinsam prüfen.', id === 'bv' ? 'Business Owner und PM haben hier das letzte Wort.' : 'Uneinig? Kurz begründen, dann entscheiden.'],
+      : ['Nur diese Spalte. Andere Werte ausblenden.', 'Alle dürfen schieben. Dann gemeinsam prüfen.', id === 'bv' ? 'Business Owner und PM haben hier das letzte Wort.' : 'Uneinig? Kurz begründen, dann entscheiden.'],
   });
 };
 
@@ -278,7 +278,7 @@ export const METHODS = {
       RULES({ cue: ['Ziel nennen: Welche Items schätzen wir heute?', 'Referenz-Story nennen, die alle kennen.', 'Regeln vorlesen. Fragen klären.'] }),
       { key: 'poker', type: 'poker', title: 'Schätzen', min: 3, perItem: true,
         hint: 'Item verstehen. Karte wählen. Gemeinsam aufdecken.',
-        cue: ['PO stellt das Item vor. Kurz.', 'Reif genug? Sonst zurückstellen.', 'Alle wählen still. Dann aufdecken.', 'Ausreißer erklären lassen. Die Leisen zuerst.', 'Timebox pro Item. Nach 3 Runden entscheiden.'] },
+        cue: ['PO stellt das Item vor. Unreif? „Nicht bereit“.', 'Alle wählen still. Dann aufdecken.', 'Ausreißer erklären lassen. Die Leisen zuerst.'] },
       CLOSE(),
     ],
     art: ART.poker,
@@ -339,7 +339,7 @@ export const METHODS = {
       RULES({ cue: ['Ziel nennen: Welche Items sind bereit?', 'DoR kurz zeigen. Pflicht-Kriterien betonen.'] }),
       { key: 'ready', type: 'poker', noVote: true, title: 'Prüfen', min: 3, perItem: true,
         hint: 'Item verstehen. Kriterien durchgehen. Lücken notieren.',
-        cue: ['PO stellt das Item vor.', 'Kriterien laut durchgehen.', 'Was fehlt? Als Notiz: wer klärt es bis wann.', 'Timebox pro Item.'] },
+        cue: ['PO stellt das Item vor.', 'Kriterien laut durchgehen.', 'Was fehlt? Als Notiz: wer klärt es bis wann.'] },
       CLOSE(),
     ],
     art: ART.dor,

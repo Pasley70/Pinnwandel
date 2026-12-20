@@ -57,13 +57,14 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
 | **Lobby** | Sieht, wer da ist und wer gewählt hat. Deckt auf, wenn alle gewählt haben – oder wartet. | Wählen geheim eines von 3 Formaten |
 | **Regeln** | „Los geht’s“ · sieht zusätzlich Tipps nur für die Moderation | Lesen: Worum geht’s, Spielregeln, Ablauf |
 | **Schreiben** | Sieht alle Zettel live | **Fokus**: eigene Zettel lesbar, fremde nur als Umriss. Bewegung und Tippen der anderen bleiben sichtbar. |
-| **Reflexion** | „Bühne starten“: Zettel oder Stapel nacheinander groß zeigen. Der Knopf ist hervorgehoben, bis die Bühne einmal lief – auch in der eingeklappten Regie. | Alles aufgedeckt, Gleiches stapeln |
+| **Reflexion** | „Bühne starten“: Zettel oder Stapel nacheinander groß zeigen. Der Knopf ist hell, bis die Bühne einmal lief – auch in der eingeklappten Regie. | Alles aufgedeckt, Gleiches stapeln |
 | **Punkten** | Sieht Summen live | 3 Punkte, geheim. Summen erst danach. |
 | **Actions** | Top-Themen → Action mit Wer & Bis wann | Ebenso |
 | **Abschluss** | Retro beenden, Ergebnis sichern | ROTI 1–5, Ergebnis sichern |
 
 Die **Regie** (dunkle Karte unten rechts) sagt der Moderation pro Schritt, was zu tun ist:
-Stichworte, Status („3/5 fertig“), Timer, Weiter. Verdeckt sie etwas, lässt sie sich einklappen oder
+höchstens drei Stichworte, Status („3/5 fertig“), Timer, Weiter. Hell ist immer nur der nächste sinnvolle Griff:
+„Weiter“ wird hell, wenn der Schritt erledigt oder die Zeit um ist, klicken geht jederzeit. Verdeckt sie etwas, lässt sie sich einklappen oder
 oben rechts andocken (Knöpfe oben in der Karte).
 
 ### Formate

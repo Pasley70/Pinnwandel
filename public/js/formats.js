@@ -3,7 +3,7 @@
 //   about    – Worum geht's? (für alle, in der Regel-Ansicht)
 //   modTips  – Tipps nur für die Moderation
 //   rules    – Spielregeln, kurz
-//   steps    – Ablauf; cue = Regie-Stichworte, hint = Text für alle
+//   steps    – Ablauf; cue = Regie-Stichworte (höchstens drei), hint = Text für alle
 //              zones (Schreiben & Besprechen) = offene Felder; die übrigen sind abgedunkelt und zu.
 //              Ohne zones ist alles offen. Die Moderation darf immer überall hin.
 
@@ -145,7 +145,7 @@ export const FORMATS = {
     steps: [
       STEP_RULES(),
       { key: 'collect', type: 'write', title: 'Sammeln', min: 7, focus: true, hint: 'Schreib still. Eine Idee pro Zettel.', cue: CUE_WRITE },
-      { key: 'reflect', type: 'discuss', title: 'Reflexion', min: 15, hint: 'Alles ist offen. Lesen, nachfragen, Gleiches stapeln.', cue: ['„Bühne starten“: Zettel für Zettel, Spalte für Spalte.', 'Erst verstehen, dann bewerten.', 'Gleiches aufeinanderziehen = Stapel.', 'Die Stillen zuerst fragen.'] },
+      { key: 'reflect', type: 'discuss', title: 'Reflexion', min: 15, hint: 'Alles ist offen. Lesen und nachfragen.', cue: ['„Bühne starten“: Zettel für Zettel.', 'Erst verstehen, dann bewerten. Die Stillen zuerst.', 'Gleiches aufeinanderziehen = Stapel.'] },
       STEP_VOTE(),
       STEP_ACTIONS(),
       STEP_CLOSE({ min: 4 }),
@@ -168,9 +168,9 @@ export const FORMATS = {
     steps: [
       STEP_RULES({ cue: ['Drei Fragen, strikt nacheinander.', 'Erst Fakten. Deutung kommt später.', 'Ziel nennen: Worauf schauen wir zurück?'] }),
       { key: 'what', type: 'write', title: 'Was?', min: 7, focus: true, zones: ['what'], hint: 'Was ist passiert? Nur Fakten, die keiner bestreitet.', cue: ['Nur Beobachtungen. Keine Meinung.', 'Stille aushalten. Das ist Denkzeit.'] },
-      { key: 'facts', type: 'discuss', title: 'Fakten teilen', min: 6, zones: ['what'], hint: 'Vorlesen. Gleiches stapeln. Noch nicht deuten.', cue: ['„Bühne starten“: Zettel für Zettel kurz vorlesen.', 'Doppeltes aufeinanderziehen.', 'Deutungen freundlich parken: „Gleich bei Warum.“'] },
+      { key: 'facts', type: 'discuss', title: 'Fakten teilen', min: 6, zones: ['what'], hint: 'Vorlesen. Noch nicht deuten.', cue: ['„Bühne starten“: Zettel für Zettel kurz vorlesen.', 'Doppeltes aufeinanderziehen.', 'Deutungen freundlich parken: „Gleich bei Warum.“'] },
       { key: 'why', type: 'write', title: 'Warum?', min: 7, focus: true, zones: ['why'], hint: 'Warum war das wichtig? Was steckt dahinter?', cue: ['Jetzt darf gedeutet werden.', 'Muster, Ursachen, Annahmen.', 'Stille aushalten.'] },
-      { key: 'sense', type: 'discuss', title: 'Bedeutung', min: 8, zones: ['what', 'why'], hint: 'Vorlesen, nachfragen, Muster stapeln.', cue: ['Wo tauchen Muster auf?', 'Ähnliches stapeln. Dann benennen.', 'Die Stillen zuerst fragen.'] },
+      { key: 'sense', type: 'discuss', title: 'Bedeutung', min: 8, zones: ['what', 'why'], hint: 'Vorlesen, nachfragen, Muster finden.', cue: ['Wo tauchen Muster auf?', 'Ähnliches stapeln. Dann benennen.', 'Die Stillen zuerst fragen.'] },
       { key: 'now', type: 'write', title: 'Und jetzt?', min: 7, focus: true, zones: ['now'], hint: 'Was tun wir als Nächstes? Klein und konkret.', cue: ['Ein Schritt pro Zettel.', 'Bis zur nächsten Retro machbar?'] },
       STEP_VOTE({ min: 4, voteZones: ['now'], hint: '3 Punkte auf „Und jetzt?“. Was bringt uns am meisten?', cue: ['Erst kurz alles lesen. Dann punkten.', 'Summen gibt’s erst danach.', 'Wer alle Punkte gesetzt hat, ist automatisch ✓.'] }),
       STEP_ACTIONS({ title: 'Festhalten', min: 9, head: 'Und jetzt? Konkret.', hint: 'Die Top-Ideen werden Actions. Mit Namen und Termin.' }),
@@ -195,7 +195,7 @@ export const FORMATS = {
     steps: [
       STEP_RULES({ min: 6, cue: ['Echtes Ziel nennen. Dann umdrehen.', 'Beispiel: „Nie Feedback geben.“', 'Humor ist ausdrücklich erlaubt.'] }),
       { key: 'worst', type: 'write', title: 'Albtraum', min: 10, focus: true, zones: ['nightmare'], hint: 'Wie verfehlen wir unser Ziel garantiert?', cue: ['Je absurder, desto besser.', 'Stille aushalten. Fies sein ist erlaubt.'] },
-      { key: 'sort', type: 'discuss', title: 'Einsortieren', min: 20, hint: 'Pro Zettel: Tun wir das schon – auch nur ein bisschen? Dann nach rechts ziehen.', cue: ['Erst alles vorlesen. Lachen erlaubt.', 'Pro Zettel: Tun wir das? Schonungslos ehrlich.', 'Uneinig? Dann „Manchmal“.', 'Gleiches stapeln.'] },
+      { key: 'sort', type: 'discuss', title: 'Einsortieren', min: 20, hint: 'Pro Zettel: Tun wir das schon – auch nur ein bisschen? Dann nach rechts ziehen.', cue: ['Erst alles vorlesen. Lachen erlaubt.', 'Pro Zettel: Tun wir das? Dann nach rechts ziehen.', 'Uneinig? Dann „Manchmal“. Gleiches stapeln.'] },
       STEP_VOTE({ min: 4, voteZones: ['sometimes', 'already'], hint: '3 Punkte auf „Manchmal“ und „Ertappt“. Was tut am meisten weh?' }),
       STEP_ACTIONS({ title: 'Erste Schritte', min: 20, hint: 'Wie hören wir damit auf? Kleinster erster Schritt.', head: 'Wie hören wir damit auf?', placeholder: 'Erster Schritt, um damit aufzuhören …' }),
       STEP_CLOSE(),

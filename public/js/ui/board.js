@@ -841,6 +841,8 @@ export function boardScreen(el, ctx) {
 
   function renderHint() {
     if (!step) return;
+    // Beim Besprechen steht für die Moderation alles schon da: der Schritt in der Kopfleiste, das Stapeln in der Regie.
+    hintEl.hidden = v.isMod && step.type === 'discuss';
     const focusTxt = step.focus ? (v.isMod ? 'Fokus: Nur du siehst alle Zettel.' : 'Fokus: Deine Zettel sieht nur die Moderation.') : '';
     const how = { write: 'Doppelklick ins Feld oder „+ Notiz“', discuss: 'Zettel auf Zettel ziehen = stapeln', vote: 'Klick auf Zettel = 1 Punkt' }[step.type] || '';
     const html = `

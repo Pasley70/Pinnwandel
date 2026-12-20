@@ -16,7 +16,7 @@ import { pokerScreen } from './poker.js';
 import { bucketScreen } from './bucket.js';
 import { rankScreen } from './rank.js';
 import { ecloseScreen } from './eclose.js';
-import { estStatus } from './estparts.js';
+import { estStatus, estReady } from './estparts.js';
 import { openNetCheck } from './netui.js';
 import { relayConfigured } from '../net.js';
 import { APP_NAME } from '../config.js';
@@ -40,6 +40,15 @@ function screenOf(v) {
   return 'board';
 }
 const isEst = (v) => v?.kind === 'est';
+
+/** Retro: Ist der Schritt erledigt? Das Besprechen hängt an der Bühne, das weiß nur die Regie. */
+function retroReady(v, st, parts, done) {
+  switch (st.type) {
+    case 'write': case 'vote': case 'close': return parts > 0 && done === parts;
+    case 'actions': return v.actions.length > 0;
+    default: return false; // Regeln: „Los geht’s“ steht groß daneben
+  }
+}
 
 export class RoomUI {
   constructor(root, session, opts) {
@@ -364,14 +373,23 @@ export class RoomUI {
     }[st.type] || ''; });
     const order = st.type === 'discuss' ? stageOrder(v) : [];
     const si = order.findIndex((n) => n.id === v.spotlight);
-    // Die Bühne geht neben dem hellen Weiter-Knopf leicht unter: hervorheben, bis sie in diesem Schritt einmal lief.
-    if (this.stageStep !== i) { this.stageStep = i; this.staged = false; }
+    // Beim Besprechen ist erst „Bühne starten“ hell. „Weiter“ folgt, wenn der letzte Zettel dran war oder die Bühne wieder zu ist.
+    if (this.stageStep !== i) { this.stageStep = i; this.staged = this.stageDone = false; }
     if (v.spotlight) this.staged = true;
+    if (this.staged && (!v.spotlight || si === order.length - 1)) this.stageDone = true;
+    // Hell ist nur der nächste sinnvolle Griff. „Weiter“ bleibt ruhig, bis der Schritt erledigt oder die Zeit um ist – klickbar ist es immer.
+    let ready = false;
+    this.guard('ready', () => {
+      const timeUp = !st.perItem && st.type !== 'intro' && v.timer.dur > 0 && !v.timer.running && v.timer.left <= 0;
+      ready = timeUp || (st.type === 'discuss' ? this.stageDone || !order.length : isEst(v) ? estReady(v, st) : retroReady(v, st, parts.length, done));
+    });
+    const look = `rg-primary${ready ? '' : ' calm'}`;
+    const forward = next ? `<button class="${look}" data-rg="next">Weiter: ${esc(next.title)} ${icon('arrow')}</button>` : `<button class="${look}" data-rg="end">${endLabel}</button>`;
     const run = v.timer.running;
     const stage = st.type !== 'discuss' ? '' : `
       <div class="rg-row rg-stage">
         <button data-rg="sprev" class="rg-btn" ${order.length ? '' : 'disabled'} aria-label="Vorheriger Zettel">${icon('chevl')}</button>
-        <button data-rg="spot" class="rg-btn wide${v.spotlight ? ' on' : !this.staged && order.length ? ' nudge' : ''}" ${order.length ? '' : 'disabled'}>${icon('spot')} ${v.spotlight ? `Bühne ${si + 1}/${order.length}` : 'Bühne starten'}</button>
+        <button data-rg="spot" class="rg-btn wide${v.spotlight ? ' on' : !this.staged && !ready && order.length ? ' go' : ''}" ${order.length ? '' : 'disabled'}>${icon('spot')} ${v.spotlight ? `Bühne ${si + 1}/${order.length}` : 'Bühne starten'}</button>
         <button data-rg="snext" class="rg-btn" ${order.length ? '' : 'disabled'} aria-label="Nächster Zettel">${icon('chevr')}</button>
       </div>`;
 
@@ -381,7 +399,7 @@ export class RoomUI {
       <div class="rg-head"><span class="rg-eye">Regie · ${i + 1}/${f.steps.length}</span><b class="rg-mini-t">${esc(st.title)}</b>
         ${dock}<button class="rg-x" data-rg="min" title="Aufklappen" aria-label="Regie aufklappen">${icon('max')}</button></div>
       ${order.length && (v.spotlight || !this.staged) ? stage : ''}
-      <div class="rg-nav">${next ? `<button class="rg-primary" data-rg="next">Weiter: ${esc(next.title)} ${icon('arrow')}</button>` : `<button class="rg-primary" data-rg="end">${endLabel}</button>`}</div>`
+      <div class="rg-nav">${forward}</div>`
       : `
       <div class="rg-head"><span class="rg-eye">Regie · Schritt ${i + 1}/${f.steps.length}</span>
         ${dock}<button class="rg-x" data-rg="min" title="Einklappen" aria-label="Regie einklappen">${icon('min')}</button></div>
@@ -399,7 +417,7 @@ export class RoomUI {
       ${extra}
       <div class="rg-nav">
         <button class="rg-ghost" data-rg="back" ${i === 0 ? 'disabled' : ''} aria-label="Zurück">${icon('back')}</button>
-        ${next ? `<button class="rg-primary" data-rg="next">Weiter: ${esc(next.title)} ${icon('arrow')}</button>` : `<button class="rg-primary" data-rg="end">${endLabel}</button>`}
+        ${forward}
       </div>`;
     el.classList.toggle('min', this.regieMin);
     el.classList.toggle('low', this.regieLow);
