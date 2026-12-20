@@ -27,7 +27,7 @@
   "_turnCredentialsUrl": "Optional statt oder zusätzlich zu turnServers: Adresse, die TURN-Zugangsdaten liefert. Beispiel Metered: https://DEINE-APP.metered.live/api/v1/turn/credentials?apiKey=DEIN-API-KEY (liefert immer dieselben, schützt also nicht besser als turnServers). Nie den secretKey eintragen.",
   "turnCredentialsUrl": "",
 
-  "_operator": "Betreiber-Angaben für Impressum und Datenschutzerklärung (public/impressum.html, public/datenschutz.html). Pflicht für eine öffentliche Instanz: name, street, city, email, hoster – und turnProvider, wenn TURN eingetragen ist. Ohne sie verweigert tools/deploy.sh das Ausspielen nach prod. Wird nicht in config.json ausgeliefert.",
+  "_operator": "Betreiber-Angaben für Impressum und Datenschutzerklärung (public/impressum.html, public/datenschutz.html). Pflicht für eine öffentliche Instanz: name, street, city, email, hoster – und turnProvider, wenn TURN eingetragen ist. Dazu empfohlen: turnDetails (Sitz, Speicherdauer und Verarbeitungsorte des TURN-Anbieters). Ohne die Pflichtangaben verweigert tools/deploy.sh das Ausspielen nach prod. Wird nicht in config.json ausgeliefert.",
   "operator": {
     "name": "",
     "street": "",
@@ -38,6 +38,7 @@
     "hoster": "",
     "logRetention": "",
     "turnProvider": "",
+    "turnDetails": "",
     "sourceUrl": ""
   },
   "_operator_beispiel": {
@@ -48,6 +49,7 @@
     "hoster": "Beispiel Hosting GmbH, Hostweg 2, 54321 Serverstadt",
     "logRetention": "7 Tage",
     "turnProvider": "Metered (metered.ca)",
+    "turnDetails": "Betreiber ist die Next Path Software Consulting Inc. (Metered) in Ontario, Kanada. Nach eigenen Angaben speichert sie diese Verbindungsdaten 30 Tage. Für Kanada besteht ein Angemessenheitsbeschluss der EU-Kommission. Der Umweg kann aber auch über Server in anderen Ländern außerhalb der EU laufen, für die es keinen solchen Beschluss gibt.",
     "sourceUrl": "https://github.com/KONTO/pinnwandel"
   },
 

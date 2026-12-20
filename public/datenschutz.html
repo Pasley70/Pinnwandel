@@ -23,8 +23,9 @@
       <li>Kein Konto, keine Cookies, kein Tracking, keine Analyse-Dienste, keine eingebundenen Schriften oder Social-Media-Knöpfe.</li>
       <li>Was in einem Raum passiert – Namen, Zettel, Stimmen, Schätzungen –, geht verschlüsselt direkt von Browser zu Browser.
         Es kommt nicht auf unseren Server und wird von uns nicht gespeichert.</li>
-      <li>Damit sich die Browser finden, sind Vermittlungs-Dienste beteiligt. Sie sehen deine IP-Adresse, die Vermittlung beim
-        Beitreten auch deinen Anzeigenamen – aber keine Zettel, Stimmen oder Schätzungen.</li>
+      <li>Damit sich die Browser finden, sind Vermittlungs-Dienste beteiligt. Sie sehen deine IP-Adresse, die Vermittlung auch
+        den Raum-Code und beim Beitreten deinen Anzeigenamen – aber keine Zettel, Stimmen oder Schätzungen.</li>
+      <li>Wie jeder Webserver protokolliert auch unserer die Aufrufe der Seite, samt IP-Adresse.</li>
     </ul>
   </div>
 
@@ -35,8 +36,9 @@
   <p>Die Seite liegt bei {{hoster}}. Beim Aufruf speichert der Server, wie jeder Webserver, ein Protokoll:
     IP-Adresse, Datum und Uhrzeit, abgerufene Adresse samt Zusatz (bei Einladungs-Links also auch den Raum-Code),
     die Seite, von der du kommst, Browser und Betriebssystem, Statuscode und Datenmenge.</p>
-  <p>Zweck: die Seite ausliefern, Fehler finden und Angriffe abwehren. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO;
-    unser berechtigtes Interesse ist ein sicherer, funktionierender Betrieb. Die Protokolle werden {{logRetention}} aufbewahrt
+  <p>Zweck: die Seite ausliefern, Fehler finden, Angriffe abwehren und Abrufe zählen. Beim Zählen entstehen nur Summen,
+    etwa Aufrufe pro Tag – ohne IP-Adressen, ohne Raum-Codes und ohne Profile. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO;
+    unser berechtigtes Interesse ist ein sicherer, funktionierender Betrieb und ein Überblick, wie viel die Seite genutzt wird. Die Protokolle werden {{logRetention}} aufbewahrt
     und dann gelöscht. Mit dem Hoster besteht ein Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO).</p>
 
   <h2>3. Speicher in deinem Browser</h2>
@@ -92,7 +94,8 @@
   <!--if:turn-->
   <p><b>Umweg-Server (TURN):</b> Lässt dein Netz keine direkte Verbindung zu (z. B. Firmen-Firewall), läuft die Verbindung
     über einen Umweg-Server von {{turnProvider}}. Nur dann – sonst wird er nicht angesprochen. Er sieht die IP-Adressen von dir und
-    der Moderation, Zeitpunkt und Datenmenge. Die Inhalte bleiben Ende-zu-Ende verschlüsselt und sind für ihn nicht lesbar.</p>
+    der Moderation, Zeitpunkt und Datenmenge. Die Inhalte bleiben Ende-zu-Ende verschlüsselt und sind für ihn nicht lesbar.<!--if:turndetails-->
+    {{turnDetails}}<!--/if:turndetails--></p>
   <!--/if:turn-->
   <p><b>Ersatzquelle:</b> Die Verbindungs-Bibliothek kommt von unserem Server. Nur wenn das nicht klappt, lädt dein Browser
     sie ersatzweise von <code>unpkg.com</code> oder <code>cdn.jsdelivr.net</code>; diese sehen dann deine IP-Adresse und deinen Browser.</p>

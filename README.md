@@ -66,8 +66,9 @@ Details: [Handbuch](docs/HANDBUCH.md) (Bedienung, Architektur, Netz) und [Selbst
 
 ## Datenschutz in einem Satz
 
-Inhalte gehen nur von Browser zu Browser und werden nirgends gespeichert. Die Vermittlung und die STUN/TURN-Server
-sehen IP-Adressen (die Vermittlung auch den Anzeigenamen), aber keine Zettel, Stimmen oder Schätzungen –
+Inhalte gehen verschlüsselt von Browser zu Browser und werden nicht zentral gespeichert; der Raum liegt nur im Browser der
+Moderation (Frist: 7 Tage). Webserver, Vermittlung und STUN/TURN-Server sehen IP-Adressen (die Vermittlung auch Raum-Code
+und Anzeigenamen), aber keine Zettel, Stimmen oder Schätzungen –
 siehe [Selbst betreiben → Datenschutz](docs/BETRIEB.md#datenschutz). Wer Pinnwandel selbst hostet, füllt Impressum und
 Datenschutzerklärung über die eigene Konfiguration ([Selbst betreiben → Impressum](docs/BETRIEB.md#impressum-und-datenschutzerklärung)).
 

@@ -5,7 +5,16 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Neu
+- `operator.turnDetails`: Sitz, Speicherdauer und Verarbeitungsorte des TURN-Anbieters für die Datenschutzerklärung.
+  Ein Beispiel für Metered steht in `config/example.json`.
+
+### Geändert
+- Datenschutzerklärung: nennt das Zählen von Abrufen aus den Server-Logs (nur Summen) und in der Kurzfassung auch
+  Server-Protokoll und Raum-Code.
+
 ### Behoben
+- README und BETRIEB.md: Inhalte werden „nicht zentral“ gespeichert statt „nirgends“ – der Raum liegt im Browser der Moderation.
 - Doku: Die Metered-Adresse mit `apiKey` liefert immer dieselben TURN-Zugangsdaten, nicht jedes Mal frische.
   BETRIEB.md beschreibt jetzt, was es für wechselnde Zugangsdaten braucht.
 

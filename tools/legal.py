@@ -63,11 +63,13 @@ def render(template, cfg, env=""):
         "hoster": val("hoster"),
         "logRetention": val("logRetention") if str(op.get("logRetention", "")).strip() else "so lange, wie es der Hoster festlegt (in der Regel wenige Tage bis Wochen)",
         "turnProvider": val("turnProvider"),
+        "turnDetails": html.escape(str(op.get("turnDetails", "")).strip()),
         "sourceUrl": html.escape(str(op.get("sourceUrl", "")).strip()),
         "peerHost": html.escape(str(peer.get("host", "")).strip()),
     }
     cond = {
         "turn": _turn(cfg),
+        "turndetails": bool(str(op.get("turnDetails", "")).strip()),
         "peercloud": not peer.get("host"),
         "stundefault": not cfg.get("stunServers"),
         "phone": bool(str(op.get("phone", "")).strip()),

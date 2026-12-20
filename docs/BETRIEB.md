@@ -314,19 +314,24 @@ Empfohlene Einstellungen für ein öffentliches Repo auf GitHub:
 
 ## Datenschutz
 
-Inhalte (Zettel, Namen, Schätzungen) laufen nur zwischen den Browsern, Ende-zu-Ende verschlüsselt (DTLS),
-und werden nirgends gespeichert. Beteiligt sind trotzdem Dritte, die **IP-Adressen** sehen:
+Inhalte (Zettel, Stimmen, Schätzungen) laufen nur zwischen den Browsern, Ende-zu-Ende verschlüsselt (DTLS),
+und werden nicht zentral gespeichert. Der Raum liegt nur im Browser der Moderation, mit 7 Tagen Frist
+([Gespeicherte Räume](HANDBUCH.md#gespeicherte-räume)). Beteiligt sind trotzdem Dritte, die **IP-Adressen** sehen:
 
 | Dienst | Wann | Sieht |
 |---|---|---|
-| Eigener Webhoster | immer | IP, abgerufene Dateien (Server-Logs) |
+| Eigener Webhoster | immer | IP, abgerufene Dateien, bei Einladungs-Links auch den Raum-Code (Server-Logs) |
 | PeerJS-Cloud `0.peerjs.com` (Vermittlung) | Raum anlegen, beitreten | IP, Raum-Code, Anzeigename beim Beitreten; beim Plan B auch die TURN-Liste |
 | STUN (Google, Cloudflare) | beim Verbinden | IP |
-| TURN-Anbieter (z. B. Metered), falls eingetragen | nur Gäste ohne direkten Weg und deren Moderation | IP, Datenmenge – keine Inhalte |
+| TURN-Anbieter (z. B. Metered), falls eingetragen | nur Gäste ohne direkten Weg und deren Moderation | IP, Zeitpunkt, Datenmenge – keine Inhalte. Metered speichert das nach eigenen Angaben 30 Tage |
 | unpkg.com / jsDelivr | nur falls `js/vendor/peerjs.min.js` fehlt | IP |
 
 Achtung: Die Vermittlung sieht beim Beitreten auch den **Anzeigenamen** (er reist in den Verbindungsdaten mit).
 Mit eigenem PeerJS-Server (`peerServer`), eigenem STUN/TURN (coturn) und ohne CDN läuft alles auf eigener Infrastruktur.
+
+**Nutzung zählen** geht ohne Analyse-Dienst aus den Server-Logs: Abrufe von `/` sind ungefähr die Besuche, Abrufe von
+`js/vendor/peerjs.min.js` ungefähr die angelegten und betretenen Räume (Neuladen und Verbindungstest zählen mit).
+Nur Summen aufheben, keine IP-Adressen und keine Raum-Codes – so steht es in der Datenschutzerklärung.
 
 ### Impressum und Datenschutzerklärung
 
@@ -345,11 +350,14 @@ hostet, trägt dort seine eigenen ein.
   "hoster": "Name und Anschrift des Webhosters",
   "logRetention": "7 Tage",
   "turnProvider": "Metered (metered.ca)",
+  "turnDetails": "Sitz, Speicherdauer, Verarbeitungsorte – Beispiel für Metered in config/example.json",
   "sourceUrl": "https://github.com/…/pinnwandel"
 }
 ```
 
 - Pflicht sind `name`, `street`, `city`, `email`, `hoster`, und `turnProvider`, sobald TURN eingetragen ist.
+  Dazu gehört `turnDetails`: ganze Sätze zu Sitz, Speicherdauer und Verarbeitungsorten des TURN-Anbieters. Bleibt es leer,
+  fehlt der Absatz. Die Angaben beim Anbieter nachlesen, sie können sich ändern.
   Prüfen: `python3 tools/legal.py check prod`.
 - `tools/deploy.sh prod` bricht ab, solange etwas fehlt. Bei `test` gibt es nur einen Hinweis, und die Seiten zeigen
   die Lücken rot an. Der Dev-Server füllt die Seiten genauso, beim Abruf.
@@ -365,6 +373,8 @@ hostet, trägt dort seine eigenen ein.
    bieten ihn im Kundenmenü an. Die Datenschutzerklärung geht davon aus.
 2. Beim Hoster nachsehen, wie lange **Server-Logs** aufbewahrt werden, und als `logRetention` eintragen.
    Wenn möglich IP-Adressen in den Logs kürzen lassen.
+   Bei Metered läuft der Umweg nur dann sicher allein über EU-Server, wenn Metered das auf Anfrage schriftlich bestätigt
+   ([Ziffer 1.16](https://www.metered.ca/gdpr)).
 3. Die Texte sind eine sorgfältige Vorlage, **keine Rechtsberatung**. Für eine geschäftliche Nutzung von einer
    fachkundigen Stelle prüfen lassen. Ändert sich der Text, „Stand“ am Ende von `datenschutz.html` anpassen.
 4. Nur geschäftsmäßig, etwa mit Firma: Angaben wie Rechtsform, Vertretung, Register oder USt-IdNr. ins Impressum
