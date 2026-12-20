@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.12.0] – 2026-12-20
+
+Feinschliff an der Oberfläche: weniger Ablenkung, einfachere Auswahl, ruhigere Eingaben in Safari.
+
 ### Neu
 - `operator.turnDetails`: Sitz, Speicherdauer und Verarbeitungsorte des TURN-Anbieters für die Datenschutzerklärung.
   Ein Beispiel für Metered steht in `config/example.json`.
@@ -105,7 +109,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.11.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.9.0...v0.9.1
