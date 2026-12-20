@@ -12,12 +12,18 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 - „Wie läuft das?“ an jeder Methoden-Karte: Beschreibung, Ablauf und Tipps für die Moderation schon vor der Wahl.
 
 ### Geändert
+- Die Regie steht jetzt unten rechts. So bleiben Spaltenköpfe frei, und „Weiter“ sitzt in jedem Schritt an derselben Stelle.
+  Ein Knopf oben in der Karte dockt sie oben rechts an.
 - Der „Demo-Modus“ heißt jetzt „Nur in diesem Browser“. Er war nie eine Demo, sondern ein Raum ohne Netz für mehrere Tabs.
 - „Bühne starten“ ist in der Regie hervorgehoben und pulst kurz, bis die Bühne im jeweiligen Schritt einmal lief. Die
   Hinweise nennen den Knopf jetzt beim Namen. Auch die eingeklappte Regie zeigt ihn, und solange die Bühne läuft ‹ ›.
 
 ### Behoben
-- Auf dem Handy lag die Bühnen-Karte für die Moderation hinter der eingeklappten Regie. Jetzt steht sie darüber.
+- Bucket System und WSJF: Auf Laptops lagen die großen Stufen außerhalb des Bildschirms. Die Spalten füllen jetzt genau die
+  Breite. Die Regie darf darüberliegen und wird beim Ziehen einer Karte durchlässig.
+- Die Reaktionsleiste verdeckte in Lobby und Vorbereitung Einstellungen. Reaktionen gibt es jetzt erst, wenn es losgeht.
+- Auf dem Handy lagen die Bühnen-Karte der Retro und die Karte im Schritt „Klären“ (Bucket System) für die Moderation
+  hinter der eingeklappten Regie. Jetzt stehen sie darüber.
 - Safari mit dauerhaft sichtbaren Scrollbalken (Maus angeschlossen oder Systemeinstellung „Immer“): Der Balken blieb beim
   Scrollen mit dem Scrollrad stehen und sprang erst beim Fensterwechsel an die richtige Stelle. Pinnwandel gestaltet die
   Balken dort jetzt selbst.

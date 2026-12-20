@@ -62,8 +62,9 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
 | **Actions** | Top-Themen → Action mit Wer & Bis wann | Ebenso |
 | **Abschluss** | Retro beenden, Ergebnis sichern | ROTI 1–5, Ergebnis sichern |
 
-Die **Regie** (dunkle Karte rechts) sagt der Moderation pro Schritt, was zu tun ist:
-Stichworte, Status („3/5 fertig“), Timer, Weiter.
+Die **Regie** (dunkle Karte unten rechts) sagt der Moderation pro Schritt, was zu tun ist:
+Stichworte, Status („3/5 fertig“), Timer, Weiter. Verdeckt sie etwas, lässt sie sich einklappen oder
+oben rechts andocken (Knöpfe oben in der Karte).
 
 ### Formate
 
@@ -116,7 +117,7 @@ Liegt sie später daneben, bleibt beides. Erst ein anderes Feld ändert es.
 Ein Stapel zählt als ein Thema: Punkte gelten für den Stapel, die Bühne zeigt alle Texte,
 Actions verweisen auf den ganzen Stapel. Beim Schreiben (Fokus) lassen sich nur eigene Zettel stapeln.
 
-Außerdem: Hand heben (Wortmeldungen in Reihenfolge), Reaktionen (👏 😂 💡 ❤️ 🤔).
+Außerdem: Hand heben (Wortmeldungen in Reihenfolge) und, sobald es losgeht, Reaktionen (👏 😂 💡 ❤️ 🤔).
 
 ### Ergebnis sichern
 

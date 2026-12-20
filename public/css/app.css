@@ -341,8 +341,11 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink) !important
 .rg-eye { font-size: 11.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: rgba(243, 241, 236, .55); }
 .rg-mini-t { flex: 1; font-family: var(--display); }
 .rg-x { margin-left: auto; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; color: rgba(243, 241, 236, .7); }
+.rg-x + .rg-x { margin-left: -6px; }
 .rg-x:hover { background: rgba(255, 255, 255, .1); color: #fff; }
 .regie h4 { font-size: 22px; margin-top: -6px; }
+/* Beim Ziehen einer Karte durchlässig: So lässt sie sich auch dort ablegen, wo die Regie liegt */
+body:has(> .bc-ghost) .regie { filter: opacity(.2); pointer-events: none; }
 .rg-cues { display: grid; gap: 7px; }
 /* Proberaum: ein Satz „Probier mal“ */
 .rg-say { padding: 11px 13px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 14.5px; line-height: 1.4; }
@@ -830,7 +833,10 @@ svg.deco { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .55
   .rules-cols { grid-template-columns: 1fr; }
   .h-t { display: none; }
   .regie { left: 10px; right: 10px; width: auto !important; top: auto; bottom: 136px; }
+  .rg-x[data-rg=dock] { display: none; } /* am Handy liegt sie immer unten */
+  .rg-x + .rg-x { margin-left: auto; }
   .room:has(.regie.min:not([hidden])) .stage { bottom: 298px; } /* Bühnen-Karte über der eingeklappten Regie statt dahinter */
+  .room:has(.regie.min:not([hidden])) .bk-stage { bottom: 252px; }
   .roti-b span { display: none; }
   .dk-hand span { display: none; }
 }
@@ -1206,20 +1212,23 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .bk-hint { font-size: 15.5px; color: var(--ink-2); }
 .bk-meta { display: flex; flex-wrap: wrap; gap: 6px; }
 .bk-scroll { overflow: auto; padding: 4px 28px 96px; }
-.bk-cols { display: flex; align-items: stretch; gap: 10px; width: max-content; min-height: 100%; }
-.bk-col { width: 176px; flex: none; display: flex; flex-direction: column; border-radius: 22px; background: var(--paper-note); border: 1.5px solid transparent; transition: background .15s, border-color .15s, box-shadow .2s; }
-.bk-col.pile { width: 212px; background: transparent; border: 1.5px dashed var(--line-2); }
+/* Die ganze Skala auf einen Blick: Spalten füllen die volle Breite, die Regie darf darüberliegen. Erst unter --cw wird gescrollt. --n kommt aus bucket.js. */
+.bk-cols { --pw: 128px; --cw: 94px; display: grid; grid-template-columns: minmax(var(--pw), 1.2fr) repeat(var(--n, 7), minmax(var(--cw), 1fr)); gap: 8px; min-width: calc(var(--pw) + var(--n, 7) * (var(--cw) + 8px)); min-height: 100%; }
+.bk-col { container-type: inline-size; min-width: 0; display: flex; flex-direction: column; border-radius: 22px; background: var(--paper-note); border: 1.5px solid transparent; transition: background .15s, border-color .15s, box-shadow .2s; }
+.bk-col.pile { background: transparent; border: 1.5px dashed var(--line-2); }
 .bk-col.extra { background: var(--lilac); }
+.extra .bk-ch { flex-wrap: wrap; gap: 2px 8px; }
+.extra .bh-c { white-space: nowrap; }
 .bk-col.drop { border-color: var(--ink); background: var(--surface); box-shadow: var(--sh-2); }
 .bk-col.need { box-shadow: inset 0 0 0 2px var(--accent-soft); }
-.bk-ch { position: sticky; top: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 14px 16px 10px; }
+.bk-ch { position: sticky; top: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 14px 12px 10px; }
 .bh-v { font: 800 30px/1 var(--display); letter-spacing: -.03em; }
 .pile .bh-v { font-size: 18px; color: var(--ink-2); }
-.bk-limit { padding: 0 16px 10px; font-size: 12.5px; line-height: 1.4; font-weight: 600; color: var(--ink-2); }
+.bk-limit { padding: 0 12px 10px; font-size: 12.5px; line-height: 1.4; font-weight: 600; color: var(--ink-2); }
 .bh-v.x { color: var(--lilac-ink); }
 .bh-c { font-size: 12.5px; font-weight: 650; color: var(--ink-3); text-align: right; }
-.bk-cards { flex: 1; display: grid; align-content: start; gap: 8px; padding: 0 10px 14px; min-height: 140px; }
-.bc { position: relative; display: grid; gap: 5px; padding: 9px 10px 8px 11px; border-radius: 4px 4px 12px 4px; border-left: 4px solid var(--mint-note); background: var(--surface); box-shadow: 0 1px 1px rgba(28, 31, 38, .06), 0 4px 12px -2px rgba(28, 31, 38, .10); cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform .2s var(--spring), box-shadow .2s, opacity .2s; animation: pop-in .3s var(--ease) both; }
+.bk-cards { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; padding: 0 7px 14px; min-height: 140px; }
+.bc { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 9px 10px 8px 11px; border-radius: 4px 4px 12px 4px; border-left: 4px solid var(--mint-note); background: var(--surface); box-shadow: 0 1px 1px rgba(28, 31, 38, .06), 0 4px 12px -2px rgba(28, 31, 38, .10); cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform .2s var(--spring), box-shadow .2s, opacity .2s; animation: pop-in .3s var(--ease) both; }
 .bc.t-rose { border-left-color: var(--rose-note); } .bc.t-sky { border-left-color: var(--sky-note); } .bc.t-sand { border-left-color: var(--sand-note); } .bc.t-lilac { border-left-color: var(--lilac-note); }
 .bc:hover { box-shadow: 0 1px 1px rgba(28, 31, 38, .06), 0 10px 22px -6px rgba(28, 31, 38, .18); }
 .bc.movable { cursor: grab; touch-action: none; }
@@ -1231,9 +1240,9 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .bc.pend { filter: opacity(.7); }
 .bc-ghost { position: fixed; left: 0; top: 0; z-index: 200; pointer-events: none; animation: none; box-shadow: var(--sh-3); }
 .bk.dragging, .bk.dragging * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
-.bc-top { display: flex; align-items: center; gap: 6px; min-height: 16px; }
-.bc-top .ikey { font-size: 11px; }
-.bc-t { font-size: 13.5px; font-weight: 550; line-height: 1.32; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.bc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; min-height: 16px; }
+.bc-top .ikey { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+.bc-t { font-size: 13.5px; font-weight: 550; line-height: 1.32; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .bc-foot { display: flex; align-items: center; gap: 6px; min-height: 14px; font-size: 11px; font-weight: 700; color: var(--ink-3); }
 .bc-foot:empty { display: none; }
 /* Symbole oben rechts: ⚑ zu besprechen · Notizen · ⚓ Anker */
@@ -1247,6 +1256,13 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .bc-who b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bc-who em { font-style: normal; font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 1px 5px; border-radius: 99px; background: var(--ink); color: #fff; }
 .bc-who.me b { color: var(--ink); font-weight: 750; }
+/* Schmale Spalten: am Rand sparen, nicht am Text */
+@container (max-width: 112px) {
+  .bk-cards { padding: 0 4px 14px; }
+  .bc { padding: 8px 5px 8px 7px; border-left-width: 3px; }
+  .bc-t { font-size: 12.5px; -webkit-line-clamp: 5; hyphenate-limit-chars: 8 4 3; }
+  .bc-ic { gap: 5px; }
+}
 .av.xs { width: 16px; height: 16px; font-size: 7px; letter-spacing: 0; box-shadow: none; }
 .bk-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
 .bk-legend:empty { display: none; }
@@ -1365,10 +1381,14 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .cut-x .ic { width: 14px; height: 14px; }
 
 /* Platz für die Regie */
+@media (min-width: 721px) {
+  .room:has(.regie:not([hidden], .low)) .bk-head { padding-right: 344px; } /* nur die Angaben oben rechts, nicht die Spalten */
+  .regie.low { top: auto; bottom: 16px; }
+}
 @media (min-width: 961px) {
-  .room.regie-on .pk-scroll, .room.regie-on .deck { padding-right: 348px; }
-  .room.regie-on .bk-scroll { padding-right: 360px; }
-  .room.regie-on .bk-stage { left: calc(50% - 170px); width: min(640px, calc(100% - 400px)); }
+  .room.regie-on .pk-scroll, .room.regie-on .deck, .room:has(.regie.low:not([hidden])) .deck { padding-right: 348px; }
+  .room.regie-on .bk-stage, .room:has(.regie.low:not([hidden])) .bk-stage { left: calc(50% - 170px); width: min(640px, calc(100% - 400px)); }
+  .room:has(.regie.low:not([hidden])) .stage { left: calc(50% - 170px); width: min(620px, calc(100% - 400px)); }
   .room.regie-on .erules { padding-right: 372px; }
   .room.regie-on .rk { padding-right: max(32px, calc(404px - (100vw - 1180px) / 2)); }
 }
@@ -1386,6 +1406,7 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
   .pk { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .pk-queue { margin: 12px 12px 0; max-height: min(260px, 34vh); }
   .pk-scroll { padding: 16px 16px 20px; }
+  .room:has(.regie:not([hidden])) .pk-scroll { padding-bottom: 150px; } /* Knöpfe am Ende lassen sich über Regie und Reaktionen scrollen */
   .bk-head { padding: 16px 16px 10px; }
   .bk-scroll { padding: 4px 16px 140px; }
   .bk-stage { bottom: 136px; }
@@ -1394,6 +1415,8 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
   .erules { padding: 20px 16px 120px; }
 }
 @media (max-width: 720px) {
+  .bk-cols { --pw: 212px; --cw: 176px; } /* Handy: lieber wischen als winzige Karten */
+  .room:has(.regie:not([hidden])) .pk-scroll { padding-bottom: 260px; }
   .kind-pick { grid-template-columns: 1fr; }
   .mcards { grid-template-columns: 1fr; }
   .mcard { grid-template-columns: 96px minmax(0, 1fr); }

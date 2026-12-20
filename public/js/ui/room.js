@@ -51,6 +51,7 @@ export class RoomUI {
     this.screen = null;
     this.drawerOpen = false;
     this.regieMin = false;
+    this.regieLow = true; // unten rechts: Spaltenköpfe bleiben frei, „Weiter“ sitzt immer an derselben Stelle
     this.sig = {};
     this.errs = {}; // Teil -> zuletzt gemeldeter Anzeige-Fehler
     this.lastRx = 0;
@@ -325,12 +326,14 @@ export class RoomUI {
   /* ---------- Melden & Reagieren ---------- */
 
   renderDock(v) {
-    this.el.dock.hidden = !!v.archive;
+    // Lobby und Vorbereitung: Es gibt noch nichts zu bejubeln, und die Leiste läge auf den Einstellungen. Melden geht weiter.
+    const early = v.phase === 'lobby';
+    this.el.dock.hidden = !!v.archive || (early && v.isMod);
     const me = v.people.find((p) => p.pid === v.me);
     const up = !!me?.hand;
     const html = `
-      ${v.isMod || v.phase === 'ended' ? '' : `<button class="dk-hand${up ? ' on' : ''}" data-hand aria-pressed="${up}" title="${up ? 'Hand senken' : 'Melden – du kommst auf die Redeliste'}">${icon('hand')}<span>${up ? 'Gemeldet' : 'Melden'}</span></button><span class="dk-sep"></span>`}
-      ${REACTIONS.map((e) => `<button class="dk-rx" data-rx="${e}" aria-label="Reaktion ${e}">${e}</button>`).join('')}`;
+      ${v.isMod || v.phase === 'ended' ? '' : `<button class="dk-hand${up ? ' on' : ''}" data-hand aria-pressed="${up}" title="${up ? 'Hand senken' : 'Melden – du kommst auf die Redeliste'}">${icon('hand')}<span>${up ? 'Gemeldet' : 'Melden'}</span></button>${early ? '' : '<span class="dk-sep"></span>'}`}
+      ${early ? '' : REACTIONS.map((e) => `<button class="dk-rx" data-rx="${e}" aria-label="Reaktion ${e}">${e}</button>`).join('')}`;
     if (this.sig.dock !== html) { this.sig.dock = html; this.el.dock.innerHTML = html; }
   }
 
@@ -372,14 +375,16 @@ export class RoomUI {
         <button data-rg="snext" class="rg-btn" ${order.length ? '' : 'disabled'} aria-label="Nächster Zettel">${icon('chevr')}</button>
       </div>`;
 
+    const dock = `<button class="rg-x" data-rg="dock" title="${this.regieLow ? 'Oben andocken' : 'Unten andocken'}" aria-label="Regie ${this.regieLow ? 'oben' : 'unten'} andocken">${icon(this.regieLow ? 'dockt' : 'dockb')}</button>`;
+
     const html = this.regieMin ? `
       <div class="rg-head"><span class="rg-eye">Regie · ${i + 1}/${f.steps.length}</span><b class="rg-mini-t">${esc(st.title)}</b>
-        <button class="rg-x" data-rg="min" title="Aufklappen" aria-label="Regie aufklappen">${icon('max')}</button></div>
+        ${dock}<button class="rg-x" data-rg="min" title="Aufklappen" aria-label="Regie aufklappen">${icon('max')}</button></div>
       ${order.length && (v.spotlight || !this.staged) ? stage : ''}
       <div class="rg-nav">${next ? `<button class="rg-primary" data-rg="next">Weiter: ${esc(next.title)} ${icon('arrow')}</button>` : `<button class="rg-primary" data-rg="end">${endLabel}</button>`}</div>`
       : `
       <div class="rg-head"><span class="rg-eye">Regie · Schritt ${i + 1}/${f.steps.length}</span>
-        <button class="rg-x" data-rg="min" title="Einklappen" aria-label="Regie einklappen">${icon('min')}</button></div>
+        ${dock}<button class="rg-x" data-rg="min" title="Einklappen" aria-label="Regie einklappen">${icon('min')}</button></div>
       <h4>${esc(st.title)}</h4>
       ${v.practice?.say ? `<p class="rg-say"><b>Probier mal</b>${esc(v.practice.say)}</p>` : ''}
       <ul class="rg-cues">${(st.cue || []).map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
@@ -397,6 +402,7 @@ export class RoomUI {
         ${next ? `<button class="rg-primary" data-rg="next">Weiter: ${esc(next.title)} ${icon('arrow')}</button>` : `<button class="rg-primary" data-rg="end">${endLabel}</button>`}
       </div>`;
     el.classList.toggle('min', this.regieMin);
+    el.classList.toggle('low', this.regieLow);
     if (this.sig.regie !== html) { this.sig.regie = html; el.innerHTML = html; }
   }
 
@@ -408,6 +414,10 @@ export class RoomUI {
     switch (cmd) {
       case 'min':
         this.regieMin = !this.regieMin;
+        this.renderRegie(v);
+        break;
+      case 'dock':
+        this.regieLow = !this.regieLow;
         this.renderRegie(v);
         break;
       case 'next': send({ t: 'goto', i: v.stepIdx + 1 }); break;

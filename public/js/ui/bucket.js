@@ -113,11 +113,11 @@ export function bucketScreen(el, ctx) {
     const d = drag;
     drag = null;
     if (!d.moved) { if (!d.blocked && e.target.closest('.bc')?.dataset.id === d.id) openDetail(d.id); return; }
+    const col = colAt(e.clientX, e.clientY); // vor dem Aufräumen: Solange die Geisterkarte lebt, ist die Regie durchlässig
     d.ghost?.remove();
     el.classList.remove('dragging');
     el.querySelectorAll('.bk-col.drop').forEach((c) => c.classList.remove('drop'));
     d.card.classList.remove('lifted');
-    const col = colAt(e.clientX, e.clientY);
     if (col) place(d.id, col.dataset.b === '' ? null : col.dataset.b);
   }
   const colAt = (x, y) => {
@@ -187,6 +187,7 @@ export function bucketScreen(el, ctx) {
     const e = v.est;
     for (const [id, p] of pending) if (v.ack >= p.seq || Date.now() - p.at > 6000) pending.delete(id);
     const buckets = bucketsOf(e, dim());
+    q('.bk-cols').style.setProperty('--n', buckets.length);
     const by = new Map([[null, []], ...buckets.map((b) => [b.v, []])]);
     for (const it of e.items) {
       const k = valOf(it);
