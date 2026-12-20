@@ -965,8 +965,7 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .pr-set { gap: 14px; }
 .set-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
 .set-l { width: 118px; flex: none; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
-.set-range { display: inline-flex; align-items: center; gap: 8px; }
-.set-range select, .rk-table select, .imp-grid select { height: 36px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.rk-table select, .imp-grid select { height: 36px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
 .set-h { font-size: 13px; color: var(--ink-3); font-weight: 500; }
 .set-check { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; cursor: pointer; }
 .set-check input, .pk-watch input, .imp-rows input { accent-color: var(--ink); width: 16px; height: 16px; }
@@ -977,6 +976,24 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .tchip:hover { border-color: var(--ink-3); }
 .tchip.on { border-color: var(--ink); color: var(--ink); }
 .tchip b { font-family: var(--display); }
+/* Bereich einer Skala (ui/range.js): Band und Enden liegen unter den Werten und gleiten mit */
+.rg-slot { flex: 1 1 300px; min-width: 0; }
+.rg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.rg-track { flex: none; max-width: 100%; padding: 3px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.rg-in { --w: calc(100% / var(--n)); position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: calc(var(--n) * 38px); max-width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.rg-band, .rg-end { position: absolute; top: 0; bottom: 0; border-radius: 9px; transition: left .28s var(--ease), width .28s var(--ease); }
+.rg-band { left: calc(var(--a) * var(--w)); width: calc((var(--b) - var(--a) + 1) * var(--w)); background: var(--surface); box-shadow: var(--sh-1); }
+.rg-end { width: var(--w); background: var(--ink); }
+.rg-end.a { left: calc(var(--a) * var(--w)); }
+.rg-end.b { left: calc(var(--b) * var(--w)); }
+.rg-in button { position: relative; display: grid; place-items: center; min-width: 0; height: 34px; border-radius: 9px; font: 700 13.5px var(--display); color: var(--ink-3); transition: color .2s, opacity .2s, background .2s; }
+.rg-in button.in { color: var(--ink); }
+.rg-in button.end { color: #fff; cursor: ew-resize; }
+.rg-in button.add { color: var(--ink); background: var(--line); }
+.rg-in button.drop { opacity: .4; }
+.rg.dragging, .rg.dragging button { cursor: grabbing; }
+.rg.dragging .rg-band, .rg.dragging .rg-end { transition-duration: .12s; }
+.rg-hint { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mini-deck { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .mini-deck i { display: grid; place-items: center; min-width: 26px; height: 34px; padding: 0 4px; border-radius: 6px; border: 1.5px solid var(--line-2); background: var(--surface); font: normal 700 12.5px var(--display); }
 .pr-items { transition: background .15s, outline-color .15s; }
@@ -1334,6 +1351,7 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
   .kind-pick { grid-template-columns: 1fr; }
   .mcards { grid-template-columns: 1fr; }
   .set-l { width: 100%; }
+  .set-row .seg { flex-wrap: wrap; }
   .dor-cols, .edit-row { grid-template-columns: 1fr; }
   .dc { flex-wrap: wrap; }
   .pr-tools { opacity: 1; }

@@ -164,7 +164,7 @@ Reife und Notizen gibt es bei **jeder** Methode: Reiter „Reife“ und „Notiz
 | Einstellung | Werte |
 |---|---|
 | Skala | Fibonacci (1–89), Fibonacci modifiziert (0, ½, 1 … 100), T-Shirt (XS–XXL), Zweierpotenzen |
-| Bereich | von–bis innerhalb der Skala, mind. 3 Karten (z. B. Fibonacci 1–21) |
+| Bereich | von–bis innerhalb der Skala, mind. 3 Karten (z. B. Fibonacci 1–21). In der Leiste klicken oder ziehen: außerhalb erweitert, innerhalb rückt das nähere Ende heran, ein Klick auf ein Ende nimmt es weg |
 | Sonderkarten | ? (unklar), ∞ (zu groß), ☕ (Pause) – einzeln abschaltbar |
 | Aufdecken | mit Namen oder anonym (nur Werte, sortiert – keine Zuordnung möglich) |
 | Timebox | 2, 3, 5 oder 8 min pro Item |
@@ -425,6 +425,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/export-est.js     Schätz-Ergebnis als Markdown, HTML, HTML-Datei, CSV
   js/ui/*.js           Startseite, Lobby, Board, Actions, Abschluss, Raum-Rahmen
   js/ui/prep.js        Schätzen: Vorbereitung (Methode, Einstellungen, Import, DoR)
+  js/ui/range.js       Bereich einer Skala wählen (klicken oder ziehen)
   js/ui/poker.js       Planning Poker und Reife-Check
   js/ui/bucket.js      Eimer-Board (Bucket System, WSJF-Spalten)
   js/ui/rank.js        WSJF-Rangliste

@@ -13,11 +13,14 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 - Definition of Ready: Ansehen, Vorlage laden, Hochladen und Zurücksetzen liegen jetzt an einer Stelle, in der
   Vorbereitung beim Schätzen direkt unter den Items und nur für die Moderation. Eine hochgeladene gilt für den Raum und
   auf Wunsch auch für neue Räume. Vorher verteilte sich das auf Startseite und Seitenleiste.
+- Schätzen: Der Bereich der Skala wird in einer Leiste mit allen Werten gewählt, per Klick oder Ziehen, statt über zwei
+  Auswahllisten.
 - Startseite: Fußzeile auf eine Zeile gekürzt – Demo-Modus links, Impressum und Datenschutz rechts.
 - Datenschutzerklärung: nennt das Zählen von Abrufen aus den Server-Logs (nur Summen) und in der Kurzfassung auch
   Server-Protokoll und Raum-Code.
 
 ### Behoben
+- Schätzen, Einstellungen auf dem Handy: Die Auswahl der Skala ragte rechts aus der Karte.
 - Safari bot in Textfeldern wie „Dein Name“ oder „Titel“ Kontaktdaten an. `autocomplete="off"` übergeht es;
   die Felder sind jetzt so benannt, dass Safari sie in Ruhe lässt (`field()` in `js/util.js`).
 - README und BETRIEB.md: Inhalte werden „nicht zentral“ gespeichert statt „nirgends“ – der Raum liegt im Browser der Moderation.

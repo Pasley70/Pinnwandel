@@ -7,7 +7,8 @@ import { METHODS, METHOD_ORDER, SCALES, SCALE_ORDER, EXTRAS, WSJF_SCALES, WSJF_S
 import { FIELDS, readFile, readPaste, readList, analyze, toItems } from '../importer.js';
 import { parseDor, activeDor, saveOwnDor, resetOwnDor, roomDor, dorToMd, DOR_NAME } from '../dor.js';
 import { kindSwitch, whoRenderer, inviteRenderer } from './lobby.js';
-import { itemPanel, itemById, keyTag, typeBadge, matBadge, modal, deckPreview, wsjfPreview, short } from './estparts.js';
+import { itemPanel, itemById, keyTag, typeBadge, matBadge, modal, wsjfPreview, short } from './estparts.js';
+import { rangeStrip } from './range.js';
 import { toast } from './common.js';
 
 const TYPES = ['Story', 'Bug', 'Task', 'Spike', 'Epic', 'Feature', 'Enabler'];
@@ -49,6 +50,10 @@ export function prepScreen(el, ctx) {
   const sig = {};
   const who = whoRenderer(q, (p) => (p.watch ? `<span class="tag">${icon('eye')} schaut zu</span>` : ''));
   const invite = inviteRenderer(q, ctx);
+  const strip = rangeStrip({
+    onChange: (range) => ctx.send({ t: 'e:cfg', range }),
+    onTooSmall: () => toast('Mindestens drei Werte, sonst gibt’s nichts zu schätzen.'),
+  });
   let v = null;
   let imp = null; // laufender Import: { name, header, body, map, off: Set(Typ), skip: Set(Zeile) }
   let dlg = null, dlgPanel = null, dlgId = null;
@@ -82,12 +87,7 @@ export function prepScreen(el, ctx) {
   });
   el.addEventListener('change', (e) => {
     const t = e.target;
-    if (t.matches('select[data-range]')) {
-      const r = [...v.est.range];
-      r[+t.dataset.range] = +t.value;
-      if (r[1] - r[0] < 2) { toast('Mindestens drei Werte, sonst gibt’s nichts zu schätzen.'); renderSet(true); return; }
-      ctx.send({ t: 'e:cfg', range: r });
-    } else if (t.matches('[data-modvotes]')) ctx.send({ t: 'e:cfg', modVotes: t.checked });
+    if (t.matches('[data-modvotes]')) ctx.send({ t: 'e:cfg', modVotes: t.checked });
     else if (t.matches('select[data-map]')) { imp.map[t.dataset.map] = +t.value; imp.skip.clear(); renderImport(); }
     else if (t.matches('[data-imp-row]')) { t.checked ? imp.skip.delete(+t.dataset.impRow) : imp.skip.add(+t.dataset.impRow); renderImportFoot(); }
     else if (t.matches('[data-imp-all]')) { const rows = impRows(); if (t.checked) imp.skip.clear(); else rows.forEach((r) => imp.skip.add(r.i)); renderImport(); }
@@ -327,7 +327,7 @@ export function prepScreen(el, ctx) {
     }
   }
 
-  function renderSet(force) {
+  function renderSet() {
     const box = q('.pr-set');
     box.hidden = !v.isMod;
     if (!v.isMod) return;
@@ -336,11 +336,7 @@ export function prepScreen(el, ctx) {
     const seg = (items, cur, attr) => `<span class="seg">${items.map(([val, label]) => `<button data-${attr}="${val}" class="${String(cur) === String(val) ? 'on' : ''}">${label}</button>`).join('')}</span>`;
     const scaleRows = ['poker', 'bucket'].includes(m) ? `
       <div class="set-row"><span class="set-l">Skala</span>${seg(SCALE_ORDER.map((id) => [id, SCALES[id].short]), e.scale, 'scale')}</div>
-      <div class="set-row"><span class="set-l">Bereich</span>
-        <span class="set-range"><select data-range="0" aria-label="Kleinster Wert">${sc.values.map((x, i) => `<option value="${i}" ${i === e.range[0] ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
-        <span class="muted">bis</span>
-        <select data-range="1" aria-label="Größter Wert">${sc.values.map((x, i) => `<option value="${i}" ${i === e.range[1] ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></span>
-        ${deckPreview(e)}</div>
+      <div class="set-row"><span class="set-l">Bereich</span><span class="rg-slot"></span></div>
       <div class="set-row"><span class="set-l">Sonderkarten</span><span class="tchips">${Object.entries(EXTRAS).filter(([k]) => m === 'poker' || k !== 'coffee').map(([k, x]) => `<button class="tchip${e.extras[k] ? ' on' : ''}" data-extra="${k}" title="${esc(x.long)}" aria-pressed="${!!e.extras[k]}"><b>${x.v}</b> ${esc(x.label)}</button>`).join('')}</span></div>` : '';
     const ws = wsjfScale(e);
     const wsjfRows = m === 'wsjf' ? `
@@ -355,7 +351,8 @@ export function prepScreen(el, ctx) {
     const info = m === 'wsjf' ? `<p class="set-info">${icon('scale')} ${esc(ws.info)}</p>`
       : m === 'dor' ? `<p class="set-info">${icon('clipboard')} Geprüft wird gegen <b>${esc(e.dor.name)}</b> (${esc(e.dor.source || '')}). <button class="link" data-dor>Ansehen oder ersetzen</button></p>` : '';
     const html = `<div class="panel-head"><h2>Einstellungen</h2><span class="muted">${esc(METHODS[m].name)}</span></div>${m === 'wsjf' ? wsjfRows + info : info}${scaleRows}${pokerRows}${tbRows}${modRow}`;
-    if (sig.set !== html || force) { sig.set = html; box.innerHTML = html; }
+    if (sig.set !== html) { sig.set = html; box.innerHTML = html; box.querySelector('.rg-slot')?.append(strip.el); }
+    strip.update(sc.values, e.range);
   }
 
   function renderItems() {

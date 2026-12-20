@@ -5,7 +5,7 @@
 import { icon } from '../formats.js';
 import { esc, field } from '../util.js';
 import { maturity, critsFor } from '../dor.js';
-import { typeTone, wsjfOf, scaleValues, wsjfScale, wsjfLabel } from '../estimate.js';
+import { typeTone, wsjfOf, wsjfScale, wsjfLabel } from '../estimate.js';
 
 export const itemsOf = (v) => v?.est?.items || [];
 export const itemById = (v, id) => itemsOf(v).find((i) => i.id === id) || null;
@@ -208,7 +208,4 @@ export function specialHints(st) {
 }
 
 /** Mini-Deck als Vorschau (Vorbereitung). */
-const miniDeck = (vals, extras = []) =>
-  `<span class="mini-deck">${vals.map((x) => `<i>${esc(x)}</i>`).join('')}${extras.map((x) => `<i class="x">${esc(x)}</i>`).join('')}</span>`;
-export const deckPreview = (cfg, extras = []) => miniDeck(scaleValues(cfg), extras);
-export const wsjfPreview = (cfg) => miniDeck(wsjfScale(cfg).values.map((x) => wsjfLabel(cfg, x)));
+export const wsjfPreview = (cfg) => `<span class="mini-deck">${wsjfScale(cfg).values.map((x) => `<i>${esc(wsjfLabel(cfg, x))}</i>`).join('')}</span>`;
