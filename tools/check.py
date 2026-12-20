@@ -10,6 +10,8 @@ Prüft:
   4. JavaScript-Syntax (nur wenn Node installiert ist – in GitHub Actions immer).
   5. PeerJS in public/js/vendor hat die Prüfsumme aus dem README dort.
   6. Alte Namen (Retromat, Teamtisch) tauchen in public/ nicht mehr auf.
+  7. Automatischer Durchlauf: Im Proberaum laufen eine Retro und eine Schätzung von Anfang bis Ende
+     (tools/durchlauf.mjs, nur mit Node ab Version 20).
 Beendet sich mit Code 1, wenn etwas nicht stimmt.
 """
 import hashlib
@@ -137,6 +139,7 @@ if hp and (ROOT / hp).resolve().is_relative_to(ROOT) and not (ROOT / hp).resolve
 
 # 4. Syntax (optional, mit Node)
 node = shutil.which("node")
+before_syntax = len(errors)
 if node:
     with tempfile.TemporaryDirectory() as tmp:
         for p in js_files:
@@ -146,6 +149,7 @@ if node:
             if r.returncode:
                 msg = next((l for l in r.stderr.splitlines() if "Error" in l), r.stderr.strip()[:200])
                 errors.append(f"{rel(p)}: Syntaxfehler – {msg}")
+    syntax_ok = len(errors) == before_syntax
 else:
     notes.append("Node nicht gefunden – JavaScript-Syntax nicht geprüft (in GitHub Actions läuft sie mit).")
 
@@ -165,6 +169,25 @@ for p in PUBLIC.rglob("*"):
         if OLD.search(line) and not (p.name == "config.js" and ("Umzug" in line or "(retromat|teamtisch)" in line)):
             errors.append(f"{rel(p)}:{i}: alter Name – bitte Pinnwandel bzw. APP_NAME/NS aus config.js")
 
+# 7. Automatischer Durchlauf im Proberaum (optional, mit Node): Retro und Planning Poker von Anfang bis Ende
+played = False
+if node and not syntax_ok:
+    notes.append("Durchlauf im Proberaum übersprungen – erst die Syntaxfehler beheben.")
+elif node:
+    try:
+        r = subprocess.run([node, str(ROOT / "tools" / "durchlauf.mjs")], cwd=ROOT, capture_output=True,
+                           text=True, encoding="utf-8", timeout=60)
+        out = r.stdout.splitlines()
+        notes += [l.removeprefix("Hinweis: ") for l in out if l.startswith("Hinweis: ")]
+        if r.returncode:
+            bad = [l.strip() for l in out if l.lstrip().startswith("✗") and not l.startswith("✗ Durchlauf")]
+            bad = bad or [(r.stderr or r.stdout).strip()[-400:]]
+            errors += [f"tools/durchlauf.mjs: {l.lstrip('✗ ')}" for l in bad]
+        else:
+            played = any(l.startswith("✓ Durchlauf") for l in out)
+    except subprocess.TimeoutExpired:
+        errors.append("tools/durchlauf.mjs: nach 60 s abgebrochen – hängt ein Schritt?")
+
 for n in notes:
     print(f"Hinweis: {n}")
 if errors:
@@ -172,4 +195,5 @@ if errors:
     for e in errors:
         print(f"  ✗ {e}")
     sys.exit(1)
-print(f"✓ Alles in Ordnung ({len(js_files)} JS-Dateien, {len(files)} Dateien auf Zugangsdaten geprüft).")
+print(f"✓ Alles in Ordnung ({len(js_files)} JS-Dateien, {len(files)} Dateien auf Zugangsdaten geprüft"
+      f"{', Proberaum durchgespielt' if played else ''}).")

@@ -463,7 +463,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/ui/netui.js       Verbinden: Etappen, Fehler mit Tipps, Verbindungstest
   js/vendor/           PeerJS 1.5.4, Herkunft, Prüfsumme und Lizenztexte
 config/                Umgebungen: example.json im Repo, dev/test/prod.json und deploy.env nur lokal
-tools/                 devserver.py, deploy.sh, check.py, legal.py (Impressum/Datenschutz), Git-Hook
+tools/                 devserver.py, deploy.sh, check.py, durchlauf.mjs (Proberaum-Test), legal.py (Impressum/Datenschutz), Git-Hook
 docs/                  Handbuch und Betrieb
 ```
 

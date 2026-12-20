@@ -130,7 +130,8 @@ tools/deploy.sh test --dry-run   # nur zeigen, was sich ändern würde
 
 Was passiert:
 
-1. `tools/check.py` – Zugangsdaten, JSON, Importe, Syntax, Prüfsumme. Schlägt etwas fehl, wird nichts ausgespielt.
+1. `tools/check.py` – Zugangsdaten, JSON, Importe, Syntax, Prüfsumme, Durchlauf im Proberaum. Schlägt etwas fehl,
+   wird nichts ausgespielt.
 2. Bei `prod`: nur aus einem sauberen Stand (alles committet) auf `main`.
 3. `public/` wird in einen Zwischenordner kopiert, `config/<umgebung>.json` kommt als `config.json` dazu
    (ohne `_`-Kommentare und Betreiber-Angaben, mit Version und Commit). Impressum und Datenschutz werden mit den
@@ -162,7 +163,8 @@ Dann aber Impressum und Datenschutz selbst schreiben – die Dateien in `public/
 | Werkzeug | Wofür | Nötig? |
 |---|---|---|
 | `build.py` (nutzt `legal.py`) | auslieferbaren Ordner bauen | empfohlen, in jeder Pipeline |
-| `check.py` | Zugangsdaten, Importe, Syntax, Prüfsumme, Probe-Build | empfohlen, in der CI |
+| `check.py` | Zugangsdaten, Importe, Syntax, Prüfsumme, Probe-Build, Durchlauf | empfohlen, in der CI |
+| `durchlauf.mjs` | spielt im Proberaum eine Retro und Planning Poker durch (Node ab 20, ohne Browser) | läuft in `check.py` mit |
 | `deploy.sh` | bauen und per rsync ausspielen, mit Sicherheitsnetz | optional |
 | `devserver.py` | lokal entwickeln | optional |
 | `hooks/pre-commit` | `check.py` vor jedem Commit | optional |

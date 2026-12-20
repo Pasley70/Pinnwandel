@@ -1,4 +1,5 @@
-# Prüft jeden Push und Pull Request mit tools/check.py (Zugangsdaten, Importe, Syntax, Prüfsumme, Probe-Build).
+# Prüft jeden Push und Pull Request mit tools/check.py (Zugangsdaten, Importe, Syntax, Prüfsumme, Probe-Build,
+# Durchlauf im Proberaum: Retro und Planning Poker von Anfang bis Ende, in Node, ohne Browser).
 # Ausgespielt wird nicht von hier, sondern mit tools/deploy.sh – die Zugangsdaten bleiben lokal.
 #
 # Absichtlich schmal, damit auch ein Pull Request aus einem fremden Fork nichts anrichten kann:
