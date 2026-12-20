@@ -3,7 +3,7 @@
 
 import { icon, levelDots } from '../formats.js';
 import { esc, field, download } from '../util.js';
-import { METHODS, METHOD_ORDER, SCALES, SCALE_ORDER, EXTRAS, WSJF_SCALES, WSJF_SCALE_ORDER, wsjfScale, scaleLabel, deckOf, EPIC_TYPES } from '../estimate.js';
+import { METHODS, METHOD_ORDER, SCALES, SCALE_ORDER, EXTRAS, WSJF_SCALES, WSJF_SCALE_ORDER, wsjfScale, scaleLabel, EPIC_TYPES } from '../estimate.js';
 import { FIELDS, readFile, readPaste, readList, analyze, toItems } from '../importer.js';
 import { parseDor, activeDor, saveOwnDor, resetOwnDor, roomDor, dorToMd, DOR_NAME } from '../dor.js';
 import { kindSwitch, whoRenderer, inviteRenderer } from './lobby.js';
@@ -58,6 +58,7 @@ export function prepScreen(el, ctx) {
   let v = null;
   let imp = null; // laufender Import: { name, header, body, map, off: Set(Typ), skip: Set(Zeile) }
   let dlg = null, dlgPanel = null, dlgId = null;
+  let setOpen = false; // Einstellungen (Poker, Bucket) starten als eine Zeile
   let dorDlg = null, dorKeep = true; // DoR-Dialog; Häkchen „für neue Räume merken“
 
   /* ---------- Eingaben ---------- */
@@ -74,6 +75,7 @@ export function prepScreen(el, ctx) {
     else if (d.extra) ctx.send({ t: 'e:cfg', extras: { [d.extra]: !v.est.extras[d.extra] } });
     else if (d.timebox) ctx.send({ t: 'e:cfg', timebox: +d.timebox });
     else if (d.named) ctx.send({ t: 'e:cfg', named: d.named === '1' });
+    else if (b.hasAttribute('data-setopen')) { setOpen = !setOpen; renderSet(); q('[data-setopen]')?.focus({ preventScroll: true }); }
     else if (b.hasAttribute('data-import')) q('.pr-file').click();
     else if (b.hasAttribute('data-paste')) pasteDialog();
     else if (b.hasAttribute('data-new')) editDialog(null);
@@ -336,6 +338,18 @@ export function prepScreen(el, ctx) {
     if (!v.isMod) return;
     const e = v.est, m = e.method;
     const sc = SCALES[e.scale];
+    const folds = ['poker', 'bucket'].includes(m); // WSJF und Reife-Check haben nur eine Einstellung
+    const toggle = folds ? `<button class="btn sm" data-setopen aria-expanded="${setOpen}">${setOpen ? 'Einklappen' : 'Anpassen'}</button>` : `<span class="muted">${esc(METHODS[m].name)}</span>`;
+    box.classList.toggle('folded', folds && !setOpen);
+    if (folds && !setOpen) {
+      // Sonderkarten und „schätzt mit“ stehen nur da, wenn sie vom Üblichen abweichen.
+      const off = Object.entries(EXTRAS).filter(([k]) => (m === 'poker' || k !== 'coffee') && !e.extras[k]).map(([, x]) => x.v);
+      const sum = [scaleLabel(e), ...(m === 'poker' ? [e.named ? 'mit Namen' : 'anonym', `${e.timebox} min pro Item`] : []),
+        off.length ? `ohne ${off.join(' ')}` : '', e.modVotes ? 'du schätzt mit' : ''].filter(Boolean).join(' · ');
+      const line = `<div class="panel-head"><h2>Einstellungen</h2><span class="muted set-sum">${esc(sum)}</span>${toggle}</div>`;
+      if (sig.set !== line) { sig.set = line; box.innerHTML = line; }
+      return;
+    }
     const seg = (items, cur, attr) => `<span class="seg">${items.map(([val, label]) => `<button data-${attr}="${val}" class="${String(cur) === String(val) ? 'on' : ''}">${label}</button>`).join('')}</span>`;
     const scaleRows = ['poker', 'bucket'].includes(m) ? `
       <div class="set-row"><span class="set-l">Skala</span>${seg(SCALE_ORDER.map((id) => [id, SCALES[id].short]), e.scale, 'scale')}</div>
@@ -353,7 +367,7 @@ export function prepScreen(el, ctx) {
       <div class="set-row"><span class="set-l">Moderation</span><label class="set-check"><input type="checkbox" data-modvotes ${e.modVotes ? 'checked' : ''}> schätzt mit <span class="set-h">– nur, wenn du selbst mitbaust</span></label></div>` : '';
     const info = m === 'wsjf' ? `<p class="set-info">${icon('scale')} ${esc(ws.info)}</p>`
       : m === 'dor' ? `<p class="set-info">${icon('clipboard')} Geprüft wird gegen <b>${esc(e.dor.name)}</b> (${esc(e.dor.source || '')}). <button class="link" data-dor>Ansehen oder ersetzen</button></p>` : '';
-    const html = `<div class="panel-head"><h2>Einstellungen</h2><span class="muted">${esc(METHODS[m].name)}</span></div>${m === 'wsjf' ? wsjfRows + info : info}${scaleRows}${pokerRows}${tbRows}${modRow}`;
+    const html = `<div class="panel-head"><h2>Einstellungen</h2>${toggle}</div>${m === 'wsjf' ? wsjfRows + info : info}${scaleRows}${pokerRows}${tbRows}${modRow}`;
     if (sig.set !== html) { sig.set = html; box.innerHTML = html; box.querySelector('.rg-slot')?.append(strip.el); }
     strip.update(sc.values, e.range);
   }
@@ -407,17 +421,17 @@ export function prepScreen(el, ctx) {
     let html;
     if (v.isMod) {
       const epics = e.items.filter((i) => i.kind === 'epic').length;
-      const warn = !n ? 'Erst Items laden – Jira-Export, Liste oder von Hand.'
+      const warn = !n ? 'Erst Items laden.'
         : m.id === 'wsjf' && epics < n / 2 ? 'Tipp: WSJF ist für Epics und Features gedacht.'
         : m.id === 'bucket' && n < 10 ? 'Tipp: Bei wenigen Items ist Planning Poker oft besser.'
         : m.id === 'poker' && n > 25 ? 'Tipp: Viele Items? Das Bucket System ist schneller.' : '';
-      const cfg = m.id === 'wsjf' ? wsjfScale(e).label : m.id === 'dor' ? short(e.dor.name, 30) : `${scaleLabel(e)}${m.id === 'poker' ? ` · ${deckOf(e).length} Karten` : ''}`;
-      html = `<span class="bar-msg"><b>${esc(m.name)}</b>&nbsp;· ${esc(cfg)} · ${n} ${n === 1 ? 'Item' : 'Items'}</span>
+      html = `<span class="bar-msg"><b>${esc(m.name)}</b>&nbsp;· ${n} ${n === 1 ? 'Item' : 'Items'}</span>
         ${warn ? `<span class="bar-msg muted pr-warn">${esc(warn)}</span>` : ''}<span class="grow"></span>
         <button class="btn primary" data-start ${n ? '' : 'disabled'}>${esc(m.name)} starten ${icon('arrow')}</button>`;
     } else {
       html = `<span class="bar-msg">${icon('clock')} Die Moderation bereitet vor. Lies gern schon die Items.</span>`;
     }
+    q('.pr-bar').classList.toggle('stick', v.isMod); // Der Startknopf bleibt sichtbar, egal wie lang die Liste ist
     if (sig.bar !== html) { sig.bar = html; q('.pr-bar').innerHTML = html; }
   }
 

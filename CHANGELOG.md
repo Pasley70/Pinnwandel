@@ -22,6 +22,8 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 - Regie: höchstens drei Stichworte pro Schritt, und der Schrittname steht nur noch in der Kopfleiste (am Handy in der Regie).
 - Besprechen in der Retro (z. B. „Reflexion“): Für die Moderation entfällt die Hinweiszeile über dem Board. Teilnehmende
   lesen den Hinweis aufs Stapeln nur noch einmal.
+- Vorbereitung beim Schätzen: Die Startleiste bleibt unten stehen, egal wie lang die Item-Liste ist. Bei Planning Poker und
+  Bucket System sind die Einstellungen auf eine Zeile eingeklappt, „Anpassen“ klappt sie auf.
 
 ### Behoben
 - Bucket System und WSJF: Auf Laptops lagen die großen Stufen außerhalb des Bildschirms. Die Spalten füllen jetzt genau die

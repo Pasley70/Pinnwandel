@@ -982,7 +982,10 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .inote-foot .ic { width: 14px; height: 14px; }
 
 /* Vorbereitung */
-.prep .lobby-main { display: grid; gap: 22px; align-content: start; }
+/* Flex statt Grid: In einem Grid käme die festgehaltene Startleiste nicht aus ihrer eigenen Zeile heraus */
+.prep .lobby-main { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.prep .lobby-main > * { min-width: 0; }
+.screen-prep { scroll-padding-bottom: 120px; }
 .prep .lobby-head h1 { margin-top: 4px; }
 .mcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; perspective: 1200px; }
 .mcards.intro .mc { animation: card-in .55s var(--ease) both; animation-delay: calc(var(--i) * 80ms); }
@@ -1010,6 +1013,8 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .ms-body > p { font-size: 16px; color: var(--ink-2); line-height: 1.5; }
 .ms-body .rules-list { margin-top: 6px; }
 .pr-set { gap: 14px; }
+.pr-set.folded .panel-head { flex-wrap: wrap; }
+.set-sum { flex: 1; min-width: 0; }
 .set-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
 .set-l { width: 118px; flex: none; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
 /* Auswahlfelder: ohne appearance: none zeichnet Safari seinen eigenen grauen Verlauf darüber */
@@ -1080,6 +1085,8 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .pr-foot .muted { display: inline-flex; align-items: center; gap: 6px; }
 .pr-foot .ic { width: 14px; height: 14px; }
 .pr-warn { font-size: 13.5px; }
+.pr-bar.stick { position: sticky; bottom: 16px; z-index: 5; margin-top: 6px; background: var(--surface); box-shadow: var(--sh-2); }
+.pr-bar.stick::after { content: ''; position: absolute; left: -2px; right: -2px; top: calc(100% + 1px); height: 16px; background: var(--bg); } /* darunter blitzt keine Liste durch */
 .pr-import { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border-radius: 18px; background: var(--bg); animation: rise .35s var(--ease) both; }
 .imp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .imp-head span { display: inline-flex; align-items: center; gap: 8px; }

@@ -181,6 +181,9 @@ Reife und Notizen gibt es bei **jeder** Methode: Reiter „Reife“ und „Notiz
 
 ### Vorbereitung (Lobby)
 
+Bei Planning Poker und Bucket System stehen die Einstellungen in einer Zeile, „Anpassen“ klappt sie auf.
+Die Leiste mit dem Startknopf bleibt unten stehen.
+
 | Einstellung | Werte |
 |---|---|
 | Skala | Fibonacci (1–89), Fibonacci modifiziert (0, ½, 1 … 100), T-Shirt (XS–XXL), Zweierpotenzen |
