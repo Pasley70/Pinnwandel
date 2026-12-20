@@ -5,6 +5,15 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Neu
+- Proberaum: Wer zum ersten Mal moderiert, übt mit einem erfundenen Team eine Retro (Start, Stop, Continue) oder eine
+  Schätzung (Planning Poker). Ohne Netz, nichts wird gespeichert. „Proberaum öffnen“ steht auf der Startseite direkt bei
+  „Raum erstellen“.
+- „Wie läuft das?“ an jeder Methoden-Karte: Beschreibung, Ablauf und Tipps für die Moderation schon vor der Wahl.
+
+### Geändert
+- Der „Demo-Modus“ heißt jetzt „Nur in diesem Browser“. Er war nie eine Demo, sondern ein Raum ohne Netz für mehrere Tabs.
+
 ### Behoben
 - Safari mit dauerhaft sichtbaren Scrollbalken (Maus angeschlossen oder Systemeinstellung „Immer“): Der Balken blieb beim
   Scrollen mit dem Scrollrad stehen und sprang erst beim Fensterwechsel an die richtige Stelle. Pinnwandel gestaltet die

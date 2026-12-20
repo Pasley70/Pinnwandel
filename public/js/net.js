@@ -1,4 +1,4 @@
-// Transporte: PeerJS (WebRTC, geräteübergreifend) und BroadcastChannel (Demo, nur Tabs eines Browsers).
+// Transporte: PeerJS (WebRTC, geräteübergreifend) und BroadcastChannel (nur Tabs eines Browsers).
 // Beide bieten dieselbe kleine Schnittstelle:
 //   Host:   onConnect(id), onData(id, msg), onClose(id), onFail({ name, relay }), send(id, msg), close(id), destroy()
 //   Client: onData(msg), onClose(), send(msg), destroy()
@@ -300,7 +300,7 @@ async function peerClient(code, { onPhase = noop, name = '', signal } = {}) {
   });
 }
 
-/* ---------- BroadcastChannel (Demo-Modus) ---------- */
+/* ---------- BroadcastChannel („Nur in diesem Browser“) ---------- */
 
 function localHost(code, { onPhase = noop } = {}) {
   onPhase('signal');

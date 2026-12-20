@@ -27,11 +27,13 @@ ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in 
 **Für alle**
 - Ergebnis für Confluence, als Markdown, HTML oder CSV
 - Verbindungstest und Klartext-Fehlermeldungen, wenn ein Firmennetz blockiert
-- Demo-Modus ohne Netz: mehrere Tabs eines Browsers
+- **Proberaum** für alle, die zum ersten Mal moderieren: mit erfundenem Team, in rund fünf Minuten
+- Läuft auf Wunsch ganz ohne Netz in mehreren Tabs eines Browsers
 
 ## Ausprobieren
 
 **Ohne Installation:** auf [pinnwandel.de](https://pinnwandel.de) einen Raum erstellen und den Link teilen.
+Erst allein ausprobieren? Auf der Startseite bei „Raum erstellen“ auf „Proberaum öffnen“ klicken.
 
 **Lokal:**
 
@@ -41,7 +43,7 @@ cd Pinnwandel
 python3 tools/devserver.py
 ```
 
-`http://localhost:5173` öffnen, Häkchen bei **Demo-Modus**, Raum erstellen, Einladungs-Link in einem zweiten Tab öffnen.
+`http://localhost:5173` öffnen, Häkchen bei **Nur in diesem Browser**, Raum erstellen, Einladungs-Link in einem zweiten Tab öffnen.
 
 Nötig ist nur Python 3 für den Dev-Server. Jeder andere statische Webserver auf `public/` geht genauso.
 

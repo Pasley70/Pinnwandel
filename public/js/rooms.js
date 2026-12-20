@@ -66,7 +66,7 @@ export function sealRoom(s) {
 
 /* ---------- Gast: Wer bin ich in diesem Raum? ---------- */
 
-// Im Demo-Modus teilen sich alle Tabs einen Browser – dort pro Tab merken.
+// „Nur in diesem Browser“: Alle Tabs teilen sich einen Speicher – dort pro Tab merken.
 const meStore = (mode) => (mode === 'local' ? sessionStorage : localStorage);
 export function loadMe(mode, code) {
   const r = read(meStore(mode), ME + code);

@@ -25,8 +25,25 @@ python3 tools/devserver.py
 
 Dann `http://localhost:5173` öffnen. ES-Module brauchen `http://`, ein Doppelklick auf `index.html` reicht nicht.
 
-**Demo-Modus** (ohne Netz, mehrere Tabs im selben Browser): `http://localhost:5173/?net=local`
-oder auf der Startseite „Demo-Modus“ anhaken. Ein Tab moderiert, weitere Tabs treten bei.
+**Nur in diesem Browser** (ohne Netz, mehrere Tabs im selben Browser): `http://localhost:5173/?net=local`
+oder das Häkchen unten auf der Startseite. Ein Tab moderiert, weitere Tabs treten bei. Gut zum Testen.
+
+---
+
+## Zum ersten Mal moderieren
+
+Wer moderiert, nimmt die anderen mit, zum Beispiel in einer Videokonferenz. Die Einstiegshilfen richten sich deshalb
+nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinweise stehen im Raum.
+
+- **„Wie läuft das?“** an jeder Methoden-Karte (Lobby und Vorbereitung): worum es geht, Ablauf mit Zeiten und die Tipps
+  für die Moderation, bevor die Wahl fällt. Der Text ist derselbe wie im Regeln-Schritt.
+- **Proberaum** („Proberaum öffnen“ auf der Startseite, in der Karte „Raum erstellen“): ein Raum mit vier erfundenen
+  Leuten, rund fünf Minuten. Geübt wird, was darüber gewählt ist. Titel, Code und Name braucht es nicht.
+  - *Retro:* Start, Stop, Continue – abstimmen lassen, Zettel stapeln, Bühne, Wortmeldung, Punkte, Actions.
+  - *Schätzen:* Planning Poker mit drei Beispiel-Items – einmal einig, einmal weit auseinander, einmal nicht reif.
+  - Die Regie führt wie im echten Raum. Dazu kommt ein Satz „Probier mal“, der sich nach dem Stand richtet.
+  - Kein Netz, kein Code, niemand kann hinein, und nichts wird gespeichert. Neu laden beginnt von vorn.
+  - Direkter Link: `?practice=retro` oder `?practice=est`.
 
 ---
 
@@ -307,6 +324,9 @@ Jira-Schätzung, Reife, fehlende DoR-Kriterien, Notizen, Summe und Confidence.
 - **Timer** läuft im Host, Clients gleichen die Uhr ab.
 - **Wiederaufnahme:** Der Host speichert den Raum im `localStorage` der Moderation (`js/rooms.js`).
   Neu laden → Raum ist wieder da, Teilnehmende verbinden sich automatisch neu. Details: [Gespeicherte Räume](#gespeicherte-räume).
+- **Proberaum:** ein normaler Host ohne Netz und ohne Speichern. Das erfundene Team (`js/practice.js`) schickt dieselben
+  Nachrichten wie echte Gäste, der Host prüft sie genauso. Ändert sich ein Ablauf von Start, Stop, Continue oder
+  Planning Poker, gehört das Drehbuch dort mit angepasst.
 - **Raum-Kennung:** Jeder Raum hat neben dem Code eine zufällige Kennung (`rid`). Gäste schicken sie beim Wiederverbinden mit.
   Läuft unter dem Code inzwischen ein anderer Raum, lehnt der Host ab – niemand landet unbemerkt in einer fremden Gruppe.
 
@@ -326,7 +346,7 @@ Jira-Schätzung, Reife, fehlende DoR-Kriterien, Notizen, Summe und Confidence.
   der eigenen `config.json`. Wer einmal den Umweg brauchte, nimmt ihn beim Wiederverbinden im selben Tab gleich mit.
   So erfährt der TURN-Anbieter nur von Gästen, die ihn brauchen.
 - Peer-ID der Moderation: `pinnwandel-v1-<code>`.
-- Demo-Modus nutzt `BroadcastChannel` statt WebRTC.
+- „Nur in diesem Browser“ nutzt `BroadcastChannel` statt WebRTC.
 - Beitreten in Etappen mit eigener Frist: Bibliothek (10 s je Quelle) → Vermittlung (12 s) →
   Raum finden (10 s) → direkte Leitung (20 s; mit Plan B 10 s) → Plan B über TURN (25 s, nur wenn
   eingerichtet und nötig) → Platz nehmen (8 s). Hakt es, steht da, wo und warum.
@@ -414,7 +434,8 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/host-est.js       Schätzen: Aktionen, Kartenverteilung, Projektion
   js/rooms.js          Gespeicherte Räume: sichern, Frist, löschen, Ergebnis ohne Personen-Zuordnung
   js/session.js        Verbindung aus Sicht eines Clients, gespeichertes Ergebnis
-  js/net.js            PeerJS + Demo-Modus, Etappen und Fristen beim Verbinden, STUN/TURN
+  js/practice.js       Proberaum: erfundenes Team, Drehbuch und „Probier mal“
+  js/net.js            PeerJS + „Nur in diesem Browser“, Etappen und Fristen beim Verbinden, STUN/TURN
   js/formats.js        Retro-Formate, Felder, Icons, Illustrationen
   js/estimate.js       Schätz-Methoden, Skalen, Poker-Auswertung, WSJF
   js/flows.js          Retro-Formate und Schätz-Methoden unter einem Dach
@@ -424,6 +445,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/export.js         Retro-Ergebnis als Markdown, HTML (Confluence) und HTML-Datei
   js/export-est.js     Schätz-Ergebnis als Markdown, HTML, HTML-Datei, CSV
   js/ui/*.js           Startseite, Lobby, Board, Actions, Abschluss, Raum-Rahmen
+  js/ui/about.js       „Wie läuft das?“: Methode ansehen, bevor sie gewählt ist
   js/ui/prep.js        Schätzen: Vorbereitung (Methode, Einstellungen, Import, DoR)
   js/ui/range.js       Bereich einer Skala wählen (klicken oder ziehen)
   js/ui/poker.js       Planning Poker und Reife-Check

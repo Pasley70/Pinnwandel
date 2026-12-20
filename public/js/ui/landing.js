@@ -1,5 +1,5 @@
 // Startseite: Raum betreten (Teilnehmende) oder Raum erstellen (Moderation) – für Retro oder Schätzen.
-// Dazu: die gespeicherten Räume der Moderation.
+// Dazu: die gespeicherten Räume der Moderation und der Einstieg in den Proberaum.
 
 import { icon } from '../formats.js';
 import { esc, genCode, normCode, ago, left, field } from '../util.js';
@@ -38,8 +38,9 @@ function savedRooms() {
 
 const PLACEHOLDER = { retro: 'Sprint 42 Retro', est: 'Refinement KW 51' };
 
-export function renderLanding(root, { onCreate, onJoin, onResume, onMode, mode, error, prefill = {} }) {
+export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, onMode, mode, error, prefill = {} }) {
   document.title = APP_NAME;
+  const est = prefill.kind === 'est';
   root.innerHTML = `
   <main class="landing">
     <header class="land-top">
@@ -70,11 +71,15 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onMode, mode, 
         <span class="eyebrow">Moderieren</span>
         <h2>Raum erstellen</h2>
         <div class="kind-pick" role="radiogroup" aria-label="Was machen wir?">
-          <label><input type="radio" name="kind" value="retro" checked><span>${icon('continue')}<b>Retro</b><small>Zurückschauen, Actions finden</small></span></label>
-          <label><input type="radio" name="kind" value="est"><span>${icon('cards')}<b>Schätzen</b><small>Poker, Bucket, WSJF, Reife-Check</small></span></label>
+          <label><input type="radio" name="kind" value="retro" ${est ? '' : 'checked'}><span>${icon('continue')}<b>Retro</b><small>Zurückschauen, Actions finden</small></span></label>
+          <label><input type="radio" name="kind" value="est" ${est ? 'checked' : ''}><span>${icon('cards')}<b>Schätzen</b><small>Poker, Bucket, WSJF, Reife-Check</small></span></label>
         </div>
+        ${prefill.code ? '' : `<div class="probe">
+          <p><b>Erst mal ausprobieren?</b> 5 Minuten mit erfundenem Team. Niemand sieht zu.</p>
+          <button class="btn" type="button" data-practice>Proberaum öffnen</button>
+        </div>`}
         <label class="field"><span>Titel</span>
-          <input ${field('title')} required maxlength="60" placeholder="${PLACEHOLDER.retro}"></label>
+          <input ${field('title')} required maxlength="60" placeholder="${PLACEHOLDER[est ? 'est' : 'retro']}"></label>
         <label class="field"><span>Einladungs-Code</span>
           <span class="code-row"><input ${field('code')} required maxlength="24" spellcheck="false" value="${freeCode()}">
           <button type="button" class="icon-btn" data-reroll title="Neuen Code würfeln" aria-label="Neuen Code würfeln">${icon('dice')}</button></span></label>
@@ -87,8 +92,8 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onMode, mode, 
     <section class="resume" aria-label="Deine Räume" hidden></section>
 
     <footer class="land-foot">
-      <label class="demo"><input type="checkbox" data-demo ${mode === 'local' ? 'checked' : ''}>
-        <span>Demo-Modus <em>– läuft nur in Tabs dieses Browsers, ganz ohne Netz</em></span></label>
+      <label class="tabs-only"><input type="checkbox" data-tabs-only ${mode === 'local' ? 'checked' : ''}>
+        <span>Nur in diesem Browser <em>– ohne Netz, zum Testen mit mehreren Tabs</em></span></label>
       <span class="land-legal">${BUILD.version ? `<span class="build" title="${esc([BUILD.commit, BUILD.date].filter(Boolean).join(' · '))}">${esc(BUILD.version)}</span>` : ''}<a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></span>
     </footer>
   </main>`;
@@ -133,8 +138,11 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onMode, mode, 
     forgetHosted(code);
     drawSaved();
   });
-  root.querySelector('[data-demo]').addEventListener('change', (e) => onMode(e.target.checked ? 'local' : 'peer'));
+  root.querySelector('[data-tabs-only]').addEventListener('change', (e) => onMode(e.target.checked ? 'local' : 'peer'));
   root.querySelector('[data-netcheck]')?.addEventListener('click', openNetCheck);
 
+  root.querySelector('[data-practice]')?.addEventListener('click', () => onPractice(kind())); // übt, was darüber gewählt ist
+
   if (prefill.code && !prefill.name) join.name.focus();
+  if (prefill.kind) { create.title.focus({ preventScroll: true }); create.scrollIntoView({ block: 'center' }); } // kommt aus dem Proberaum
 }

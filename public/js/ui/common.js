@@ -24,12 +24,15 @@ export function toast(msg, kind = '') {
 }
 
 /** „Ergebnis sichern“: Wo liegt es, und wie lange? Für Moderation, Gäste und gespeicherte Ergebnisse verschieden. */
-export const keepNote = (v) => (v.archive ? `Liegt nur in diesem Browser, ${left(v.archive.until)}. Danach wird es gelöscht.`
+export const keepNote = (v) => (v.practice ? 'Im Proberaum wird nichts gespeichert. Die Knöpfe gehen trotzdem: Probier aus, wie euer Ergebnis später aussieht.'
+  : v.archive ? `Liegt nur in diesem Browser, ${left(v.archive.until)}. Danach wird es gelöscht.`
   : v.isMod ? `Nichts liegt auf einem Server. Das Ergebnis bleibt ${KEEP_DAYS} Tage in diesem Browser. Für die anderen oder für länger: hier sichern.`
   : 'Nichts liegt auf einem Server – auch nicht in deinem Browser. Sichere das Ergebnis, bevor du den Tab schließt.');
 
 /** Leiste unter der Überschrift, wenn der Raum beendet, aber noch offen ist (nur Moderation). */
-export const endedBar = (v) => (v.phase !== 'ended' || !v.isMod || v.archive ? '' : `
+export const endedBar = (v) => (v.phase !== 'ended' || !v.isMod || v.archive ? '' : v.practice ? `
+  <button class="btn primary" data-real>Jetzt mit deinem Team ${icon('arrow')}</button>
+  <button class="btn ghost" data-leave>Proberaum verlassen</button>` : `
   <button class="btn sm" data-resume-room>${icon('reset')} Doch weitermachen</button>
   <button class="btn sm ghost" data-leave>Raum schließen</button>
   <span class="muted">Noch offen: Alle sehen das Ergebnis. Nach dem Schließen geht Weitermachen nicht mehr.</span>`);

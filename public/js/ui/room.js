@@ -60,7 +60,7 @@ export class RoomUI {
       <header class="topbar">
         <div class="tb-left">
           <button class="tb-logo" data-leave title="Raum verlassen" aria-label="Raum verlassen">${LOGO}</button>
-          <div class="tb-title"><span class="tb-room"></span><button class="tb-code" data-copy title="Einladungs-Link kopieren"></button></div>
+          <div class="tb-title"><span class="tb-room"></span><button class="tb-code" data-copy title="Einladungs-Link kopieren"></button><span class="tb-probe" hidden>erfundenes Team</span></div>
         </div>
         <ol class="rail"></ol>
         <div class="tb-right">
@@ -82,7 +82,7 @@ export class RoomUI {
 
     const q = (s) => root.querySelector(s);
     this.el = {
-      screen: q('.screen'), rail: q('.rail'), room: q('.tb-room'), code: q('.tb-code'),
+      screen: q('.screen'), rail: q('.rail'), room: q('.tb-room'), code: q('.tb-code'), probe: q('.tb-probe'),
       timer: q('.tb-timer'), timerV: q('.tt-v'), bar: q('.timebar i'), people: q('.tb-people'),
       dock: q('.dock'), regie: q('.regie'), drawer: q('.drawer'), drawerBody: q('.drawer-body'),
       banner: q('.banner'), netnote: q('.netnote'),
@@ -238,7 +238,9 @@ export class RoomUI {
 
   renderTop(v) {
     if (this.el.room.textContent !== v.title) this.el.room.textContent = v.title;
-    this.el.code.hidden = v.phase === 'ended'; // niemand kommt mehr hinein
+    this.el.code.hidden = v.phase === 'ended' || !!v.practice; // niemand kommt mehr hinein – in den Proberaum nie
+    this.el.probe.hidden = !v.practice;
+    this.el.probe.closest('.room').classList.toggle('practice', !!v.practice);
     const code = `${esc(v.code)}${icon('copy')}`;
     if (this.sig.code !== code) { this.sig.code = code; this.el.code.innerHTML = code; }
 
@@ -316,7 +318,7 @@ export class RoomUI {
       <p class="dr-foot">${icon('lock')} ${isEst(v)
         ? (v.est?.named ? 'Karten bleiben verdeckt, bis alle aufdecken. Notizen sind anonym.' : 'Karten werden anonym aufgedeckt. Notizen sind anonym.')
         : 'Zettel sind anonym. Niemand sieht, wer was geschrieben hat.'}</p>
-      ${v.phase === 'ended' ? '' : `<button class="dr-code" data-copy title="Einladungs-Link kopieren"><span>Code</span><b>${esc(v.code)}</b>${icon('copy')}</button>`}`;
+      ${v.phase === 'ended' || v.practice ? '' : `<button class="dr-code" data-copy title="Einladungs-Link kopieren"><span>Code</span><b>${esc(v.code)}</b>${icon('copy')}</button>`}`;
     if (this.sig.drawer !== html) { this.sig.drawer = html; this.el.drawerBody.innerHTML = html; }
   }
 
@@ -369,6 +371,7 @@ export class RoomUI {
       <div class="rg-head"><span class="rg-eye">Regie · Schritt ${i + 1}/${f.steps.length}</span>
         <button class="rg-x" data-rg="min" title="Einklappen" aria-label="Regie einklappen">${icon('min')}</button></div>
       <h4>${esc(st.title)}</h4>
+      ${v.practice?.say ? `<p class="rg-say"><b>Probier mal</b>${esc(v.practice.say)}</p>` : ''}
       <ul class="rg-cues">${(st.cue || []).map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
       <p class="rg-status"><i></i>${esc(status)}</p>
       ${st.type !== 'close' ? `<div class="rg-row rg-timer">
@@ -447,6 +450,7 @@ export class RoomUI {
     if (b.hasAttribute('data-people')) { this.drawerOpen = !this.drawerOpen; this.renderDrawer(this.v); return; }
     if (b.hasAttribute('data-copy')) { if (await copyText(this.opts.inviteLink)) toast('Einladungs-Link kopiert.'); return; }
     if (b.hasAttribute('data-resume-room')) return this.ctx.send({ t: 'resume' });
+    if (b.hasAttribute('data-real')) return this.opts.onReal?.();
     if (b.hasAttribute('data-leave')) this.opts.onLeave();
   }
 

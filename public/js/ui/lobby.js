@@ -3,6 +3,7 @@
 import { FORMATS, FORMAT_ORDER, icon, levelDots } from '../formats.js';
 import { esc, avatar, copyText } from '../util.js';
 import { toast } from './common.js';
+import { howButton, openAbout } from './about.js';
 
 export function lobbyScreen(el, ctx) {
   el.innerHTML = `
@@ -39,6 +40,7 @@ export function lobbyScreen(el, ctx) {
       ctx.send({ t: 'vote', f: b.dataset.vote });
       if (v.votes.mine !== b.dataset.vote) b.classList.add('chosen', 'tap');
     }
+    else if (b.dataset.how) openAbout(b.dataset.how);
     else if (b.dataset.start) ctx.send({ t: 'start', f: b.dataset.start });
     else if (b.hasAttribute('data-reveal')) ctx.send({ t: 'reveal' });
     else if (b.hasAttribute('data-revote')) ctx.send({ t: 'revote' });
@@ -83,7 +85,8 @@ export function lobbyScreen(el, ctx) {
       }
       const primary = win || (winners.length !== 1 && i === 0);
       return `<div class="${cls} mod" style="--i:${i}">${inner}
-        ${tally ? `<button class="btn ${primary ? 'primary' : ''} fc-start" data-start="${id}">Damit starten ${icon('arrow')}</button>` : ''}</div>`;
+        ${howButton(id)}
+        ${tally && (!v.practice || v.practice.flow === id) ? `<button class="btn ${primary ? 'primary' : ''} fc-start" data-start="${id}">Damit starten ${icon('arrow')}</button>` : ''}</div>`;
     }).join('');
   }
 
@@ -95,7 +98,7 @@ export function lobbyScreen(el, ctx) {
     if (v.isMod) {
       const all = v.votes.of > 0 && v.votes.count >= v.votes.of;
       if (v.revealed) html = `<span class="bar-msg">Ihr habt gewählt. Du startest.</span><span class="grow"></span><button class="btn ghost" data-revote>${icon('reset')} Nochmal wählen</button>`;
-      else if (!parts.length) html = `<span class="bar-msg muted">Noch niemand da. Teile den Code.</span><span class="grow"></span><button class="btn ghost" data-reveal>Ohne Abstimmung wählen</button>`;
+      else if (!parts.length) html = `<span class="bar-msg muted">Noch niemand da. ${v.practice ? 'Dein Team kommt gleich.' : 'Teile den Code.'}</span><span class="grow"></span>${v.practice ? '' : '<button class="btn ghost" data-reveal>Ohne Abstimmung wählen</button>'}`;
       else html = `${prog}<span class="grow"></span>${all ? '' : '<button class="btn ghost" data-reveal>Trotzdem aufdecken</button>'}
         <button class="btn primary" data-reveal ${all ? '' : 'disabled'}>${all ? `Ergebnis zeigen ${icon('arrow')}` : `Warte auf ${v.votes.of - v.votes.count} …`}</button>`;
     } else if (v.revealed) {
@@ -112,13 +115,13 @@ export function lobbyScreen(el, ctx) {
     update(v, prev) {
       q('.lobby-title').textContent = v.title;
       q('.lobby-sub').textContent = v.isMod
-        ? (v.revealed ? 'Das Team hat gewählt. Du entscheidest.' : 'Teile den Code. Das Team wählt ein Format.')
+        ? (v.revealed ? 'Das Team hat gewählt. Du entscheidest.' : v.practice ? 'Das Team wählt ein Format.' : 'Teile den Code. Das Team wählt ein Format.')
         : (v.revealed ? 'Das Ergebnis ist da.' : 'Welches Format heute? Wähl eine Karte.');
       cards(v, prev);
       bar(v);
       who(v);
       invite(v);
-      const ks = v.isMod ? kindSwitch(v.kind) : '';
+      const ks = v.isMod && !v.practice ? kindSwitch(v.kind) : '';
       if (sig.ks !== ks) { sig.ks = ks; q('.kind-slot').innerHTML = ks; }
     },
   };
@@ -153,9 +156,9 @@ export function whoRenderer(q, tag = () => '') {
   };
 }
 
-/** Einladung mit Code und Link (nur Moderation). */
+/** Einladung mit Code und Link (nur Moderation). Im Proberaum steht hier stattdessen, was zu probieren ist. */
 export function inviteRenderer(q, ctx) {
-  let done = false;
+  let done = false, say = null;
   const box = q('.invite');
   box.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
@@ -165,6 +168,16 @@ export function inviteRenderer(q, ctx) {
   });
   return (v) => {
     if (!v.isMod || done) return;
+    if (v.practice) {
+      if (say === v.practice.say) return;
+      say = v.practice.say;
+      box.hidden = false;
+      box.innerHTML = `
+        <span class="eyebrow">${icon('spark')} Probier mal</span>
+        <p class="inv-say" aria-live="polite">${esc(say)}</p>
+        <p class="inv-valid">${icon('users')}<span>Dein Team ist erfunden. In echt stehen hier Code und Link zum Einladen.</span></p>`;
+      return;
+    }
     done = true;
     box.hidden = false;
     box.innerHTML = `
@@ -174,6 +187,6 @@ export function inviteRenderer(q, ctx) {
       <button class="btn primary" data-copy-link>${icon('copy')} Link kopieren</button>
       <p class="inv-link">${esc(ctx.inviteLink)}</p>
       <p class="inv-valid">${icon('clock')}<span>Gilt, solange dein Tab offen ist. Nach einer Pause geht es mit demselben Code weiter.</span></p>
-      ${ctx.isLocal ? '<p class="inv-note">Demo-Modus: funktioniert nur in Tabs dieses Browsers.</p>' : ''}`;
+      ${ctx.isLocal ? '<p class="inv-note">Nur in diesem Browser: Der Link klappt nur in weiteren Tabs hier.</p>' : ''}`;
   };
 }

@@ -159,9 +159,13 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink) !important
 .land-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
 .env-badge { padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; }
 .land-legal .build { color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.demo { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-.demo em { font-style: normal; color: var(--ink-3); }
-.demo input { flex: none; accent-color: var(--ink); width: 16px; height: 16px; }
+.probe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 12px 12px 12px 16px; border-radius: 14px; border: 1px dashed var(--line-2); }
+.probe p { flex: 1 1 190px; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); text-wrap: balance; }
+.probe b { display: block; font-size: 14.5px; color: var(--ink); }
+.probe .btn { flex: none; margin: 0; }
+.tabs-only { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.tabs-only em { font-style: normal; color: var(--ink-3); }
+.tabs-only input { flex: none; accent-color: var(--ink); width: 16px; height: 16px; }
 
 .loading { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; animation: rise .4s var(--ease) both; }
 .loader { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -186,6 +190,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink) !important
 .tb-code { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font: 600 12.5px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .05em; color: var(--ink-2); white-space: nowrap; transition: border-color .15s, color .15s; }
 .tb-code:hover { border-color: var(--ink-3); color: var(--ink); }
 .tb-code .ic { width: 13px; height: 13px; }
+.tb-probe { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 99px; background: var(--accent-soft); color: var(--rose-ink); font-size: 12.5px; font-weight: 650; white-space: nowrap; }
 .tb-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 
 .rail { display: flex; align-items: center; gap: 4px; }
@@ -339,6 +344,9 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink) !important
 .rg-x:hover { background: rgba(255, 255, 255, .1); color: #fff; }
 .regie h4 { font-size: 22px; margin-top: -6px; }
 .rg-cues { display: grid; gap: 7px; }
+/* Proberaum: ein Satz „Probier mal“ */
+.rg-say { padding: 11px 13px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 14.5px; line-height: 1.4; }
+.rg-say b { display: block; margin-bottom: 2px; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--rose-ink); }
 .rg-cues li { position: relative; padding-left: 18px; font-size: 14px; line-height: 1.4; color: rgba(243, 241, 236, .88); }
 .rg-cues li::before { content: ''; position: absolute; left: 2px; top: .55em; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--accent); }
 .rg-status { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: rgba(243, 241, 236, .7); padding: 8px 10px; background: rgba(255, 255, 255, .06); border-radius: 10px; }
@@ -364,7 +372,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink) !important
 .lobby-sub { font-size: 18px; color: var(--ink-2); }
 .fcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 36px; perspective: 1200px; }
 .fcard {
-  position: relative; aspect-ratio: 1; display: flex; flex-direction: column; gap: 8px; padding: 20px; text-align: left;
+  position: relative; width: 100%; aspect-ratio: 1; display: flex; flex-direction: column; gap: 8px; padding: 20px; text-align: left;
   align-self: stretch; /* mind. quadratisch; wächst eine Karte (zweizeiliger Name), wachsen alle mit */
   background: var(--surface); border: 1.5px solid var(--line); border-radius: 24px; box-shadow: var(--sh-1);
   transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .2s;
@@ -403,6 +411,8 @@ button.fcard:active:not(:disabled) { transform: translateY(-1px) scale(.985); }
 .fcards.revealed .fc-num b { display: block; font-size: clamp(36px, 4vw, 52px); line-height: 1; letter-spacing: -.04em; margin-bottom: 4px; }
 .fcards.flip .fcard { animation: flip .8s var(--ease) both; animation-delay: calc(var(--i) * 140ms); }
 .fcard.mod .fc-start { height: 38px; margin-top: 2px; }
+.fcard.mod { aspect-ratio: 1 / 1.15; } /* Platz für „Wie läuft das?“, ohne dass das Bild schrumpft */
+.fc-how { align-self: flex-start; font-size: 13.5px; }
 .lobby-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 28px; padding: 16px 18px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--line); min-height: 74px; }
 .prog { display: inline-flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15px; }
 .pips { display: inline-flex; gap: 5px; }
@@ -416,6 +426,7 @@ button.fcard:active:not(:disabled) { transform: translateY(-1px) scale(.985); }
 .inv-code { font: 750 21px/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .04em; text-align: left; padding: 6px 0; transition: color .15s; }
 .inv-code:hover { color: var(--accent); }
 .inv-hint { font-size: 14px; color: var(--ink-2); }
+.inv-say { font-size: 15.5px; line-height: 1.45; font-weight: 550; }
 .inv-link { font-size: 12px; color: var(--ink-3); word-break: break-all; }
 .inv-valid { display: flex; gap: 7px; font-size: 13px; line-height: 1.4; color: var(--ink-2); }
 .inv-valid .ic { flex: none; width: 14px; height: 14px; margin-top: 2px; color: var(--ink-3); }
@@ -787,6 +798,9 @@ svg.deco { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .55
 @media (max-width: 960px) {
   .lobby { grid-template-columns: 1fr; gap: 28px; padding-top: 32px; }
   .lobby-side { position: static; grid-template-columns: 1fr 1fr; }
+  /* Proberaum: „Probier mal“ zuerst, sonst steht es unter allen Karten */
+  .room.practice .lobby-side { display: contents; }
+  .room.practice .invite { order: -1; }
   .acts-grid, .fin-grid { grid-template-columns: 1fr; }
   .rules.mod { padding-right: 24px; }
   .rules-card { grid-template-columns: 1fr; gap: 20px; padding: 26px; }
@@ -800,13 +814,15 @@ svg.deco { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .55
   .entry { grid-template-columns: 1fr; }
   .topbar { grid-template-columns: minmax(0, 1fr) auto; height: 58px; gap: 10px; padding: 0 10px; }
   .rail { display: none; }
-  .tb-code { display: none; }
+  .tb-code, .tb-probe { display: none; }
   .drawer { top: 58px; }
   .lobby, .acts, .fin { padding: 24px 16px 120px; }
   .lobby-side { grid-template-columns: 1fr; }
   .fcards { grid-template-columns: 1fr; gap: 12px; }
-  .fcard { aspect-ratio: auto; display: grid; grid-template-columns: 96px 1fr; grid-template-areas: 'art top' 'art name' 'art tag' 'res res'; column-gap: 16px; row-gap: 2px; padding: 16px; }
+  .fcard, .fcard.mod { aspect-ratio: auto; display: grid; grid-template-columns: 96px 1fr; grid-template-areas: 'art top' 'art name' 'art tag' 'res res'; column-gap: 16px; row-gap: 2px; padding: 16px; }
   .fc-top { grid-area: top; } .fc-art { grid-area: art; } .fc-name { grid-area: name; } .fc-tag { grid-area: tag; } .fc-res, .fcard.mod .fc-start { grid-column: 1 / -1; }
+  .fcard > .fc-how { grid-column: 2; justify-self: start; margin-top: 4px; }
+  .fcards.revealed .fcard > .fc-how { grid-column: 1; }
   .fcards.revealed .fcard { grid-template-columns: 1fr; grid-template-areas: 'top' 'name' 'res'; row-gap: 6px; } /* ohne Bild keine leere Spalte */
   .rules-cols { grid-template-columns: 1fr; }
   .h-t { display: none; }
@@ -842,7 +858,7 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .kind-sw button.on .ic { color: var(--accent); }
 
 /* Startseite */
-.kind-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kind-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 8px; }
 .kind-pick label { cursor: pointer; position: relative; }
 .kind-pick input { position: absolute; opacity: 0; pointer-events: none; }
 .kind-pick span { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'i b' 'i s'; column-gap: 10px; align-items: center; padding: 11px 14px; border-radius: 14px; border: 1.5px solid var(--line-2); background: var(--surface); transition: border-color .15s, box-shadow .15s; }
@@ -957,9 +973,19 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .prep .lobby-main { display: grid; gap: 22px; align-content: start; }
 .prep .lobby-head h1 { margin-top: 4px; }
 .mcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; perspective: 1200px; }
-.mcards.intro .fcard { animation: card-in .55s var(--ease) both; animation-delay: calc(var(--i) * 80ms); }
+.mcards.intro .mc { animation: card-in .55s var(--ease) both; animation-delay: calc(var(--i) * 80ms); }
 .mcard { aspect-ratio: auto; min-height: 260px; padding: 16px; }
 .mcard .fc-art svg { max-height: 104px; }
+/* Karte und „Wie läuft das?“ sind zwei Knöpfe – sie heben sich gemeinsam. */
+.mc { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); transition: transform .3s var(--ease); }
+.mc:hover:has(.mcard:not(:disabled)) { transform: translateY(-4px) rotate(calc((var(--i) - 1) * .6deg)); }
+.mc > button.fcard:hover:not(:disabled) { transform: none; }
+.mcard { padding-bottom: 44px; }
+.mcard.off { opacity: .5; }
+.mc > .fc-how { position: absolute; left: 16px; bottom: 14px; }
+.about-cols { display: grid; grid-template-columns: 1fr 1.25fr; gap: 24px; align-items: start; margin-top: 6px; }
+.about-cols h5 { font-family: var(--font); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+.about-cols section:not(.rules-mod) h5 { margin-bottom: 8px; color: var(--ink-3); }
 .mcard .fc-name small { display: block; margin-top: 3px; font-family: var(--font); font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--ink-3); }
 .mcard .fc-tag { -webkit-line-clamp: 3; }
 .mcards.solo { grid-template-columns: 1fr; }
@@ -1366,6 +1392,10 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 @media (max-width: 720px) {
   .kind-pick { grid-template-columns: 1fr; }
   .mcards { grid-template-columns: 1fr; }
+  .mcard { grid-template-columns: 96px minmax(0, 1fr); }
+  .mcard .fc-top { flex-wrap: wrap; gap: 0 8px; }
+  .mc > .fc-how { left: 128px; }
+  .about-cols { grid-template-columns: 1fr; }
   .set-l { width: 100%; }
   .set-row .seg { flex-wrap: wrap; }
   .dor-cols, .edit-row { grid-template-columns: 1fr; }

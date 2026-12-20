@@ -27,7 +27,7 @@ export const NS = 'pinnwandel';
 // Präfix der Peer-ID des Moderations-Browsers: <präfix><code>. Ändern trennt laufende Räume von neuen Gästen.
 export const ID_PREFIX = `${NS}-v1-`;
 
-// Die PeerJS-Bibliothek wird nur geladen, wenn sie gebraucht wird (nicht im Demo-Modus).
+// Die PeerJS-Bibliothek wird nur geladen, wenn sie gebraucht wird (nicht bei „Nur in diesem Browser“ und im Proberaum).
 // Zuerst die mitgelieferte Kopie (js/vendor, unabhängig von gesperrten CDNs), dann die CDNs als Ersatz.
 // Pfad relativ zu index.html.
 export const PEERJS_URLS = [

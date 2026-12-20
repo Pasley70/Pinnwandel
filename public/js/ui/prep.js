@@ -10,6 +10,7 @@ import { kindSwitch, whoRenderer, inviteRenderer } from './lobby.js';
 import { itemPanel, itemById, keyTag, typeBadge, matBadge, modal, wsjfPreview, short } from './estparts.js';
 import { rangeStrip } from './range.js';
 import { toast } from './common.js';
+import { howButton, openAbout } from './about.js';
 
 const TYPES = ['Story', 'Bug', 'Task', 'Spike', 'Epic', 'Feature', 'Enabler'];
 
@@ -66,6 +67,7 @@ export function prepScreen(el, ctx) {
     if (!b || !v) return;
     const d = b.dataset;
     if (d.roomKind) ctx.send({ t: 'kind', k: d.roomKind });
+    else if (d.how) openAbout(d.how);
     else if (d.method && v.isMod) ctx.send({ t: 'e:cfg', method: d.method });
     else if (d.scale) ctx.send({ t: 'e:cfg', scale: d.scale });
     else if (d.wscale) ctx.send({ t: 'e:cfg', wsjfScale: d.wscale });
@@ -301,13 +303,14 @@ export function prepScreen(el, ctx) {
       html = METHOD_ORDER.map((id, i) => {
         const m = METHODS[id];
         const on = e.method === id;
-        return `<button class="fcard mcard${on ? ' chosen' : ''}" style="--i:${i}" data-method="${id}" aria-pressed="${on}">
+        const off = v.practice && v.practice.flow !== id; // Proberaum: nur Planning Poker
+        return `<div class="mc" style="--i:${i}"><button class="fcard mcard${on ? ' chosen' : ''}${off ? ' off' : ''}" data-method="${id}" aria-pressed="${on}" ${off ? 'disabled title="Nicht im Proberaum"' : ''}>
           <span class="fc-top">${levelDots(m)}<span class="fc-min">${esc(m.scope)}</span></span>
           <span class="fc-art">${m.art}</span>
           <span class="fc-name">${esc(m.name)}${m.alias && id === 'bucket' ? `<small>oder ${esc(m.alias)}</small>` : ''}</span>
           <span class="fc-tag">${esc(m.tagline)}</span>
           ${on ? `<span class="fc-badge">${icon('check')} Gewählt</span>` : ''}
-        </button>`;
+        </button>${howButton(id)}</div>`;
       }).join('');
     } else {
       const m = METHODS[e.method];
@@ -390,8 +393,8 @@ export function prepScreen(el, ctx) {
   /** Zeile unter den Items, nur für die Moderation. Teilnehmende sehen die Kriterien am Item (Reiter „Reife“). */
   function renderDor() {
     const box = q('.pr-dor');
-    box.hidden = !v.isMod;
-    if (!v.isMod) return;
+    box.hidden = !v.isMod || !!v.practice; // Eine hochgeladene DoR bliebe im Browser – der Proberaum speichert nichts.
+    if (box.hidden) return;
     const d = v.est.dor;
     const html = `${icon('clipboard')}<span class="pd-t"><b>${DOR_NAME}</b>
       <small>${d.name !== DOR_NAME ? `${esc(d.name)} · ` : ''}${esc(d.source || '')} · ${d.sets.story.length} Story- und ${d.sets.epic.length} Epic-Kriterien</small></span>
@@ -424,9 +427,9 @@ export function prepScreen(el, ctx) {
       q('.pr-eye').textContent = v.isMod ? 'Vorbereitung · Schätzen' : 'Lobby · Gleich wird geschätzt';
       q('.lobby-title').textContent = v.title;
       q('.lobby-sub').textContent = v.isMod
-        ? 'Methode wählen, Items laden, Code teilen. Dann los.'
+        ? (v.practice ? 'Methode wählen, Items laden. Dann los.' : 'Methode wählen, Items laden, Code teilen. Dann los.')
         : 'Gleich schätzen wir gemeinsam. Kurz die Regeln lesen.';
-      const ks = v.isMod ? kindSwitch(v.kind) : '';
+      const ks = v.isMod && !v.practice ? kindSwitch(v.kind) : '';
       if (sig.ks !== ks) { sig.ks = ks; q('.kind-slot').innerHTML = ks; }
       renderCards();
       renderSet();

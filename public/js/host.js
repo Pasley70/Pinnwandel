@@ -25,12 +25,13 @@ const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const cleanText = (s) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 280);
 const alias = (pid, key) => 'a' + hash(pid + '|' + key).toString(36);
 
-function fresh(code, title, modName, kind) {
+function fresh(code, title, modName, kind, practice) {
   const modPid = 'm' + uid(8);
   kind = kind === 'est' ? 'est' : 'retro';
   return {
     v: 1, code, rid: newRoomId(), title: clean(title, 60) || (kind === 'est' ? 'Schätzen' : 'Retro'), createdAt: Date.now(), touchedAt: Date.now(), modPid,
     kind, // retro | est (Schätzen)
+    practice: practice ? { flow: practice, say: '' } : null, // Proberaum (practice.js): festes Format, wird nie gespeichert
     phase: 'lobby', // lobby | retro (= läuft, bei Retro wie beim Schätzen) | ended
     people: {
       [modPid]: { pid: modPid, name: clean(modName, 24) || 'Moderation', role: 'mod', color: '#1C1F26', online: true, joinedAt: Date.now(), done: false, hand: 0 },
@@ -46,9 +47,9 @@ function fresh(code, title, modName, kind) {
 }
 
 export class Host {
-  constructor({ code, title, modName, kind, transport, restore }) {
+  constructor({ code, title, modName, kind, transport, restore, practice }) {
     this.t = transport;
-    this.state = restore || fresh(code, title, modName, kind);
+    this.state = restore || fresh(code, title, modName, kind, practice);
     this.modPid = this.state.modPid;
     const st = this.state;
     st.zTop ??= 0; st.siTop ??= 0;
@@ -88,7 +89,7 @@ export class Host {
   attachLocal(l) { this.local = l; this.flush(); }
 
   save() {
-    if (this.dead) return; // Raum ist zu: Nachzügler dürfen einen gelöschten Raum nicht wieder anlegen
+    if (this.dead || this.state.practice) return; // Raum ist zu: Nachzügler dürfen einen gelöschten Raum nicht wieder anlegen
     const bad = !saveHosted(this.state);
     if (bad !== this.unsaved) { this.unsaved = bad; this.local?.saved?.(!bad); }
   }
@@ -306,7 +307,7 @@ export class Host {
 
     switch (m.t) {
       case 'kind':
-        if (mod && s.phase === 'lobby' && (m.k === 'est' || m.k === 'retro')) { s.kind = m.k; s.votes = {}; s.revealed = false; }
+        if (mod && s.phase === 'lobby' && !s.practice && (m.k === 'est' || m.k === 'retro')) { s.kind = m.k; s.votes = {}; s.revealed = false; }
         break;
       case 'vote':
         if (s.phase === 'lobby' && !s.revealed && !mod) {
@@ -316,7 +317,7 @@ export class Host {
       case 'reveal': if (mod && s.phase === 'lobby') s.revealed = true; break;
       case 'revote': if (mod && s.phase === 'lobby') { s.revealed = false; s.votes = {}; } break;
       case 'start':
-        if (mod && s.phase === 'lobby' && (s.kind === 'est' ? METHODS[m.f] : FORMATS[m.f])) {
+        if (mod && s.phase === 'lobby' && (s.kind === 'est' ? METHODS[m.f] : FORMATS[m.f]) && (!s.practice || s.practice.flow === m.f)) {
           Object.assign(s, { phase: 'retro', formatId: m.f, notes: {}, actions: [], roti: {} });
           if (s.kind === 'est') { s.est.method = m.f; startEst(s); }
           // Wer zum Start nicht (mehr) da ist, verschwindet aus der Liste – kommt er zurück, ist er einfach neu.
@@ -532,7 +533,7 @@ export function project(s, viewer, ack) {
   rv.forEach((x) => dist[x - 1]++);
 
   return {
-    code: s.code, title: s.title, createdAt: s.createdAt, kind: s.kind,
+    code: s.code, title: s.title, createdAt: s.createdAt, kind: s.kind, practice: s.practice ? { ...s.practice } : null,
     phase: s.phase, formatId: s.formatId, stepIdx: s.stepIdx,
     est: est ? projectEst(s, viewer, isMod) : null,
     me: viewer, isMod,

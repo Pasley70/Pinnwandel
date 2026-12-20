@@ -10,13 +10,14 @@ import { renderLanding } from './ui/landing.js';
 import { RoomUI } from './ui/room.js';
 import { connectScreen, JOIN_STEPS, HOST_STEPS, HOST_STEP_TEXT } from './ui/netui.js';
 import { loadDor } from './dor.js';
+import { openPractice } from './practice.js';
 import { toast } from './ui/common.js';
 import { fixSafariScrollbars } from './ui/scrollbars.js';
 import { APP_NAME } from './config.js';
 
 const root = document.getElementById('app');
 let mode = getMode();
-let current = null; // { session, host, ui, release }
+let current = null; // { session, host, ui, release, practice }
 // Definition of Ready laden (eigene, dor.md vom Server oder Standard). Neue Schätz-Räume übernehmen sie.
 const dorReady = loadDor().catch(() => null);
 document.title = APP_NAME;
@@ -50,6 +51,7 @@ function landing(opts = {}) {
     onMode: (m) => { mode = m; setUrl(); },
     onCreate: (d) => startHost(d),
     onJoin: (d) => join(d),
+    onPractice: (kind) => startPractice(kind),
     onResume: async (code) => {
       if (await isRoomOpen(code)) toast('Dieser Raum ist schon in einem anderen Tab offen.');
       else openSaved(code);
@@ -153,8 +155,19 @@ function enter(session, code, host, archive = false) {
   current.ui = new RoomUI(root, session, { mode, inviteLink: inviteLink(code), onLeave: leave });
 }
 
+/** Proberaum: üben mit erfundenem Team. Nichts davon geht ins Netz oder in den Speicher. */
+async function startPractice(kind) {
+  await dorReady;
+  teardown();
+  const p = openPractice(kind);
+  current = { session: p.session, host: p.host, release: p.stop, practice: true };
+  setUrl({ practice: kind });
+  current.ui = new RoomUI(root, p.session, { mode: 'practice', onLeave: leave, onReal: () => landing({ prefill: { kind } }) });
+}
+
 function leave() {
   if (!current) return;
+  if (current.practice) { landing(); return; } // nichts zu verlieren
   const { host, session } = current;
   const ended = session.last?.phase === 'ended';
   let msg = '';
@@ -168,7 +181,7 @@ function leave() {
 }
 
 window.addEventListener('beforeunload', (e) => {
-  if (current?.host && (current.host.state.phase === 'retro' || current.host.unsaved)) { e.preventDefault(); e.returnValue = ''; } // läuft gerade
+  if (current?.host && !current.practice && (current.host.state.phase === 'retro' || current.host.unsaved)) { e.preventDefault(); e.returnValue = ''; } // läuft gerade
 });
 window.addEventListener('pagehide', () => current?.host?.suspend());
 
@@ -177,8 +190,11 @@ const params = new URLSearchParams(location.search);
 const h = normCode(params.get('host'));
 const r = normCode(params.get('room'));
 const j = normCode(params.get('join'));
+const p = params.get('practice');
 if (h) {
   openSaved(h);
+} else if (p === 'retro' || p === 'est') {
+  startPractice(p); // auch als Link, z. B. aus der Doku: ?practice=retro
 } else if (r) {
   const me = loadMe(mode, r);
   if (me?.name) join({ code: r, name: me.name, auto: true });
