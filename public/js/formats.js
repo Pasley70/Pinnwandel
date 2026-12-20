@@ -143,7 +143,7 @@ export const FORMATS = {
     steps: [
       STEP_RULES(),
       { key: 'collect', type: 'write', title: 'Sammeln', min: 7, focus: true, hint: 'Schreib still. Eine Idee pro Zettel.', cue: CUE_WRITE },
-      { key: 'reflect', type: 'discuss', title: 'Reflexion', min: 15, hint: 'Alles ist offen. Lesen, nachfragen, Gleiches stapeln.', cue: ['Spalte für Spalte auf die Bühne.', 'Erst verstehen, dann bewerten.', 'Gleiches aufeinanderziehen = Stapel.', 'Die Stillen zuerst fragen.'] },
+      { key: 'reflect', type: 'discuss', title: 'Reflexion', min: 15, hint: 'Alles ist offen. Lesen, nachfragen, Gleiches stapeln.', cue: ['„Bühne starten“: Zettel für Zettel, Spalte für Spalte.', 'Erst verstehen, dann bewerten.', 'Gleiches aufeinanderziehen = Stapel.', 'Die Stillen zuerst fragen.'] },
       STEP_VOTE(),
       STEP_ACTIONS(),
       STEP_CLOSE({ min: 4 }),
@@ -166,7 +166,7 @@ export const FORMATS = {
     steps: [
       STEP_RULES({ cue: ['Drei Fragen, strikt nacheinander.', 'Erst Fakten. Deutung kommt später.', 'Ziel nennen: Worauf schauen wir zurück?'] }),
       { key: 'what', type: 'write', title: 'Was?', min: 7, focus: true, zones: ['what'], hint: 'Was ist passiert? Nur Fakten, die keiner bestreitet.', cue: ['Nur Beobachtungen. Keine Meinung.', 'Stille aushalten. Das ist Denkzeit.'] },
-      { key: 'facts', type: 'discuss', title: 'Fakten teilen', min: 6, zones: ['what'], hint: 'Vorlesen. Gleiches stapeln. Noch nicht deuten.', cue: ['Zettel auf die Bühne, kurz vorlesen.', 'Doppeltes aufeinanderziehen.', 'Deutungen freundlich parken: „Gleich bei Warum.“'] },
+      { key: 'facts', type: 'discuss', title: 'Fakten teilen', min: 6, zones: ['what'], hint: 'Vorlesen. Gleiches stapeln. Noch nicht deuten.', cue: ['„Bühne starten“: Zettel für Zettel kurz vorlesen.', 'Doppeltes aufeinanderziehen.', 'Deutungen freundlich parken: „Gleich bei Warum.“'] },
       { key: 'why', type: 'write', title: 'Warum?', min: 7, focus: true, zones: ['why'], hint: 'Warum war das wichtig? Was steckt dahinter?', cue: ['Jetzt darf gedeutet werden.', 'Muster, Ursachen, Annahmen.', 'Stille aushalten.'] },
       { key: 'sense', type: 'discuss', title: 'Bedeutung', min: 8, zones: ['what', 'why'], hint: 'Vorlesen, nachfragen, Muster stapeln.', cue: ['Wo tauchen Muster auf?', 'Ähnliches stapeln. Dann benennen.', 'Die Stillen zuerst fragen.'] },
       { key: 'now', type: 'write', title: 'Und jetzt?', min: 7, focus: true, zones: ['now'], hint: 'Was tun wir als Nächstes? Klein und konkret.', cue: ['Ein Schritt pro Zettel.', 'Bis zur nächsten Retro machbar?'] },

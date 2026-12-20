@@ -361,11 +361,21 @@ export class RoomUI {
     }[st.type] || ''; });
     const order = st.type === 'discuss' ? stageOrder(v) : [];
     const si = order.findIndex((n) => n.id === v.spotlight);
+    // Die Bühne geht neben dem hellen Weiter-Knopf leicht unter: hervorheben, bis sie in diesem Schritt einmal lief.
+    if (this.stageStep !== i) { this.stageStep = i; this.staged = false; }
+    if (v.spotlight) this.staged = true;
     const run = v.timer.running;
+    const stage = st.type !== 'discuss' ? '' : `
+      <div class="rg-row rg-stage">
+        <button data-rg="sprev" class="rg-btn" ${order.length ? '' : 'disabled'} aria-label="Vorheriger Zettel">${icon('chevl')}</button>
+        <button data-rg="spot" class="rg-btn wide${v.spotlight ? ' on' : !this.staged && order.length ? ' nudge' : ''}" ${order.length ? '' : 'disabled'}>${icon('spot')} ${v.spotlight ? `Bühne ${si + 1}/${order.length}` : 'Bühne starten'}</button>
+        <button data-rg="snext" class="rg-btn" ${order.length ? '' : 'disabled'} aria-label="Nächster Zettel">${icon('chevr')}</button>
+      </div>`;
 
     const html = this.regieMin ? `
       <div class="rg-head"><span class="rg-eye">Regie · ${i + 1}/${f.steps.length}</span><b class="rg-mini-t">${esc(st.title)}</b>
         <button class="rg-x" data-rg="min" title="Aufklappen" aria-label="Regie aufklappen">${icon('max')}</button></div>
+      ${order.length && (v.spotlight || !this.staged) ? stage : ''}
       <div class="rg-nav">${next ? `<button class="rg-primary" data-rg="next">Weiter: ${esc(next.title)} ${icon('arrow')}</button>` : `<button class="rg-primary" data-rg="end">${endLabel}</button>`}</div>`
       : `
       <div class="rg-head"><span class="rg-eye">Regie · Schritt ${i + 1}/${f.steps.length}</span>
@@ -380,11 +390,7 @@ export class RoomUI {
         <button data-rg="plus" class="rg-btn" title="1 Minute mehr">+1′</button>
         <button data-rg="reset" class="rg-btn" title="Timer zurücksetzen" aria-label="Timer zurücksetzen">${icon('reset')}</button>
       </div>` : ''}
-      ${st.type === 'discuss' ? `<div class="rg-row rg-stage">
-        <button data-rg="sprev" class="rg-btn" ${order.length ? '' : 'disabled'} aria-label="Vorheriger Zettel">${icon('chevl')}</button>
-        <button data-rg="spot" class="rg-btn wide${v.spotlight ? ' on' : ''}" ${order.length ? '' : 'disabled'}>${icon('spot')} ${v.spotlight ? `Bühne ${si + 1}/${order.length}` : 'Bühne starten'}</button>
-        <button data-rg="snext" class="rg-btn" ${order.length ? '' : 'disabled'} aria-label="Nächster Zettel">${icon('chevr')}</button>
-      </div>` : ''}
+      ${stage}
       ${extra}
       <div class="rg-nav">
         <button class="rg-ghost" data-rg="back" ${i === 0 ? 'disabled' : ''} aria-label="Zurück">${icon('back')}</button>

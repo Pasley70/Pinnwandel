@@ -13,8 +13,11 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ### Geändert
 - Der „Demo-Modus“ heißt jetzt „Nur in diesem Browser“. Er war nie eine Demo, sondern ein Raum ohne Netz für mehrere Tabs.
+- „Bühne starten“ ist in der Regie hervorgehoben und pulst kurz, bis die Bühne im jeweiligen Schritt einmal lief. Die
+  Hinweise nennen den Knopf jetzt beim Namen. Auch die eingeklappte Regie zeigt ihn, und solange die Bühne läuft ‹ ›.
 
 ### Behoben
+- Auf dem Handy lag die Bühnen-Karte für die Moderation hinter der eingeklappten Regie. Jetzt steht sie darüber.
 - Safari mit dauerhaft sichtbaren Scrollbalken (Maus angeschlossen oder Systemeinstellung „Immer“): Der Balken blieb beim
   Scrollen mit dem Scrollrad stehen und sprang erst beim Fensterwechsel an die richtige Stelle. Pinnwandel gestaltet die
   Balken dort jetzt selbst.

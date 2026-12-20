@@ -57,7 +57,7 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
 | **Lobby** | Sieht, wer da ist und wer gewählt hat. Deckt auf, wenn alle gewählt haben – oder wartet. | Wählen geheim eines von 3 Formaten |
 | **Regeln** | „Los geht’s“ · sieht zusätzlich Tipps nur für die Moderation | Lesen: Worum geht’s, Spielregeln, Ablauf |
 | **Schreiben** | Sieht alle Zettel live | **Fokus**: eigene Zettel lesbar, fremde nur als Umriss. Bewegung und Tippen der anderen bleiben sichtbar. |
-| **Reflexion** | Bühne: Zettel oder Stapel nacheinander groß zeigen | Alles aufgedeckt, Gleiches stapeln |
+| **Reflexion** | „Bühne starten“: Zettel oder Stapel nacheinander groß zeigen. Der Knopf ist hervorgehoben, bis die Bühne einmal lief – auch in der eingeklappten Regie. | Alles aufgedeckt, Gleiches stapeln |
 | **Punkten** | Sieht Summen live | 3 Punkte, geheim. Summen erst danach. |
 | **Actions** | Top-Themen → Action mit Wer & Bis wann | Ebenso |
 | **Abschluss** | Retro beenden, Ergebnis sichern | ROTI 1–5, Ergebnis sichern |
