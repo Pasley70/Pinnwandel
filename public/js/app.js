@@ -11,6 +11,7 @@ import { RoomUI } from './ui/room.js';
 import { connectScreen, JOIN_STEPS, HOST_STEPS, HOST_STEP_TEXT } from './ui/netui.js';
 import { loadDor } from './dor.js';
 import { toast } from './ui/common.js';
+import { fixSafariScrollbars } from './ui/scrollbars.js';
 import { APP_NAME } from './config.js';
 
 const root = document.getElementById('app');
@@ -19,6 +20,7 @@ let current = null; // { session, host, ui, release }
 // Definition of Ready laden (eigene, dor.md vom Server oder Standard). Neue Schätz-Räume übernehmen sie.
 const dorReady = loadDor().catch(() => null);
 document.title = APP_NAME;
+fixSafariScrollbars(); // vor der ersten Ansicht, sonst wechselt der Balken sichtbar
 try { sweepRooms(); } catch { /* Speicher gesperrt – dann gibt es auch nichts aufzuräumen */ }
 
 function setUrl(params = {}) {

@@ -5,6 +5,11 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Behoben
+- Safari mit dauerhaft sichtbaren Scrollbalken (Maus angeschlossen oder Systemeinstellung „Immer“): Der Balken blieb beim
+  Scrollen mit dem Scrollrad stehen und sprang erst beim Fensterwechsel an die richtige Stelle. Pinnwandel gestaltet die
+  Balken dort jetzt selbst.
+
 ## [0.12.0] – 2026-12-20
 
 Feinschliff an der Oberfläche: weniger Ablenkung, einfachere Auswahl, ruhigere Eingaben in Safari.
