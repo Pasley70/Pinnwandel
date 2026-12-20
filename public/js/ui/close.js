@@ -40,13 +40,13 @@ export function closeScreen(el, ctx) {
             <button class="btn primary" data-copyhtml>${icon('copy')} Für Confluence kopieren</button>
           </div>
           <p class="fin-note">Danach in Confluence einfügen. Überschriften, Tabelle und Listen bleiben.</p>
-          <div class="fin-files">
+          <details class="fin-more"><summary>Weitere Formate</summary><div class="fin-files">
             <div class="ff"><span>Markdown</span>
               <button class="btn sm" data-md>${icon('download')} Laden</button>
               <button class="btn sm" data-copymd>${icon('copy')} Kopieren</button></div>
             <div class="ff"><span>HTML-Datei</span>
               <button class="btn sm" data-html>${icon('download')} Laden</button></div>
-          </div>
+          </div></details>
         </section>
       </div>
     </div>

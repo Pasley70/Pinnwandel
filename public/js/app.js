@@ -99,8 +99,8 @@ async function startHost({ code, title, name, kind }, restore = null) {
     } catch (e) {
       if (gone) return;
       if (e.message === 'taken' && i < tries - 1) { await sleep(2500); continue; }
-      // Neuer Raum mit vergebenem Code: zurück aufs Formular, dort lässt sich neu würfeln.
-      if (e.message === 'taken' && !restore) { scr.destroy(); landing({ error: 'Den Code gibt es gerade schon. Würfel einen neuen.' }); return; }
+      // Neuer Raum mit vergebenem Code: zurück aufs Formular, dort ist schon ein neuer gewürfelt.
+      if (e.message === 'taken' && !restore) { scr.destroy(); landing({ error: 'Den Code gibt es gerade schon. Jetzt steht ein neuer bereit, öffne den Raum einfach noch einmal.' }); return; }
       if (e.message === 'taken') e.message = 'open';
       scr.fail(e);
       return;

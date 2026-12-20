@@ -7,7 +7,7 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ### Neu
 - Proberaum: Wer zum ersten Mal moderiert, übt mit einem erfundenen Team eine Retro (Start, Stop, Continue) oder eine
-  Schätzung (Planning Poker). Ohne Netz, nichts wird gespeichert. „Proberaum öffnen“ steht auf der Startseite direkt bei
+  Schätzung (Planning Poker). Ohne Netz, nichts wird gespeichert. „Proberaum öffnen“ steht auf der Startseite in der Karte
   „Raum erstellen“.
 - „Wie läuft das?“ an jeder Methoden-Karte: Beschreibung, Ablauf und Tipps für die Moderation schon vor der Wahl.
 
@@ -24,6 +24,8 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
   lesen den Hinweis aufs Stapeln nur noch einmal.
 - Vorbereitung beim Schätzen: Die Startleiste bleibt unten stehen, egal wie lang die Item-Liste ist. Bei Planning Poker und
   Bucket System sind die Einstellungen auf eine Zeile eingeklappt, „Anpassen“ klappt sie auf.
+- Abschluss: Neben „Für Confluence kopieren“ liegen die übrigen Exporte unter „Weitere Formate“.
+- Startseite: Code und Name der Moderation liegen unter „Code und Name anpassen“, der Proberaum steht unter „Raum öffnen“.
 
 ### Behoben
 - Bucket System und WSJF: Auf Laptops lagen die großen Stufen außerhalb des Bildschirms. Die Spalten füllen jetzt genau die

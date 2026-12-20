@@ -74,18 +74,20 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
           <label><input type="radio" name="kind" value="retro" ${est ? '' : 'checked'}><span>${icon('continue')}<b>Retro</b><small>Zurückschauen, Actions finden</small></span></label>
           <label><input type="radio" name="kind" value="est" ${est ? 'checked' : ''}><span>${icon('cards')}<b>Schätzen</b><small>Poker, Bucket, WSJF, Reife-Check</small></span></label>
         </div>
+        <label class="field"><span>Titel</span>
+          <input ${field('title')} required maxlength="60" placeholder="${PLACEHOLDER[est ? 'est' : 'retro']}"></label>
+        <details class="cr-more"><summary>Code und Name anpassen</summary><div>
+          <label class="field"><span>Einladungs-Code</span>
+            <span class="code-row"><input ${field('code')} maxlength="24" spellcheck="false" value="${freeCode()}">
+            <button type="button" class="icon-btn" data-reroll title="Neuen Code würfeln" aria-label="Neuen Code würfeln">${icon('dice')}</button></span></label>
+          <label class="field"><span>Dein Name <em>optional</em></span>
+            <input ${field('name')} maxlength="24" placeholder="Moderation"></label>
+        </div></details>
+        <button class="btn big" type="submit">Raum öffnen</button>
         ${prefill.code ? '' : `<div class="probe">
           <p><b>Erst mal ausprobieren?</b> 5 Minuten mit erfundenem Team. Niemand sieht zu.</p>
           <button class="btn" type="button" data-practice>Proberaum öffnen</button>
         </div>`}
-        <label class="field"><span>Titel</span>
-          <input ${field('title')} required maxlength="60" placeholder="${PLACEHOLDER[est ? 'est' : 'retro']}"></label>
-        <label class="field"><span>Einladungs-Code</span>
-          <span class="code-row"><input ${field('code')} required maxlength="24" spellcheck="false" value="${freeCode()}">
-          <button type="button" class="icon-btn" data-reroll title="Neuen Code würfeln" aria-label="Neuen Code würfeln">${icon('dice')}</button></span></label>
-        <label class="field"><span>Dein Name <em>optional</em></span>
-          <input ${field('name')} maxlength="24" placeholder="Moderation"></label>
-        <button class="btn big" type="submit">Raum öffnen</button>
       </form>
     </section>
 
@@ -111,10 +113,9 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
   });
   create.addEventListener('submit', (e) => {
     e.preventDefault();
-    const code = normCode(create.code.value);
-    if (!code) { create.code.value = freeCode(); return; }
+    const code = normCode(create.code.value) || freeCode(); // leer gelassen: Das Feld ist meist zugeklappt, also nicht nachfragen
     const old = loadHosted(code);
-    if (old && !confirm(`Unter ${code} ist hier noch „${old.title}“ gespeichert.\nNeuen Raum anlegen und den alten löschen?`)) { create.code.focus(); return; }
+    if (old && !confirm(`Unter ${code} ist hier noch „${old.title}“ gespeichert.\nNeuen Raum anlegen und den alten löschen?`)) { create.querySelector('.cr-more').open = true; create.code.focus(); return; }
     onCreate({ code, title: create.title.value.trim(), name: create.name.value.trim(), kind: kind() });
   });
   create.addEventListener('change', (e) => {

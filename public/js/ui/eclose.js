@@ -41,13 +41,13 @@ export function ecloseScreen(el, ctx) {
             <button class="btn primary" data-copyhtml>${icon('copy')} Für Confluence kopieren</button>
           </div>
           <p class="fin-note">Tabelle mit Schätzung, Reife und Notizen. Klappt auch in Word und Outlook. Nach Jira geht nichts automatisch.</p>
-          <div class="fin-files">
+          <details class="fin-more"><summary>Weitere Formate</summary><div class="fin-files">
             <div class="ff"><span>Excel (CSV)</span><button class="btn sm" data-csv>${icon('download')} Laden</button></div>
             <div class="ff"><span>Markdown</span>
               <button class="btn sm" data-md>${icon('download')} Laden</button>
               <button class="btn sm" data-copymd>${icon('copy')} Kopieren</button></div>
             <div class="ff"><span>HTML-Datei</span><button class="btn sm" data-html>${icon('download')} Laden</button></div>
-          </div>
+          </div></details>
         </section>
       </div>
     </div>

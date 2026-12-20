@@ -38,7 +38,7 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
 - **„Wie läuft das?“** an jeder Methoden-Karte (Lobby und Vorbereitung): worum es geht, Ablauf mit Zeiten und die Tipps
   für die Moderation, bevor die Wahl fällt. Der Text ist derselbe wie im Regeln-Schritt.
 - **Proberaum** („Proberaum öffnen“ auf der Startseite, in der Karte „Raum erstellen“): ein Raum mit vier erfundenen
-  Leuten, rund fünf Minuten. Geübt wird, was darüber gewählt ist. Titel, Code und Name braucht es nicht.
+  Leuten, rund fünf Minuten. Geübt wird, was oben in der Karte gewählt ist. Titel, Code und Name braucht es nicht.
   - *Retro:* Start, Stop, Continue – abstimmen lassen, Zettel stapeln, Bühne, Wortmeldung, Punkte, Actions.
   - *Schätzen:* Planning Poker mit drei Beispiel-Items – einmal einig, einmal weit auseinander, einmal nicht reif.
   - Die Regie führt wie im echten Raum. Dazu kommt ein Satz „Probier mal“, der sich nach dem Stand richtet.
@@ -53,7 +53,7 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
 
 | Phase | Moderation | Teilnehmende |
 |---|---|---|
-| **Raum** | Titel + Code (z. B. `OTTER-KEKS-427`), Link kopieren | Code + Name, „Rein da“ |
+| **Raum** | Titel eingeben, Link kopieren. Der Code (z. B. `OTTER-KEKS-427`) ist schon gewürfelt, ändern unter „Code und Name anpassen“ | Code + Name, „Rein da“ |
 | **Lobby** | Sieht, wer da ist und wer gewählt hat. Deckt auf, wenn alle gewählt haben – oder wartet. | Wählen geheim eines von 3 Formaten |
 | **Regeln** | „Los geht’s“ · sieht zusätzlich Tipps nur für die Moderation | Lesen: Worum geht’s, Spielregeln, Ablauf |
 | **Schreiben** | Sieht alle Zettel live | **Fokus**: eigene Zettel lesbar, fremde nur als Umriss. Bewegung und Tippen der anderen bleiben sichtbar. |
@@ -122,7 +122,7 @@ Außerdem: Hand heben (Wortmeldungen in Reihenfolge) und, sobald es losgeht, Rea
 
 ### Ergebnis sichern
 
-Im Abschluss, für alle im Raum:
+Im Abschluss, für alle im Raum. Alles außer „Für Confluence kopieren“ liegt unter „Weitere Formate“:
 
 | Weg | Wofür |
 |---|---|

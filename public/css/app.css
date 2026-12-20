@@ -159,6 +159,10 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink) !important
 .land-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
 .env-badge { padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; }
 .land-legal .build { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+/* Aufklapper: so leise wie ein Link */
+.cr-more summary, .fin-more summary { width: fit-content; cursor: pointer; font-size: 14px; font-weight: 650; color: var(--ink-2); }
+.cr-more summary:hover, .fin-more summary:hover { color: var(--ink); }
+.cr-more > div { display: grid; gap: 16px; margin-top: 14px; }
 .probe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 12px 12px 12px 16px; border-radius: 14px; border: 1px dashed var(--line-2); }
 .probe p { flex: 1 1 190px; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); text-wrap: balance; }
 .probe b { display: block; font-size: 14.5px; color: var(--ink); }
@@ -742,7 +746,8 @@ svg.deco { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .55
 .roti-dist em { font-style: normal; font-size: 12px; color: var(--ink-3); font-weight: 700; }
 .fin-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .fin-note { font-size: 13.5px; color: var(--ink-3); margin-top: -8px; }
-.fin-files { display: flex; flex-wrap: wrap; gap: 10px 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+.fin-more { padding-top: 14px; border-top: 1px solid var(--line); }
+.fin-files { display: flex; flex-wrap: wrap; gap: 10px 22px; padding-top: 12px; }
 .ff { display: flex; align-items: center; gap: 6px; }
 .ff span { font-size: 12.5px; font-weight: 700; color: var(--ink-3); letter-spacing: .02em; margin-right: 2px; }
 .ff .btn .ic { width: 14px; height: 14px; }
