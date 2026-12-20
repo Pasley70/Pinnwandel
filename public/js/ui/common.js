@@ -75,3 +75,47 @@ export function confetti(anchor) {
 export function loading(root, title, sub = '') {
   root.innerHTML = `<div class="loading"><div class="loader"><i></i><i></i><i></i></div><p class="loading-t">${esc(title)}</p>${sub ? `<p class="loading-s">${esc(sub)}</p>` : ''}</div>`;
 }
+
+/**
+ * Auswahl mit Ausweg: ein natives <select> wie alle anderen Auswahlfelder, dazu ein Textfeld für freie Eingaben.
+ * „Andere …“ schaltet auf das Textfeld um; leer verlassen oder Esc führt zurück zur vorigen Wahl.
+ * `set(namen)` füllt die Liste neu und behält die aktuelle Wahl, auch wenn sie nicht (mehr) darin steht.
+ */
+const OTHER = '\u0001andere';
+export function choice(sel, inp, { empty = '', other = 'Andere …' } = {}) {
+  let list = [], prev = '';
+  const mark = () => sel.classList.toggle('empty', !sel.value);
+  const draw = (val) => {
+    const names = val && !list.includes(val) ? [...list, val] : list;
+    sel.innerHTML = (empty ? `<option value="">${esc(empty)}</option>` : '')
+      + names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
+      + `<option value="${OTHER}">${esc(other)}</option>`;
+    sel.value = prev = val;
+    mark();
+  };
+  const back = (val = prev) => { inp.hidden = true; inp.value = ''; sel.hidden = false; draw(val); };
+  sel.addEventListener('change', () => {
+    if (sel.value !== OTHER) { prev = sel.value; return mark(); }
+    sel.hidden = true;
+    inp.hidden = false;
+    inp.focus();
+  });
+  inp.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    back();
+    sel.focus();
+  });
+  inp.addEventListener('blur', () => { if (!inp.value.trim()) back(); });
+  return {
+    get value() { return inp.hidden ? (sel.value === OTHER ? '' : sel.value) : inp.value.trim(); },
+    set(names, val = this.value) {
+      const next = [...new Set(names.filter(Boolean))];
+      if (next.join('\n') === list.join('\n')) return;
+      list = next;
+      if (inp.hidden) draw(val);
+    },
+    reset: () => back(''),
+  };
+}

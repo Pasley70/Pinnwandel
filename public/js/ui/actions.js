@@ -3,6 +3,7 @@
 import { FORMATS, zoneOf, icon } from '../formats.js';
 import { stacks, stackText } from '../stacks.js';
 import { esc, field } from '../util.js';
+import { choice } from './common.js';
 
 const short = (t, n) => (t.length > n ? t.slice(0, n) + '…' : t);
 
@@ -26,11 +27,10 @@ export function actionsScreen(el, ctx) {
           <div class="act-ref" hidden></div>
           <textarea ${field('text')} rows="2" maxlength="200" required></textarea>
           <div class="act-row">
-            <label class="mini">${icon('user')}<input ${field('owner')} list="act-people" maxlength="40" placeholder="Wer?"></label>
+            <label class="mini">${icon('user')}<select class="pick" aria-label="Wer?"></select><input ${field('owner')} maxlength="40" placeholder="Name" hidden></label>
             <label class="mini">${icon('clock')}<input ${field('due')} maxlength="40" placeholder="Bis wann?"></label>
             <button class="btn primary" type="submit">${icon('plus')} Hinzufügen</button>
           </div>
-          <datalist id="act-people"></datalist>
         </form>
         <ul class="act-list"></ul>
       </section>
@@ -39,6 +39,8 @@ export function actionsScreen(el, ctx) {
 
   const q = (s) => el.querySelector(s);
   const form = q('.act-form');
+  const owner = choice(q('.mini .pick'), form.owner, { empty: 'Wer?', other: 'Jemand anderes …' });
+  owner.reset();
   const sig = {};
   let ref = null, showAll = false, v = null, gs = [];
   // Stapel zählen als ein Thema; Bezüge zeigen auf die Wurzel des Stapels.
@@ -67,8 +69,9 @@ export function actionsScreen(el, ctx) {
     e.preventDefault();
     const text = form.text.value.trim();
     if (!text) return form.text.focus();
-    ctx.send({ t: 'act:add', text, owner: form.owner.value.trim(), due: form.due.value.trim(), ref });
+    ctx.send({ t: 'act:add', text, owner: owner.value, due: form.due.value.trim(), ref });
     form.reset();
+    owner.reset();
     setRef(null);
     form.text.focus();
   });
@@ -123,8 +126,7 @@ export function actionsScreen(el, ctx) {
     }).join('') : '<li class="empty">Noch keine Actions. Fang klein an.</li>';
     if (html !== sig.acts) { sig.acts = html; q('.act-list').innerHTML = html; }
     q('.cnt').textContent = v.actions.length ? `· ${v.actions.length}` : '';
-    const ppl = v.people.filter((p) => p.role === 'part').map((p) => `<option value="${esc(p.name)}">`).join('') + '<option value="Alle">';
-    if (ppl !== sig.ppl) { sig.ppl = ppl; q('#act-people').innerHTML = ppl; }
+    owner.set([...v.people.map((p) => p.name), 'Alle']);
   }
 
   return {

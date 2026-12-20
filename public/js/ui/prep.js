@@ -9,7 +9,7 @@ import { parseDor, activeDor, saveOwnDor, resetOwnDor, roomDor, dorToMd, DOR_NAM
 import { kindSwitch, whoRenderer, inviteRenderer } from './lobby.js';
 import { itemPanel, itemById, keyTag, typeBadge, matBadge, modal, wsjfPreview, short } from './estparts.js';
 import { rangeStrip } from './range.js';
-import { toast } from './common.js';
+import { toast, choice } from './common.js';
 import { howButton, openAbout } from './about.js';
 
 const TYPES = ['Story', 'Bug', 'Task', 'Spike', 'Epic', 'Feature', 'Enabler'];
@@ -215,19 +215,20 @@ export function prepScreen(el, ctx) {
     m.body.innerHTML = `
       <form class="edit-form" autocomplete="off">
         <div class="edit-row"><label class="field"><span>Key <em>optional</em></span><input ${field('key')} maxlength="40" placeholder="ABC-123" value="${esc(it?.key || '')}"></label>
-          <label class="field"><span>Typ</span><input ${field('type')} list="pr-types" maxlength="30" value="${esc(it?.type || 'Story')}"></label></div>
+          <label class="field"><span>Typ</span><select class="pick"></select><input ${field('type')} maxlength="30" placeholder="Typ" hidden></label></div>
         <label class="field"><span>Titel</span><input ${field('title')} required maxlength="200" value="${esc(it?.title || '')}"></label>
         <label class="field"><span>Beschreibung</span><textarea ${field('desc')} rows="5" maxlength="3000">${esc(it?.desc || '')}</textarea></label>
         <label class="field"><span>Akzeptanzkriterien</span><textarea ${field('ac')} rows="4" maxlength="2000">${esc(it?.ac || '')}</textarea></label>
-        <datalist id="pr-types">${TYPES.map((t) => `<option value="${t}">`).join('')}</datalist>
         <div class="modal-foot"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary" type="submit">${it ? 'Speichern' : `${icon('plus')} Hinzufügen`}</button></div>
       </form>`;
     const f = m.body.querySelector('form');
+    const type = choice(f.querySelector('.pick'), f.type, { other: 'Anderer Typ …' });
+    type.set(TYPES, it?.type || 'Story');
     f.title.focus();
     m.body.querySelector('[data-close]').onclick = m.close;
     f.addEventListener('submit', (e) => {
       e.preventDefault();
-      const x = { key: f.key.value, type: f.type.value, title: f.title.value, desc: f.desc.value, ac: f.ac.value };
+      const x = { key: f.key.value, type: type.value || 'Story', title: f.title.value, desc: f.desc.value, ac: f.ac.value };
       if (!x.title.trim()) return f.title.focus();
       if (it) ctx.send({ t: 'e:edit', id: it.id, ...x, kind: EPIC_TYPES.test(x.type) ? 'epic' : 'story' });
       else ctx.send({ t: 'e:add', items: [x] });
