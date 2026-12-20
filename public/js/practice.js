@@ -243,15 +243,15 @@ const POKER = {
     if (type === 'close') return e.cut === null ? 'Zieh die Items in eure Reihenfolge und setz den Strich: Was nehmt ihr euch vor?' : 'Was über dem Strich liegt, nehmt ihr euch vor. Jetzt kannst du die Schätzung beenden.';
     if (!it) return Object.values(e.items).some((i) => i.state === 'open') ? '' : 'Alle Items sind durch. Weiter zum Abschluss.';
     if (!e.revealed) {
-      if (!r.all((b) => e.votes[b.pid])) return e.round > 1 ? 'Neue Runde. Die Karten liegen wieder verdeckt.' : 'In echt stellt jetzt jemand das Item vor. Dein Team wählt verdeckt eine Karte.';
+      if (!r.all((b) => e.votes[b.pid])) return e.round > 1 ? `Runde ${e.round}. Die Karten liegen wieder verdeckt.` : 'In echt stellt jetzt jemand das Item vor. Dein Team wählt verdeckt eine Karte.';
       return e.modVotes && !e.votes[s.modPid] ? 'Du schätzt mit: Wähl unten deine Karte.' : 'Alle haben gewählt. Deck auf.';
     }
     const st = pokerStats(Object.values(e.votes), e);
     if (st.verdict === 'special') return 'Nur Fragezeichen: Das Item ist noch nicht reif. Drück „Nicht bereit“.';
     if (st.verdict === 'apart') {
-      if (it.key !== 'WEB-17' || !e.named) return 'Weit auseinander. In echt erklären jetzt die höchste und die niedrigste Karte. Dann „Neue Runde“.';
+      if (it.key !== 'WEB-17' || !e.named) return 'Weit auseinander. In echt erklären jetzt die höchste und die niedrigste Karte. Dann „Runde wiederholen“.';
       const card = (i) => e.votes[r.bot(i).pid];
-      return `Mira (${card(MIRA)}): „Die Vorlage gibt es doch schon.“ Tom (${card(TOM)}): „Aber die Signatur fehlt.“ Jetzt „Neue Runde“.`;
+      return `Mira (${card(MIRA)}): „Die Vorlage gibt es doch schon.“ Tom (${card(TOM)}): „Aber die Signatur fehlt.“ Jetzt „Runde wiederholen“.`;
     }
     return `${st.verdict === 'same' ? 'Einig' : 'Nah beieinander'}. Übernimm den Vorschlag ${st.suggest}.`;
   },

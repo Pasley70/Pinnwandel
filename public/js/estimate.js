@@ -127,7 +127,7 @@ export function pokerStats(values, cfg) {
 export const VERDICT = {
   same: { t: 'Einig', s: 'Alle haben dieselbe Karte. Übernehmen und weiter.' },
   close: { t: 'Nah beieinander', s: 'Kurz abgleichen, dann den Vorschlag übernehmen.' },
-  apart: { t: 'Auseinander', s: 'Ausreißer erklären lassen. Dann neue Runde.' },
+  apart: { t: 'Auseinander', s: 'Ausreißer erklären lassen. Dann Runde wiederholen.' },
   special: { t: 'Keine Zahl', s: 'Nur Sonderkarten. Erst klären, dann neu schätzen.' },
   none: { t: 'Keine Karten', s: 'Niemand hat gewählt.' },
 };
@@ -271,8 +271,8 @@ export const METHODS = {
   poker: {
     id: 'poker', name: 'Planning Poker', level: 1, levelLabel: 'Einfach', scope: 'Stories', pace: '≈ 3 min pro Item',
     tagline: 'Alle wählen geheim, alle decken gleichzeitig auf. Wer weit weg liegt, erzählt.',
-    about: 'Ein Item nach dem anderen. Erst verstehen, dann wählt jede:r still eine Karte. Gemeinsam aufdecken. Die Ausreißer erklären, dann neue Runde – bis wir nah beieinander sind.',
-    rules: ['Erst verstehen, dann schätzen. Fragen vor der ersten Runde.', 'Jede:r wählt geheim. Aufgedeckt wird gemeinsam.', 'Wir schätzen relativ: Größe im Vergleich, nicht Stunden.', 'Ausreißer zuerst: höchste und niedrigste Karte erklären.', 'Nie den Durchschnitt nehmen. Lieber neue Runde.'],
+    about: 'Ein Item nach dem anderen. Erst verstehen, dann wählt jede:r still eine Karte. Gemeinsam aufdecken. Die Ausreißer erklären, dann Runde wiederholen – bis wir nah beieinander sind.',
+    rules: ['Erst verstehen, dann schätzen. Fragen vor der ersten Runde.', 'Jede:r wählt geheim. Aufgedeckt wird gemeinsam.', 'Wir schätzen relativ: Größe im Vergleich, nicht Stunden.', 'Ausreißer zuerst: höchste und niedrigste Karte erklären.', 'Nie den Durchschnitt nehmen. Lieber Runde wiederholen.'],
     modTips: ['Items vorher sortieren: das Wichtigste zuerst.', 'Eine Referenz-Story nennen, die alle kennen („Das war eine 3“).', 'Du moderierst, du schätzt nicht – außer du baust mit.', 'Product Owner erklärt und beantwortet Fragen, schätzt aber nicht mit.', 'Nach 3 Runden ohne Einigung: höheren Wert nehmen oder zurückstellen.'],
     steps: [
       RULES({ cue: ['Ziel nennen: Welche Items schätzen wir heute?', 'Referenz-Story nennen, die alle kennen.', 'Regeln vorlesen. Fragen klären.'] }),

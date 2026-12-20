@@ -148,7 +148,8 @@ Kartentisch (Poker), Eimer-Board (Bucket/WSJF), Rangliste (WSJF) und Reife-Check
 
 - **Planning Poker:** Item vorstellen, alle wählen geheim eine Karte, gemeinsam aufdecken.
   Ergebnis: Spanne, Verteilung, Urteil (einig / nah beieinander / auseinander / keine Zahl) und ein
-  Vorschlag – nie der Durchschnitt, sondern der häufigste Wert oder der obere Median.
+  Vorschlag (grau hinterlegt) – nie der Durchschnitt, sondern der häufigste Wert oder der obere Median.
+  Ein Klick auf einen Wert übernimmt ihn und holt das nächste Item, „Runde wiederholen“ schätzt dasselbe noch einmal.
   Ausreißer (höchste und niedrigste Karte in der Minderheit) sind markiert. Ab Runde 3 erinnert die
   Regie ans Entscheiden. Items lassen sich zurückstellen oder als „nicht bereit“ markieren.
 - **Bucket System / Magic Estimation:** Erst legt die Moderation 1–3 Anker – das Team sagt, wohin.

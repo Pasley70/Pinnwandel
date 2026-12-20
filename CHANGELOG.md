@@ -14,6 +14,8 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 ### Geändert
 - Die Regie steht jetzt unten rechts. So bleiben Spaltenköpfe frei, und „Weiter“ sitzt in jedem Schritt an derselben Stelle.
   Ein Knopf oben in der Karte dockt sie oben rechts an.
+- Planning Poker: Der berechnete Wert ist nach dem Aufdecken grau statt schwarz markiert, denn er ist nur ein Vorschlag.
+  Die Zeile darüber sagt, dass ein Klick übernimmt und zum nächsten Item springt. „Neue Runde“ heißt „Runde wiederholen“.
 - Der „Demo-Modus“ heißt jetzt „Nur in diesem Browser“. Er war nie eine Demo, sondern ein Raum ohne Netz für mehrere Tabs.
 - „Bühne starten“ ist in der Regie hervorgehoben und pulst kurz, bis die Bühne im jeweiligen Schritt einmal lief. Die
   Hinweise nennen den Knopf jetzt beim Namen. Auch die eingeklappte Regie zeigt ihn, und solange die Bühne läuft ‹ ›.

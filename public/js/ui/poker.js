@@ -152,10 +152,11 @@ export function pokerScreen(el, ctx) {
     } else {
       const st = pokerStats(vt.cards || [], e);
       const deck = deckOf(e).filter((x) => x !== '☕' && x !== '?');
+      const more = e.items.some((i) => i.state === 'open' && i.id !== e.current); // Der Klick springt gleich weiter
       html = `<div class="pk-bar col">
-        <div class="pk-accept"><span class="pa-l">Übernehmen:</span>${deck.map((x) => `<button class="vchip${x === st.suggest ? ' sug' : ''}" data-pk="accept" data-v="${esc(x)}" title="${x === '∞' ? 'Zu groß – als „∞“ festhalten' : `${esc(x)} übernehmen`}">${esc(x)}</button>`).join('')}</div>
+        <div class="pk-accept"><span class="pa-l line">${more ? 'Übernehmen und nächstes Item schätzen:' : 'Übernehmen:'}</span>${deck.map((x) => `<button class="vchip${x === st.suggest ? ' propose' : ''}" data-pk="accept" data-v="${esc(x)}" title="${x === st.suggest ? 'Vorschlag: ' : ''}${x === '∞' ? 'Zu groß – als „∞“ festhalten' : `${esc(x)} übernehmen`}">${esc(x)}</button>`).join('')}</div>
         <div class="pk-bar">
-          <button class="btn" data-pk="revote">${icon('reset')} Neue Runde</button>
+          <button class="btn" data-pk="revote">${icon('reset')} Runde wiederholen</button>
           ${e.round >= 3 ? '<span class="pk-warn">Runde 3: Höheren Wert nehmen oder zurückstellen.</span>' : ''}
           <span class="grow"></span>
           <button class="btn ghost" data-pk="notready">${icon('flag')} Nicht bereit</button>
