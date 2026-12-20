@@ -53,6 +53,8 @@ export const ICONS = {
   max: '<path d="M6 9l6 6 6-6"/>',
   dockb: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><rect x="12.5" y="12.5" width="4.5" height="3.5" rx=".6" fill="currentColor"/>',
   dockt: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><rect x="12.5" y="8" width="4.5" height="3.5" rx=".6" fill="currentColor"/>',
+  sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.7a7.5 7.5 0 0 1 0 10.6"/>',
+  mute: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
   // Schätzen
   cards: '<rect x="3.5" y="6.5" width="10" height="14" rx="2" transform="rotate(-10 8.5 13.5)"/><rect x="10.5" y="4" width="10" height="14" rx="2"/>',
   bucket: '<path d="M4.5 8.5h15l-1.8 11a1.5 1.5 0 0 1-1.5 1.3H7.8a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M4 8.5c0-2.5 3.6-4.5 8-4.5s8 2 8 4.5"/>',

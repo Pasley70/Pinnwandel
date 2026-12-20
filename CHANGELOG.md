@@ -10,6 +10,9 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
   von Anfang bis Ende durch, Poker einmal mit Fibonacci und Namen, einmal mit T-Shirt-Größen und anonym. Geprüft werden
   der Stand, was jede Person sehen darf, und der Satz der Regie. Läuft ohne Browser in Node, auch in der CI.
   Einzeln: `node tools/durchlauf.mjs`.
+- Timer-Ton: In den letzten 5 Sekunden tickt eine Uhr, langsam lauter, dann klingelt es. Bei der Moderation an, bei
+  Teilnehmenden aus. Der Lautsprecher neben der Zeit schaltet um. Erzeugt im Browser, ohne Tondateien, und auch
+  pünktlich, wenn der Tab im Hintergrund liegt.
 
 ## [0.13.0] – 2026-12-20
 

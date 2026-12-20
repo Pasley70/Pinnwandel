@@ -18,6 +18,7 @@ import { rankScreen } from './rank.js';
 import { ecloseScreen } from './eclose.js';
 import { estStatus, estReady } from './estparts.js';
 import { openNetCheck } from './netui.js';
+import * as sound from './sound.js';
 import { relayConfigured } from '../net.js';
 import { APP_NAME } from '../config.js';
 
@@ -61,6 +62,7 @@ export class RoomUI {
     this.drawerOpen = false;
     this.regieMin = false;
     this.regieLow = true; // unten rechts: Spaltenköpfe bleiben frei, „Weiter“ sitzt immer an derselben Stelle
+    this.sound = null; // Timer-Ton: null = Standard (Moderation an, Teilnehmende aus). Nur im Speicher, wie regieLow.
     this.sig = {};
     this.errs = {}; // Teil -> zuletzt gemeldeter Anzeige-Fehler
     this.lastRx = 0;
@@ -74,7 +76,7 @@ export class RoomUI {
         </div>
         <ol class="rail"></ol>
         <div class="tb-right">
-          <div class="tb-timer" hidden><span class="tt-ic">${icon('clock')}</span><span class="tt-v">0:00</span></div>
+          <div class="tb-timer" hidden><span class="tt-ic">${icon('clock')}</span><span class="tt-v">0:00</span><button class="tt-snd" data-snd></button></div>
           <button class="tb-people" data-people aria-label="Leute im Raum"></button>
         </div>
         <div class="timebar"><i></i></div>
@@ -93,7 +95,7 @@ export class RoomUI {
     const q = (s) => root.querySelector(s);
     this.el = {
       screen: q('.screen'), rail: q('.rail'), room: q('.tb-room'), code: q('.tb-code'), probe: q('.tb-probe'),
-      timer: q('.tb-timer'), timerV: q('.tt-v'), bar: q('.timebar i'), people: q('.tb-people'),
+      timer: q('.tb-timer'), timerV: q('.tt-v'), snd: q('.tt-snd'), bar: q('.timebar i'), people: q('.tb-people'),
       dock: q('.dock'), regie: q('.regie'), drawer: q('.drawer'), drawerBody: q('.drawer-body'),
       banner: q('.banner'), netnote: q('.netnote'),
     };
@@ -109,8 +111,12 @@ export class RoomUI {
 
     this.onClick = (e) => this.click(e);
     this.onKey = (e) => this.key_(e);
+    // Töne erlauben Browser erst nach einem Klick oder Tastendruck. Darum bei jedem davon freischalten, falls der Ton an ist.
+    this.onGesture = () => { if (this.soundOn()) sound.unlock(); };
     root.addEventListener('click', this.onClick);
     window.addEventListener('keydown', this.onKey);
+    for (const ev of ['pointerdown', 'click']) root.addEventListener(ev, this.onGesture, true);
+    window.addEventListener('keydown', this.onGesture, true);
 
     session.on('state', (v) => this.update(v));
     session.on('fx', (m) => this.fx(m));
@@ -122,9 +128,12 @@ export class RoomUI {
 
   destroy() {
     clearInterval(this.tick);
+    sound.stop();
     this.screen?.destroy?.();
     this.root.removeEventListener('click', this.onClick);
     window.removeEventListener('keydown', this.onKey);
+    for (const ev of ['pointerdown', 'click']) this.root.removeEventListener(ev, this.onGesture, true);
+    window.removeEventListener('keydown', this.onGesture, true);
   }
 
   /* ---------- Zustand ---------- */
@@ -145,6 +154,7 @@ export class RoomUI {
     if (prev && v.timer.rang && v.timer.rang !== prev.timer.rang) {
       toast('Zeit! Stifte runter.');
       this.el.timer.classList.remove('ring'); void this.el.timer.offsetWidth; this.el.timer.classList.add('ring');
+      if (this.soundOn()) this.guard('sound', () => sound.ringNow()); // nur falls der Countdown nicht schon klingelt
     }
     if (prev && v.isMod) {
       v.people.filter((p) => p.hand && !prev.people.find((x) => x.pid === p.pid)?.hand)
@@ -283,8 +293,9 @@ export class RoomUI {
     const show = v.phase === 'retro' && t.dur > 0 && step?.type !== 'close';
     this.el.timer.hidden = !show;
     this.el.bar.parentElement.classList.toggle('on', show);
-    if (!show) return;
+    if (!show) { sound.stop(); return; }
     const left = Math.max(0, t.running ? t.endsAt - (Date.now() + this.s.offset) : t.left);
+    this.guard('sound', () => this.syncSound(t, left));
     const txt = fmtTime(left);
     if (this.el.timerV.textContent !== txt) this.el.timerV.textContent = txt;
     this.el.timer.classList.toggle('paused', !t.running && left > 0);
@@ -292,6 +303,27 @@ export class RoomUI {
     this.el.timer.classList.toggle('over', left <= 0);
     this.el.bar.style.transform = `scaleX(${t.dur ? Math.min(1, left / t.dur) : 0})`;
     this.el.bar.parentElement.classList.toggle('warn', left <= 60000);
+  }
+
+  // Timer-Ton: Läuft der Timer, liegen Ticken und Klingeln schon auf der Audio-Uhr (endsAt als Schlüssel:
+  // Pause oder mehr Zeit verschieben das Ende, dann wird neu gelegt). Ist die Zeit um, klingt es aus.
+  soundOn() { return this.sound ?? !!this.v?.isMod; }
+
+  syncSound(t, left) {
+    const on = this.soundOn();
+    const sig = `${on}`;
+    if (this.sig.snd !== sig) {
+      this.sig.snd = sig;
+      this.el.snd.innerHTML = icon(on ? 'sound' : 'mute');
+      this.el.snd.setAttribute('aria-pressed', String(on));
+      const tip = on ? 'Ton am Ende ist an. Ausschalten' : 'Ton am Ende ist aus. Einschalten';
+      this.el.snd.title = tip;
+      this.el.snd.setAttribute('aria-label', tip);
+    }
+    if (!on) sound.stop();
+    else if (t.running && left > 0) sound.countdown(t.endsAt, left);
+    else if (left > 0) sound.stop();
+    else sound.release();
   }
 
   // Schrittwechsel ohne Overlay: neuer Schritt füllt sich in der Leiste, der erledigte bekommt sein Häkchen.
@@ -464,6 +496,13 @@ export class RoomUI {
     if (b.hasAttribute('data-reconnect')) return this.s.retryNow?.();
     if (b.hasAttribute('data-netnote-x')) { this.failed = []; this.el.netnote.hidden = true; return; }
     if (!this.v) return;
+    if (b.hasAttribute('data-snd')) {
+      this.sound = !this.soundOn();
+      if (this.sound) sound.unlock();
+      toast(this.sound ? 'Ton an: Die letzten 5 Sekunden ticken, dann klingelt es.' : 'Ton aus.');
+      this.renderTimer();
+      return;
+    }
     if (b.dataset.rg) return this.regie(b.dataset.rg);
     if (b.dataset.goto) return this.ctx.send({ t: 'goto', i: +b.dataset.goto });
     if (b.dataset.rx) {

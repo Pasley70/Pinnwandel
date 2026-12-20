@@ -67,6 +67,11 @@ höchstens drei Stichworte, Status („3/5 fertig“), Timer, Weiter. Hell ist i
 „Weiter“ wird hell, wenn der Schritt erledigt oder die Zeit um ist, klicken geht jederzeit. Verdeckt sie etwas, lässt sie sich einklappen oder
 oben rechts andocken (Knöpfe oben in der Karte).
 
+**Timer-Ton:** In den letzten 5 Sekunden tickt eine Uhr, langsam lauter, dann klingelt es wie bei einer Eieruhr.
+Bei der Moderation ist der Ton an, bei den Teilnehmenden aus. So ticken nicht zehn Laptops durcheinander, wenn
+das Team zusammensitzt. Der Lautsprecher neben der Zeit schaltet ihn um, bis die Seite neu geladen wird.
+Browser spielen Töne erst nach einem Klick im Raum ab. Nach dem Neuladen also einmal irgendwo hinklicken.
+
 ### Formate
 
 | | Format | Dauer | Schritte |
@@ -461,6 +466,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/ui/eclose.js      Abschluss mit Confidence Vote und Export
   js/ui/estparts.js    Gemeinsame Teile: Item-Detail, Reife, Notizen, Dialoge
   js/ui/netui.js       Verbinden: Etappen, Fehler mit Tipps, Verbindungstest
+  js/ui/sound.js       Timer-Ton: Ticken und Klingeln, im Browser erzeugt (Web Audio)
   js/vendor/           PeerJS 1.5.4, Herkunft, Prüfsumme und Lizenztexte
 config/                Umgebungen: example.json im Repo, dev/test/prod.json und deploy.env nur lokal
 tools/                 devserver.py, deploy.sh, check.py, durchlauf.mjs (Proberaum-Test), legal.py (Impressum/Datenschutz), Git-Hook
@@ -549,5 +555,5 @@ Sonst:
 
 - Jira-API (JQL) direkt statt Export-Datei – braucht Token und CORS-Freigabe, daher bewusst nicht drin.
 - Poker: Item-übergreifende Referenzleiste („Das war eine 3“) aus bereits geschätzten Items.
-- Mehr Retro-Formate (Ecocycle, Perfection Game, 4L), Stapel benennen, Timer-Sound,
+- Mehr Retro-Formate (Ecocycle, Perfection Game, 4L), Stapel benennen,
   Raum als Datei sichern und wieder öffnen.

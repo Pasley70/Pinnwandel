@@ -217,6 +217,11 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink) !important
 .tb-timer.over { color: #fff; background: var(--accent); border-color: var(--accent); }
 .tb-timer.over .ic { color: #fff; }
 .tb-timer.ring { animation: ring .9s var(--ease); }
+.tt-snd { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: -6px; padding: 0; border: 0; border-radius: 99px; background: none; color: inherit; opacity: .55; cursor: pointer; transition: opacity .2s, background .2s; }
+.tt-snd:hover, .tt-snd:focus-visible { opacity: 1; background: rgba(0, 0, 0, .06); }
+.tt-snd .ic { width: 16px; height: 16px; }
+.tb-timer.over .tt-snd:hover, .tb-timer.over .tt-snd:focus-visible { background: rgba(255, 255, 255, .2); }
+@media (max-width: 480px) { .tb-timer { padding: 0 10px; } .tb-timer .tt-ic { display: none; } } /* Handy: Platz für den Raumnamen */
 .timebar { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; opacity: 0; transition: opacity .3s; }
 .timebar.on { opacity: 1; }
 .timebar i { display: block; height: 100%; background: var(--ink); transform-origin: left; transition: transform .25s linear, background .3s; }
