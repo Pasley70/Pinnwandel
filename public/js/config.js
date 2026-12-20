@@ -15,7 +15,7 @@
 //   2. STUN: verrät dem Browser seine öffentliche Adresse. Reicht in den meisten Heimnetzen.
 //   3. TURN (optional): leitet um, wenn direkte Verbindungen blockiert sind – typisch in Firmennetzen.
 //      Nur Plan B: Erst wird es direkt versucht; scheitert das, holt der Gast die Zugangsdaten und wählt
-//      über den Umweg neu. Feste Zugangsdaten ("turnServers") oder eine Adresse, die frische liefert
+//      über den Umweg neu. Feste Zugangsdaten ("turnServers") oder eine Adresse, die sie liefert
 //      ("turnCredentialsUrl", z. B. Metered). Ohne beides gibt es keinen Plan B, sonst ändert sich nichts.
 
 // Name des Tools, überall in der Oberfläche und im Export.
@@ -74,7 +74,7 @@ export const ICE_SERVERS = [
   ...list(LOCAL.turnServers).filter((x) => obj(x) && x.urls),
 ];
 
-// Adresse, die frische TURN-Zugangsdaten liefert (JSON: Liste von ICE-Servern oder { iceServers: [...] }).
+// Adresse, die TURN-Zugangsdaten liefert (JSON: Liste von ICE-Servern oder { iceServers: [...] }).
 // Passt z. B. zu Metered (https://<app>.metered.live/api/v1/turn/credentials?apiKey=…), einem
 // Cloudflare-Worker oder einem eigenen Dienst. Abgerufen wird erst, wenn ein Gast den Umweg braucht.
 export const ICE_URL = typeof LOCAL.turnCredentialsUrl === 'string' ? LOCAL.turnCredentialsUrl : '';

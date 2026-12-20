@@ -67,7 +67,7 @@ Alles darin ist optional. Fehlt die Datei ganz, läuft Pinnwandel mit Standardwe
 | `peerServer` | Eigener PeerJS-Server: `{ "host", "port", "path", "secure" }` | `0.peerjs.com` |
 | `stunServers` | Liste von `stun:`-Adressen | Google, Cloudflare |
 | `turnServers` | TURN mit festen Zugangsdaten: `[{ "urls": [...], "username", "credential" }]` | keiner |
-| `turnCredentialsUrl` | Adresse, die frische TURN-Zugangsdaten als JSON liefert | keine |
+| `turnCredentialsUrl` | Adresse, die TURN-Zugangsdaten als JSON liefert | keine |
 | `dorUrl` | Definition of Ready für alle | `dor.md` |
 | `_irgendwas` | Kommentar, wird ignoriert und nicht ausgeliefert | |
 
@@ -94,11 +94,17 @@ ihnen und der Moderation, woran es liegt. Ob TURN eingetragen ist, zeigt der Ver
    }]
    ```
 
-   oder über die API (liefert jedes Mal frische Zugangsdaten):
+   oder über die API:
 
    ```json
    "turnCredentialsUrl": "https://DEINE-APP.metered.live/api/v1/turn/credentials?apiKey=…"
    ```
+
+   Der `apiKey` gehört zu genau einem Zugang und liefert immer dessen Zugangsdaten. Das schützt also nicht
+   besser als der feste Eintrag. Wechselnde Zugangsdaten brauchen ein eigenes kleines Skript auf einem Server:
+   Es legt mit dem `secretKey` regelmäßig neue mit Ablaufzeit an
+   ([Anleitung von Metered](https://www.metered.ca/docs/turnserver-guides/rotating-turn-credentials/)) und gibt
+   sie über `turnCredentialsUrl` aus. Der `secretKey` gilt für das ganze Konto und darf nie in den Browser.
 
 **Wichtig:** TURN-Zugangsdaten bzw. der API-Schlüssel stehen zwangsläufig im Browser (in `config.json`) –
 jede:r Besucher:in kann sie lesen. Deshalb das feste Limit beim Anbieter. Ins Git gehören sie trotzdem nicht:

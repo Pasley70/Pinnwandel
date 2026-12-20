@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Behoben
+- Doku: Die Metered-Adresse mit `apiKey` liefert immer dieselben TURN-Zugangsdaten, nicht jedes Mal frische.
+  BETRIEB.md beschreibt jetzt, was es für wechselnde Zugangsdaten braucht.
+
 ## [0.11.0] – 2026-12-19
 
 Gespeicherte Räume: klarer, löschbar, sparsamer.

@@ -24,7 +24,7 @@
     }
   ],
 
-  "_turnCredentialsUrl": "Optional statt oder zusätzlich zu turnServers: Adresse, die frische TURN-Zugangsdaten liefert. Beispiel Metered: https://DEINE-APP.metered.live/api/v1/turn/credentials?apiKey=DEIN-API-KEY",
+  "_turnCredentialsUrl": "Optional statt oder zusätzlich zu turnServers: Adresse, die TURN-Zugangsdaten liefert. Beispiel Metered: https://DEINE-APP.metered.live/api/v1/turn/credentials?apiKey=DEIN-API-KEY (liefert immer dieselben, schützt also nicht besser als turnServers). Nie den secretKey eintragen.",
   "turnCredentialsUrl": "",
 
   "_operator": "Betreiber-Angaben für Impressum und Datenschutzerklärung (public/impressum.html, public/datenschutz.html). Pflicht für eine öffentliche Instanz: name, street, city, email, hoster – und turnProvider, wenn TURN eingetragen ist. Ohne sie verweigert tools/deploy.sh das Ausspielen nach prod. Wird nicht in config.json ausgeliefert.",

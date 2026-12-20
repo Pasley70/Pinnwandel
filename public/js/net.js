@@ -77,7 +77,7 @@ export const relayConfigured = () => hasTurn(baseList()) || (!!ICE_URL && !PEER_
 export const stunServers = () => only(baseList(), false);
 
 let iceCache = null; // { at, list }
-/** TURN-Server mit Zugangsdaten: feste aus config.json plus – falls eingerichtet – frische von ICE_URL. Erst bei Bedarf holen. */
+/** TURN-Server mit Zugangsdaten: feste aus config.json plus – falls eingerichtet – die von ICE_URL. Erst bei Bedarf holen. */
 export async function turnServers() {
   const fixed = only(baseList(), true);
   if (!ICE_URL || PEER_OPTIONS.config?.iceServers) return fixed;

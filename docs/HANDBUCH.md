@@ -377,7 +377,7 @@ die anderen drei. Die Ladeanzeige blieb einfach stehen.
    im Browser lesbar, schlimmstenfalls geht das Kontingent aus. Andere Wege:
    - **Eigener coturn** auf einem Firmen- oder Cloud-Server. Volle Kontrolle, IT kann ihn freigeben.
    - **Metered Open Relay:** kostenlos bis 20 GB im Monat, Ports 80/443 inkl. TLS, Konto mit API-Schlüssel.
-     Passt zu `turnCredentialsUrl` (liefert frische Zugangsdaten).
+     Passt zu `turnCredentialsUrl` (der Schlüssel liefert immer dieselben Zugangsdaten, keine wechselnden).
    - **Cloudflare TURN:** TLS auf 443, Freikontingent im Rahmen von Cloudflare Realtime. Zugangsdaten
      werden per API erzeugt – braucht einen kleinen Worker, der sie über `turnCredentialsUrl` ausgibt.
    Pinnwandel braucht wenig: Es fließen nur kleine Textnachrichten, kein Video. Und nur Gäste ohne
