@@ -965,7 +965,14 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .pr-set { gap: 14px; }
 .set-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
 .set-l { width: 118px; flex: none; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
-.rk-table select, .imp-grid select { height: 36px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
+/* Auswahlfelder: ohne appearance: none zeichnet Safari seinen eigenen grauen Verlauf darüber */
+.rk-table select, .imp-grid select {
+  -webkit-appearance: none; appearance: none; height: 36px; padding: 0 30px 0 12px; border-radius: 10px; border: 1px solid var(--line-2);
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23555B66' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") no-repeat right 10px center / 12px;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); text-overflow: ellipsis; cursor: pointer; transition: border-color .15s;
+}
+.rk-table select:hover, .imp-grid select:hover { border-color: var(--ink-3); }
+.rk-table select { padding: 0 21px 0 9px; background-position: right 7px center; background-size: 10px; }
 .set-h { font-size: 13px; color: var(--ink-3); font-weight: 500; }
 .set-check { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; cursor: pointer; }
 .set-check input, .pk-watch input, .imp-rows input { accent-color: var(--ink); width: 16px; height: 16px; }
@@ -1026,12 +1033,12 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .pr-foot .muted { display: inline-flex; align-items: center; gap: 6px; }
 .pr-foot .ic { width: 14px; height: 14px; }
 .pr-warn { font-size: 13.5px; }
-.pr-import { display: grid; gap: 12px; padding: 16px; border-radius: 18px; background: var(--bg); animation: rise .35s var(--ease) both; }
+.pr-import { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border-radius: 18px; background: var(--bg); animation: rise .35s var(--ease) both; }
 .imp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .imp-head span { display: inline-flex; align-items: center; gap: 8px; }
 .imp-map summary { cursor: pointer; font-size: 14px; font-weight: 650; color: var(--ink-2); }
 .imp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
-.imp-grid label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 650; color: var(--ink-3); }
+.imp-grid label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; font-size: 12.5px; font-weight: 650; color: var(--ink-3); }
 .imp-types { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13.5px; }
 .imp-rows { max-height: 300px; overflow: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
 .imp-rows table { width: 100%; border-collapse: collapse; font-size: 13.5px; }

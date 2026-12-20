@@ -15,11 +15,13 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
   auf Wunsch auch für neue Räume. Vorher verteilte sich das auf Startseite und Seitenleiste.
 - Schätzen: Der Bereich der Skala wird in einer Leiste mit allen Werten gewählt, per Klick oder Ziehen, statt über zwei
   Auswahllisten.
+- Auswahlfelder beim Jira-Import und in der WSJF-Rangliste sehen jetzt auch in Safari aus wie der Rest.
 - Startseite: Fußzeile auf eine Zeile gekürzt – Demo-Modus links, Impressum und Datenschutz rechts.
 - Datenschutzerklärung: nennt das Zählen von Abrufen aus den Server-Logs (nur Summen) und in der Kurzfassung auch
   Server-Protokoll und Raum-Code.
 
 ### Behoben
+- Jira-Import: Auswahlfelder überlappten sich bei langen Spaltennamen und ragten auf dem Handy aus der Karte.
 - Schätzen, Einstellungen auf dem Handy: Die Auswahl der Skala ragte rechts aus der Karte.
 - Safari bot in Textfeldern wie „Dein Name“ oder „Titel“ Kontaktdaten an. `autocomplete="off"` übergeht es;
   die Felder sind jetzt so benannt, dass Safari sie in Ruhe lässt (`field()` in `js/util.js`).
