@@ -33,6 +33,7 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
   Item, am Ende Fragen zum Nachjustieren in der Retro. Der automatische Durchlauf spielt sie mit durch.
 - DoR-Vorlage für Agenten: Im DoR-Dialog der Vorbereitung lädt „Vorlage für Agenten“ eine zweite eingebaute Definition
   of Ready für den Raum – Absicht und Erfolg, Prüfweg, Umkehrbarkeit, Grenzen, lesbarer Kontext, Rückfragepunkt.
+- `AGENTS.md`: Leitplanken und getroffene Entscheidungen für alle, die am Code arbeiten, Menschen wie Coding-Agenten.
 - Automatischer Durchlauf: `tools/check.py` spielt im Proberaum eine Retro (Start, Stop, Continue) und Planning Poker
   von Anfang bis Ende durch, Poker einmal mit Fibonacci und Namen, einmal mit T-Shirt-Größen und anonym. Geprüft werden
   der Stand, was jede Person sehen darf, und der Satz der Regie. Läuft ohne Browser in Node, auch in der CI.

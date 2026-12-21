@@ -1,0 +1,74 @@
+# AGENTS.md
+
+Für Coding-Agenten und für Menschen, die neu dazukommen. Hier steht, was für **jede** Änderung an Pinnwandel gilt –
+das, was die Übergabe in Pinnwandel „Leitplanken“ nennt. Was nur für eine Aufgabe gilt, steht in der Aufgabe.
+
+Fehlt dir etwas: frag, statt zu raten. Musste ein Mensch etwas zweimal erklären, gehört es als Zeile hierher.
+
+## Worum es geht
+
+Pinnwandel ist ein Werkzeug für Retros und Schätzungen im Team: kostenlos, ohne Konto, ohne KI im Produkt,
+datensparsam, leicht selbst zu betreiben. Es bleibt bewusst klein. Eine neue Funktion braucht einen Anlass aus der
+Nutzung, nicht nur eine gute Idee.
+
+## Leitplanken
+
+### Sicherheit
+
+- Keine Zugangsdaten ins Repo. `config/*` bleibt lokal, im Repo liegen nur `config/example.json` und
+  `config/deploy.example.env`.
+- Nie eine `config.json` in `public/` anlegen. Sie entsteht beim Ausspielen.
+- Keine echten Namen, Adressen oder Kundendaten in Beispielen und Tests. Platzhalter wie `example.org`.
+- Fremder Code nur nach `public/js/vendor/`: Prüfsumme ins README dort, Lizenz nach `LICENSES.txt` und
+  `THIRD_PARTY_NOTICES.md`.
+
+### Prüfungen
+
+- `python3 tools/check.py` – Zugangsdaten, Importe, JavaScript-Syntax, Prüfsumme von PeerJS, alte Namen, Durchlauf.
+  Muss grün sein.
+- `node tools/durchlauf.mjs` – spielt Retro, Planning Poker und Übergabe im Proberaum ohne Browser durch (Node ab 20).
+  Neue Abläufe bekommen hier einen Lauf.
+- Was im Browser sichtbar ist, im Browser ansehen: Desktop und 375 px breit.
+- Safari prüft ein Mensch im echten Safari. Ein grüner Lauf in einer anderen WebKit-Umgebung beweist dort nichts.
+
+### Integration
+
+- Arbeit auf einem eigenen Branch, nie direkt auf `main`.
+- Commits nach Thema bündeln, nicht einer pro Kleinigkeit. Neues kommt ins `CHANGELOG.md` unter „Unveröffentlicht“.
+- Doku im selben Zug: `docs/HANDBUCH.md` (Bedienung, Architektur), `docs/BETRIEB.md` (Selbst betreiben), `README.md`.
+
+### Rechte
+
+- Committen, pushen, mergen und ausspielen nur, wenn ein Mensch darum bittet.
+- Nichts löschen, was du nicht selbst angelegt hast, ohne zu fragen.
+
+### Entscheidungen
+
+Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
+
+| Entscheidung | Warum |
+|---|---|
+| Notizen bleiben anonym. Nur die eigene trägt „du“. | Kritische Stimmen zählen gleich. Auch im Export keine Namen an Notizen. |
+| Planning Poker deckt mit Namen auf, anonym ist eine Option. | Ausreißer erklären ihre Karte. Die Ausnahme gilt nur für Karten, nie für Notizen. |
+| Im Bucket System tragen Karten den Namen der Person, die sie legt. | Karten legen ist keine Urheberschaft einer Notiz. |
+| WSJF: Skalen-Optionen ändern nur die Skala. | Aufbau, Moderationstexte und Einstellungen passen zu jeder Skala. |
+| Einstiegshilfen (Proberaum, Vorschau) sind für die Moderation. | Die Moderation führt das Team. Mehr Lesestoff macht es nicht besser. |
+| Boards nutzen die volle Breite, die Regie darf darüberliegen. | Sie lässt sich einklappen und andocken. |
+| TURN nur als Plan B: erst direkt, dann über das Relais. | Weniger Daten über Dritte. |
+| Was im Browser gespeichert wird, steht in der Datenschutzerklärung. | Neues dort ergänzen oder nur im Arbeitsspeicher halten. |
+| Doku beschreibt das Selbst-Betreiben allgemein. | Keine Pfade, Hoster oder Ziele einer bestimmten Installation. |
+| Keine KI und kein Tracking im Produkt. | Siehe das Essay `public/2028.html`. |
+
+## Wie es gebaut ist
+
+- Statische Dateien in `public/`, ES-Module, kein Build-Schritt, keine Pakete.
+- Peer-to-Peer über WebRTC. Der Browser der Moderation hält den Zustand und schickt jeder Person nur, was sie sehen
+  darf (`project` in `host.js`, `projectEst` in `host-est.js`).
+- Methoden und Formate sind Daten: `METHODS` in `public/js/estimate.js`, `FORMATS` in `public/js/formats.js`.
+  Die Rubriken (Retro, Schätzen, Ausrichten) stehen in `KINDS` in `public/js/flows.js`.
+- Mehr in `docs/HANDBUCH.md`.
+
+## Texte
+
+Deutsch, mit „du“. Kurze Sätze, ein Gedanke pro Satz. Gendern mit Doppelpunkt (Jede:r) oder neutral (Teilnehmende).
+Keine Werbesprache.

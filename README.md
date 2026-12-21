@@ -86,7 +86,8 @@ Datenschutzerklärung über die eigene Konfiguration ([Selbst betreiben → Impr
 ## Mitmachen
 
 Fehler und Ideen gern als Issue. Sicherheitslücken bitte nicht öffentlich, sondern wie in [SECURITY.md](SECURITY.md) beschrieben.
-Vor einem Pull Request: `python3 tools/check.py`. Pull Requests werden vor dem Zusammenführen gelesen –
+Vor einem Pull Request: `python3 tools/check.py`. Was für jede Änderung gilt – Leitplanken und getroffene
+Entscheidungen –, steht in [AGENTS.md](AGENTS.md), für Menschen und Coding-Agenten. Pull Requests werden vor dem Zusammenführen gelesen –
 Änderungen an `tools/`, `.github/` und `public/js/vendor/` besonders genau.
 
 ## Lizenz
