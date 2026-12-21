@@ -6,8 +6,8 @@ Eine eigene Instanz einrichten, konfigurieren und ausspielen: [Selbst betreiben]
 Der Moderations-Browser ist der Raum. Alle anderen verbinden sich per Peer-to-Peer mit ihm.
 Zettel, Namen, Schätzungen und Actions liegen nur in den Browsern der Teilnehmenden.
 
-Beim Anlegen wählt die Moderation, was im Raum passiert: **Retro**, **Schätzen** oder **Ausrichten**.
-In der Lobby lässt sich das bis zum Start noch umschalten. Die Rubriken stehen an einer Stelle: `KINDS` in
+Ein neuer Raum startet als **Retro**. In der Lobby wählt die Moderation bis zum Start, was im Raum passiert:
+**Retro**, **Schätzen** oder **Ausrichten**. Dort sieht sie zu jeder Rubrik die Methoden. Die Rubriken stehen an einer Stelle: `KINDS` in
 `public/js/flows.js`. Welche Methode wohin gehört, sagt `kind` am Eintrag in `METHODS`.
 
 Der Name steht an einer Stelle: `APP_NAME` in `public/js/config.js`, der Kurzname für interne Kennungen
@@ -38,8 +38,9 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
 
 - **„Wie läuft das?“** an jeder Methoden-Karte (Lobby und Vorbereitung): worum es geht, Ablauf mit Zeiten und die Tipps
   für die Moderation, bevor die Wahl fällt. Der Text ist derselbe wie im Regeln-Schritt.
-- **Proberaum** („Proberaum öffnen“ auf der Startseite, in der Karte „Raum erstellen“): ein Raum mit vier erfundenen
-  Leuten, rund fünf Minuten. Geübt wird, was oben in der Karte gewählt ist. Titel, Code und Name braucht es nicht.
+- **Proberaum** („Retro üben“ oder „Poker üben“ auf der Startseite, in der Karte „Raum erstellen“): ein Raum mit vier
+  erfundenen Leuten, rund fünf Minuten. Titel, Code und Name braucht es nicht. Wer danach „Jetzt mit deinem Team“
+  klickt, legt einen echten Raum in der geübten Rubrik an.
   - *Retro:* Start, Stop, Continue – abstimmen lassen, Zettel stapeln, Bühne, Wortmeldung, Punkte, Actions.
   - *Schätzen:* Planning Poker mit drei Beispiel-Items – einmal einig, einmal weit auseinander, einmal nicht reif.
   - *Ausrichten:* Wert-Check und Übergabe laufen am selben Tisch wie Planning Poker. Geübt wird deshalb dort.
@@ -55,7 +56,7 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
 
 | Phase | Moderation | Teilnehmende |
 |---|---|---|
-| **Raum** | Titel eingeben, Link kopieren. Der Code (z. B. `OTTER-KEKS-427`) ist schon gewürfelt, ändern unter „Code und Name anpassen“ | Code + Name, „Rein da“ |
+| **Raum** | Titel eingeben, Link kopieren. Der Code (z. B. `OTTER-KEKS-427`) ist schon gewürfelt, der eigene Name optional | Code + Name, „Rein da“ |
 | **Lobby** | Sieht, wer da ist und wer gewählt hat. Deckt auf, wenn alle gewählt haben – oder wartet. | Wählen geheim eines von 3 Formaten |
 | **Regeln** | „Los geht’s“ · sieht zusätzlich Tipps nur für die Moderation | Lesen: Worum geht’s, Spielregeln, Ablauf |
 | **Schreiben** | Sieht alle Zettel live | **Fokus**: eigene Zettel lesbar, fremde nur als Umriss. Bewegung und Tippen der anderen bleiben sichtbar. |

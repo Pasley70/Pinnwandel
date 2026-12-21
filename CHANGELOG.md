@@ -5,6 +5,12 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Startseite: Die Karte „Raum erstellen“ fragt nicht mehr nach der Rubrik. Ein neuer Raum startet als Retro; Retro,
+  Schätzen oder Ausrichten wählt die Moderation in der Lobby, wo sie die Methoden sieht. Code und Name stehen offen da,
+  ohne Aufklappen. Der Proberaum hat zwei Knöpfe: „Retro üben“ und „Poker üben“. Wer aus dem Proberaum einen echten
+  Raum anlegt, landet in der geübten Rubrik.
+
 ## [0.14.0] – 2026-12-21
 
 Eine dritte Rubrik für die Fragen, was sich lohnt und wer es macht: Ausrichten mit Wert-Check und Übergabe. Dazu das

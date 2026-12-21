@@ -1,8 +1,9 @@
-// Startseite: Raum betreten (Teilnehmende) oder Raum erstellen (Moderation) – für Retro, Schätzen oder Ausrichten.
+// Startseite: Raum betreten (Teilnehmende) oder Raum erstellen (Moderation). Ein neuer Raum startet als Retro;
+// Retro, Schätzen oder Ausrichten wählt die Moderation in der Lobby, wo sie die Methoden sieht.
 // Dazu: die gespeicherten Räume der Moderation und der Einstieg in den Proberaum.
 
 import { icon } from '../formats.js';
-import { KINDS, KIND_ORDER, kindOf, estKind } from '../flows.js';
+import { KINDS, kindOf, estKind } from '../flows.js';
 import { esc, genCode, normCode, ago, left, field } from '../util.js';
 import { listHosted, loadHosted, forgetHosted, isRoomOpen, KEEP_DAYS } from '../rooms.js';
 import { APP_NAME, ENV, BUILD } from '../config.js';
@@ -37,16 +38,12 @@ function savedRooms() {
     ${group('Ergebnis ansehen', rooms.filter((r) => r.phase === 'ended'))}`;
 }
 
-// Proberaum gibt es für Retro und Schätzen. Ausrichten läuft am selben Tisch wie Planning Poker: geübt wird dort.
-const PROBE = {
-  retro: '<b>Erst mal ausprobieren?</b> 5 Minuten mit erfundenem Team. Niemand sieht zu.',
-  est: '<b>Erst mal ausprobieren?</b> 5 Minuten mit erfundenem Team. Niemand sieht zu.',
-  decide: '<b>Erst mal ausprobieren?</b> Wert-Check und Übergabe laufen wie Planning Poker. Geübt wird dort: 5 Minuten mit erfundenem Team.',
-};
-const practiceKind = (k) => (k === 'decide' ? 'est' : k);
+// Proberaum gibt es für Retro und Planning Poker. Ausrichten läuft am selben Tisch wie Planning Poker: geübt wird dort.
+const PRACTICE = [['retro', 'Retro üben'], ['est', 'Poker üben']];
 
 export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, onMode, mode, error, prefill = {} }) {
   document.title = APP_NAME;
+  // Aus dem Proberaum („Echten Raum öffnen“) startet der Raum in der geübten Rubrik, sonst als Retro.
   const pre = KINDS[prefill.kind] ? prefill.kind : 'retro';
   root.innerHTML = `
   <main class="landing">
@@ -77,22 +74,17 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
       <form class="card entry-card mod" data-form="create" autocomplete="off">
         <span class="eyebrow">Moderieren</span>
         <h2>Raum erstellen</h2>
-        <div class="kind-pick" role="radiogroup" aria-label="Was machen wir?">
-          ${KIND_ORDER.map((id) => { const k = KINDS[id]; return `<label><input type="radio" name="kind" value="${id}" ${id === pre ? 'checked' : ''}><span>${icon(k.icon)}<b>${k.name}</b><small>${k.sub}</small></span></label>`; }).join('')}
-        </div>
         <label class="field"><span>Titel</span>
-          <input ${field('title')} required maxlength="60" placeholder="${KINDS[pre].ph}"></label>
-        <details class="cr-more"><summary>Code und Name anpassen</summary><div>
-          <label class="field"><span>Einladungs-Code</span>
-            <span class="code-row"><input ${field('code')} maxlength="24" spellcheck="false" value="${freeCode()}">
-            <button type="button" class="icon-btn" data-reroll title="Neuen Code würfeln" aria-label="Neuen Code würfeln">${icon('dice')}</button></span></label>
-          <label class="field"><span>Dein Name <em>optional</em></span>
-            <input ${field('name')} maxlength="24" placeholder="Moderation"></label>
-        </div></details>
+          <input ${field('title')} required maxlength="60" placeholder="z. B. ${prefill.kind ? KINDS[pre].ph : 'Sprint 42'}"></label>
+        <label class="field"><span>Einladungs-Code</span>
+          <span class="code-row"><input ${field('code')} maxlength="24" spellcheck="false" value="${freeCode()}">
+          <button type="button" class="icon-btn" data-reroll title="Neuen Code würfeln" aria-label="Neuen Code würfeln">${icon('dice')}</button></span></label>
+        <label class="field"><span>Dein Name <em>optional</em></span>
+          <input ${field('name')} maxlength="24" placeholder="Moderation"></label>
         <button class="btn big" type="submit">Raum öffnen</button>
         ${prefill.code ? '' : `<div class="probe">
-          <p class="probe-t">${PROBE[pre]}</p>
-          <button class="btn" type="button" data-practice>Proberaum öffnen</button>
+          <p><b>Erst mal ausprobieren?</b> 5 Minuten mit erfundenem Team. Niemand sieht zu.</p>
+          <span class="probe-b">${PRACTICE.map(([k, t]) => `<button class="btn" type="button" data-practice="${k}">${t}</button>`).join('')}</span>
         </div>`}
       </form>
     </section>
@@ -108,7 +100,6 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
 
   const join = root.querySelector('[data-form="join"]');
   const create = root.querySelector('[data-form="create"]');
-  const kind = () => create.querySelector('input[name="kind"]:checked')?.value || 'retro';
 
   join.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -121,14 +112,8 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
     e.preventDefault();
     const code = normCode(create.code.value) || freeCode(); // leer gelassen: Das Feld ist meist zugeklappt, also nicht nachfragen
     const old = loadHosted(code);
-    if (old && !confirm(`Unter ${code} ist hier noch „${old.title}“ gespeichert.\nNeuen Raum anlegen und den alten löschen?`)) { create.querySelector('.cr-more').open = true; create.code.focus(); return; }
-    onCreate({ code, title: create.title.value.trim(), name: create.name.value.trim(), kind: kind() });
-  });
-  create.addEventListener('change', (e) => {
-    if (e.target.name !== 'kind') return;
-    create.title.placeholder = KINDS[kind()].ph;
-    const pt = create.querySelector('.probe-t');
-    if (pt) pt.innerHTML = PROBE[kind()];
+    if (old && !confirm(`Unter ${code} ist hier noch „${old.title}“ gespeichert.\nNeuen Raum anlegen und den alten löschen?`)) { create.code.focus(); return; }
+    onCreate({ code, title: create.title.value.trim(), name: create.name.value.trim(), kind: pre });
   });
   create.code.addEventListener('blur', () => { create.code.value = normCode(create.code.value); });
   root.querySelector('[data-reroll]').addEventListener('click', () => { create.code.value = freeCode(); });
@@ -151,7 +136,7 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
   root.querySelector('[data-tabs-only]').addEventListener('change', (e) => onMode(e.target.checked ? 'local' : 'peer'));
   root.querySelector('[data-netcheck]')?.addEventListener('click', openNetCheck);
 
-  root.querySelector('[data-practice]')?.addEventListener('click', () => onPractice(practiceKind(kind()))); // übt, was darüber gewählt ist
+  root.querySelectorAll('[data-practice]').forEach((b) => b.addEventListener('click', () => onPractice(b.dataset.practice)));
 
   if (prefill.code && !prefill.name) join.name.focus();
   if (prefill.kind) { create.title.focus({ preventScroll: true }); create.scrollIntoView({ block: 'center' }); } // kommt aus dem Proberaum

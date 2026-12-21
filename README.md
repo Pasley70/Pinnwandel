@@ -42,7 +42,7 @@ ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in 
 ## Ausprobieren
 
 **Ohne Installation:** auf [pinnwandel.de](https://pinnwandel.de) einen Raum erstellen und den Link teilen.
-Erst allein ausprobieren? Auf der Startseite bei „Raum erstellen“ auf „Proberaum öffnen“ klicken.
+Erst allein ausprobieren? Auf der Startseite bei „Raum erstellen“ auf „Retro üben“ oder „Poker üben“ klicken.
 
 **Lokal:**
 
