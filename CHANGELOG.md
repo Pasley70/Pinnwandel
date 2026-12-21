@@ -5,6 +5,11 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.14.0] – 2026-12-21
+
+Eine dritte Rubrik für die Fragen, was sich lohnt und wer es macht: Ausrichten mit Wert-Check und Übergabe. Dazu das
+Essay „Pinnwandel 2028“.
+
 ### Neu
 - Essay „Pinnwandel 2028“: Wohin sich Meetings und Workshops entwickeln, wenn KI-Agenten mitarbeiten, was Pinnwandel
   dabei sein will und welche Gefahr darin liegt, dass Bauen kaum noch etwas kostet: Was gebraucht wird, steht nicht im
@@ -187,7 +192,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.13.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.10.0...v0.11.0
