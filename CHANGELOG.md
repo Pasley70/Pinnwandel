@@ -6,6 +6,11 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 ## [Unveröffentlicht]
 
 ### Neu
+- Essay „Pinnwandel 2028“: Wohin sich Meetings und Workshops entwickeln, wenn KI-Agenten mitarbeiten, was Pinnwandel
+  dabei sein will und welche Gefahr darin liegt, dass Bauen kaum noch etwas kostet: Was gebraucht wird, steht nicht im
+  Ticket, und gemessen wird Wert, nicht Menge. Dazu die neue Rubrik „Ausrichten“. Mit der eigenen Entwicklung als
+  Beispiel, offen gelegt, wer es geschrieben hat (ein Mensch und ein KI-Agent), und mit Quellen. Erreichbar über
+  „2028“ im Footer der Startseite.
 - Neue Rubrik „Ausrichten“ neben Retro und Schätzen. Wählbar beim Anlegen und in der Lobby. Sie läuft am selben
   Tisch wie Planning Poker, die Karten sind aber Stufen mit Namen statt Story Points. Darin zwei Methoden als schmale
   Karten: Wert-Check und Übergabe. Freie Plätze in der Reihe sind gestrichelt. Räume, in denen die Übergabe noch unter

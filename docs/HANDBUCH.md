@@ -610,6 +610,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   index.html
   .htaccess            Apache: HTTPS, Sicherheits-Header, Caching
   dor.md               Definition of Ready (Standard-Vorlage, vom Admin anpassbar)
+  2028.html            Essay „Pinnwandel 2028“ (Link im Footer der Startseite), statisch mit Quellen
   impressum.html       Vorlage, gefüllt aus "operator" in config/<umgebung>.json
   datenschutz.html     Vorlage, passt sich der Konfiguration an (Vermittlung, STUN, TURN)
   css/app.css          Gestaltung

@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="description" content="Pinnwandel 2028: ein Essay über Meetings, KI-Agenten und die Frage, wozu sich Teams künftig noch treffen.">
+  <title>Pinnwandel 2028</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231C1F26'/%3E%3Cpath d='M10.6 12.2a7 7 0 1 1-1 7.9' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M9 7.8v4.8h4.8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16.6' cy='16.4' r='2.3' fill='%23E4572E'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/legal.js"></script>
+</head>
+<body>
+<main class="legal essay">
+  <a class="legal-back" href="./">← Zurück zu Pinnwandel</a>
+
+  <header class="essay-head">
+    <p class="essay-kicker">Essay</p>
+    <h1>Pinnwandel 2028</h1>
+    <p class="essay-dek">Über Meetings, Agenten und die Frage, wozu wir uns eigentlich treffen.</p>
+    <p class="essay-meta">Dezember 2026 · etwa 16 Minuten Lesezeit</p>
+    <p class="essay-by">Ein Mensch und ein KI-Agent haben das zusammen geschrieben. <a href="#wer">Wer was gemacht hat</a></p>
+  </header>
+
+  <article class="essay-body">
+    <p>Dienstag, kurz nach zehn, Retro im Videocall. Sechs Kacheln, sechs müde Gesichter. Noch bevor die erste Karte
+      geschrieben ist, taucht eine siebte Kachel auf: ein Notiz-Bot. Wer ihn eingeladen hat, weiß niemand so genau.
+      Gesprochen wird ab jetzt ein wenig vorsichtiger.</p>
+
+    <p>So sieht 2026 der Alltag in vielen Teams aus. In Microsoft Teams sitzt ein „Facilitator“ mit am Tisch, der die
+      Agenda führt, die Zeit stoppt und mitschreibt.<sup class="fn"><a href="#q1" id="r1" aria-label="Quelle 1">1</a></sup>
+      Miro hat im Herbst 2025 Agenten vorgestellt, die direkt auf dem Whiteboard mitarbeiten.<sup class="fn"><a href="#q2" id="r2" aria-label="Quelle 2">2</a></sup>
+      In Jira lassen sich Vorgänge inzwischen einem Agenten zuweisen, so wie man sie einer Kollegin zuweist.<sup class="fn"><a href="#q3" id="r3" aria-label="Quelle 3">3</a></sup>
+      Und Zoom-Gründer Eric Yuan malte sich schon 2024 aus, dass wir digitale Zwillinge in die Meetings schicken, auf die
+      wir selbst keine Lust haben.<sup class="fn"><a href="#q4" id="r4" aria-label="Quelle 4">4</a></sup></p>
+
+    <p>Da liegt die Frage nahe, ob es Werkzeuge wie Pinnwandel dann überhaupt noch braucht. Ich halte sie für die falsche.
+      Interessanter ist, wozu wir uns eigentlich treffen. Und was davon uns keine Maschine abnehmen kann.</p>
+
+    <h2>Ein Tisch, kein weiteres Tool</h2>
+
+    <p>Pinnwandel ist mit Absicht klein. Es kostet nichts und braucht kein Konto. Auf einem Server wird nichts
+      gespeichert: Die Moderation öffnet einen Raum, und alle anderen verbinden sich direkt mit ihrem Browser. Wer es
+      selbst betreiben will, legt ein paar Dateien auf einen gewöhnlichen Webspace. Und es kommt ohne KI aus. Auch das
+      ist Absicht, dazu später mehr.</p>
+
+    <p>Vieles davon ließe sich mit einem digitalen Whiteboard nachbauen. Drei Spalten, ein paar Zettel, fertig ist die
+      Retro. Wer aber je eine Retro moderiert hat, weiß, dass das Board das Wenigste ist. Schwer ist etwas anderes: dass
+      alle verstehen, was gerade passiert. Dass die Zeit nicht zerfließt. Dass am Ende etwas herauskommt, an das sich am
+      Montag noch jemand erinnert. Deshalb geht Pinnwandel näher an die Methode heran als ein leeres Board. Es erklärt
+      Neulingen die Regeln, führt Schritt für Schritt durch den Ablauf, hält die Timebox und endet mit einem Ergebnis,
+      das man mitnehmen kann.</p>
+
+    <p>Die Formate selbst sind alt, und gerade darin liegt ihre Stärke. Start, Stop, Continue, Planning Poker, Bucket
+      Estimation, WSJF: in unzähligen Teams erprobt, oft geliebt, manchmal verflucht. Ihr Kern war nie das Artefakt.
+      Alistair Cockburn nannte eine User Story schon 1998 ein Versprechen auf ein Gespräch, Ron Jeffries machte daraus
+      wenig später die drei C von Card, Conversation und Confirmation.<sup class="fn"><a href="#q5" id="r5" aria-label="Quelle 5">5</a></sup>
+      Und Jeff Patton schrieb den Satz, der in jedes Team-Wiki gehört: Geteilte Dokumente sind noch kein geteiltes
+      Verständnis.<sup class="fn"><a href="#q6" id="r6" aria-label="Quelle 6">6</a></sup></p>
+
+    <p>Um dieses Verständnis geht es. Um Leute, die sich eine Stunde lang gemeinsam auf eine Sache konzentrieren und mit
+      einer Entscheidung auseinandergehen. Locker im Ton, klar in der Sache, ohne Formularwesen.</p>
+
+    <h2>Zwei Kräfte, die an den Formaten ziehen</h2>
+
+    <p>Zwei Entwicklungen setzen solche Formate gerade unter Druck, und sie ziehen in verschiedene Richtungen.</p>
+
+    <p>Die erste ist die schiere Menge an Werkzeugen. Schon 2022 beobachteten Forschende für die Harvard Business Review,
+      dass Beschäftigte fast 1.200 Mal am Tag zwischen Anwendungen und Websites wechseln. Knapp vier Stunden pro Woche
+      gingen allein dafür drauf, nach jedem Wechsel den Faden wiederzufinden.<sup class="fn"><a href="#q7" id="r7" aria-label="Quelle 7">7</a></sup>
+      Microsofts eigene Nutzungsdaten zeigen 2025 einen Arbeitstag, der kaum noch Ränder hat: alle zwei Minuten eine
+      Unterbrechung, und Meetings nach 20 Uhr sind binnen eines Jahres um 16 Prozent häufiger
+      geworden.<sup class="fn"><a href="#q8" id="r8" aria-label="Quelle 8">8</a></sup> Auf ein zusätzliches Tool wartet niemand. Die großen Plattformen reagieren, indem sie alles
+      in sich aufnehmen, die KI eingeschlossen.</p>
+
+    <p>Die zweite ist die KI selbst. Sie ist in der Arbeit schneller angekommen als jede Methode, die mit ihr umgehen
+      könnte. Im DORA-Report 2025 sagen 90 Prozent der knapp 5.000 Befragten aus der
+      Softwareentwicklung, dass sie KI bei der Arbeit nutzen.<sup class="fn"><a href="#q9" id="r9" aria-label="Quelle 9">9</a></sup> In der Stack-Overflow-Umfrage desselben
+      Jahres nutzen sie 84 Prozent oder haben es vor. Zugleich misstrauen 46 Prozent der Genauigkeit der Ergebnisse, im
+      Vorjahr waren es noch 31 Prozent.<sup class="fn"><a href="#q10" id="r10" aria-label="Quelle 10">10</a></sup>
+      Gartner erwartet, dass bis 2028 mindestens 15 Prozent der alltäglichen Arbeitsentscheidungen von Agenten
+      selbstständig getroffen werden. Im selben Atemzug sagt das Haus voraus, dass mehr als 40 Prozent der
+      Agenten-Projekte bis Ende 2027 wieder eingestellt werden.<sup class="fn"><a href="#q11" id="r11" aria-label="Quelle 11">11</a></sup></p>
+
+    <p>Beides stimmt gleichzeitig. In dieser Spannung liegt die Arbeit der nächsten Jahre.</p>
+
+    <h2>Schneller heißt nicht weiter</h2>
+
+    <p>2025 ließ die Forschungsorganisation METR erfahrene Open-Source-Entwickler echte Aufgaben in ihren eigenen
+      Projekten bearbeiten, mal mit KI, mal ohne. Mit KI brauchten sie 19 Prozent länger. Hinterher schätzten dieselben
+      Leute, die KI habe sie um 20 Prozent beschleunigt.<sup class="fn"><a href="#q12" id="r12" aria-label="Quelle 12">12</a></sup>
+      Über eine Stichprobe von 16 Personen lässt sich streiten. Der Abstand zwischen Gefühl und Messung bleibt trotzdem
+      bemerkenswert.</p>
+
+    <p>In Unternehmen zeigt sich ein verwandtes Muster. Der Anbieter Faros AI hat Daten von über 10.000 Entwicklerinnen
+      und Entwicklern ausgewertet. Teams, die viel mit KI arbeiten, erledigen 21 Prozent mehr Aufgaben und führen fast
+      doppelt so viele Pull Requests zusammen. Die Zeit für Reviews steigt dabei um 91
+      Prozent.<sup class="fn"><a href="#q13" id="r13" aria-label="Quelle 13">13</a></sup> Der Code ist schneller geschrieben. Lesen, verstehen und verantworten müssen ihn trotzdem
+      Menschen.</p>
+
+    <p>Eliyahu Goldratt, der Vater der Engpasstheorie, hat dafür eine nüchterne Regel formuliert: Technik nützt genau
+      dann, wenn sie eine Begrenzung verringert.<sup class="fn"><a href="#q14" id="r14" aria-label="Quelle 14">14</a></sup>
+      War das Schreiben von Code der Engpass, ist er es bald nicht mehr. Aber Engpässe verschwinden nicht, sie wandern.
+      Der neue liegt dort, wo Menschen verstehen, entscheiden und prüfen müssen. Also genau dort, wo Retros,
+      Refinements und Planungen schon immer gearbeitet haben.</p>
+
+    <p>Der DORA-Report nennt KI deshalb einen Verstärker. Sie macht gut aufgestellte Organisationen besser und schwache
+      schwächer.<sup class="fn"><a href="#q9" aria-label="Quelle 9">9</a></sup> Unter den sieben Fähigkeiten, die laut DORA über den Nutzen entscheiden, finden sich alte
+      Bekannte: in kleinen Schritten arbeiten, sich konsequent an den Nutzern ausrichten, eine klar kommunizierte
+      Haltung zur KI haben.<sup class="fn"><a href="#q15" id="r15" aria-label="Quelle 15">15</a></sup> Mit Technik hat davon wenig zu tun. Das sind Fragen, die ein Team miteinander
+      klären muss.</p>
+
+    <p>Und es gibt die Kehrseite. Forschende von BetterUp und der Stanford University haben 2025 das Wort „Workslop“
+      geprägt. Gemeint sind KI-Ergebnisse, die nach Arbeit aussehen, die eigentliche Arbeit aber an die Empfänger
+      weiterreichen. 40 Prozent der Befragten hatten im Vormonat so etwas auf dem Tisch, jeder Fall kostete im Schnitt
+      knapp zwei Stunden.<sup class="fn"><a href="#q16" id="r16" aria-label="Quelle 16">16</a></sup> Eine Befragung von Microsoft Research und der Carnegie Mellon University kam zu
+      einem ähnlich unbequemen Befund: Wer der KI mehr vertraut, denkt seltener kritisch nach.<sup class="fn"><a href="#q17" id="r17" aria-label="Quelle 17">17</a></sup></p>
+
+    <h2>Was bleibt</h2>
+
+    <p>Ron Jeffries, einer der Väter von Extreme Programming, schrieb 2019, er habe die Story Points womöglich erfunden,
+      und falls ja, tue es ihm heute leid.<sup class="fn"><a href="#q18" id="r18" aria-label="Quelle 18">18</a></sup>
+      Ich vermute, dass 2028 viele Teams ihren Aufwand nicht mehr in Punkten schätzen. Wenn ein Agent eine Story in
+      einer Stunde umsetzt, ist „Wie groß ist das?“ selten die spannende Frage.</p>
+
+    <p>Die Frage, die bleibt, ist älter als Scrum. Was wollen wir eigentlich erreichen, und woran merken wir, dass es
+      gelungen ist? Um sie zu beantworten, müssen Menschen zusammenkommen, sich austauschen, Ziele setzen und mit
+      Ergebnissen auseinandergehen. Dieses Bedürfnis verschwindet nicht, weil Code billiger wird. Eher wird es
+      dringender. Gallup misst seit Jahren, wie sehr sich Beschäftigte ihrer Arbeit verbunden fühlen. 2025 waren es
+      weltweit nur noch 20 Prozent, so wenige wie zuletzt 2020. Am stärksten gesunken ist der Wert bei den
+      Führungskräften.<sup class="fn"><a href="#q19" id="r19" aria-label="Quelle 19">19</a></sup></p>
+
+    <p>Ein Agent kann eine Agenda führen und eine Uhr stellen. Was ein Team verantworten will, kann er ihm nicht
+      abnehmen.</p>
+
+    <h2>Was neu wird</h2>
+
+    <p>Ändern werden sich die Ergebnisse. Und vielleicht die Gäste.</p>
+
+    <p>Was in Meetings entsteht, landet heute in Confluence, im Ticket oder im Gedächtnis. Künftig lesen es auch
+      Agenten, und die Branche baut dafür gerade die Leitungen. AGENTS.md ist eine schlichte Textdatei, in der ein
+      Projekt seinen Agenten Anweisungen und Kontext mitgibt. Seit Dezember 2025 liegt sie zusammen mit dem Model
+      Context Protocol bei der Agentic AI Foundation, einer Stiftung unter dem Dach der Linux
+      Foundation.<sup class="fn"><a href="#q20" id="r20" aria-label="Quelle 20">20</a></sup> GitHub hat mit Spec Kit ein Werkzeug veröffentlicht, das die Spezifikation zur Quelle macht,
+      aus der Agenten Code erzeugen.<sup class="fn"><a href="#q21" id="r21" aria-label="Quelle 21">21</a></sup></p>
+
+    <p>Ob jede Aufgabe eine solche Spezifikation braucht, darf man bezweifeln. Birgitta Böckeler von Thoughtworks hat
+      diese Werkzeuge im Herbst 2025 ausprobiert. Eines machte aus einem kleinen Fehler vier User Stories mit
+      16 Akzeptanzkriterien. Sie würde, schreibt sie, lieber Code prüfen als all diese
+      Markdown-Dateien.<sup class="fn"><a href="#q22" id="r22" aria-label="Quelle 22">22</a></sup> Das erinnert an den großen Entwurf vorab, den die agile Bewegung mühsam losgeworden
+      ist. Hilfreicher finde ich eine Unterscheidung aus demselben Text: Es gibt die Spezifikation für eine Aufgabe, und
+      es gibt den Kontext, der für jede Aufgabe in einem Projekt gilt.</p>
+
+    <p>Für Teams heißt das: Die Definition of Ready wandert. Ob ein Item bereit ist, hängt immer weniger am Ticket und
+      immer mehr an der Umgebung, in der es landet. Ein Agent, der die Tests selbst laufen lassen, die Konventionen
+      nachlesen und frühere Entscheidungen finden kann, kommt mit einem Bruchteil des Textes aus. Gründlich
+      spezifizieren lohnt sich dort, wo Probieren teuer ist, bei Schritten, die sich nicht zurückdrehen lassen. Überall
+      sonst ist der Prototyp die bessere Spezifikation. Den Kontext aber muss jemand aufschreiben, und am besten nicht
+      eine Person allein im Wiki, sondern das Team gemeinsam. Das ist Arbeit an der Organisation, nicht in ihr. Wer
+      Agenten mitarbeiten lässt, verschiebt Zeit von der einen zur anderen.</p>
+
+    <p>Pinnwandel probiert das gerade mit einer ersten Methode aus. Sie heißt Übergabe und stellt eine Frage: Wie viel
+      kann unser Agent hier allein, mit dem, was er heute weiß? Zuerst prüft das Team einmal, was für alle Items gilt:
+      Sicherheit, Prüfungen, der Weg ins Produkt, Rechte, getroffene Entscheidungen. Und ob das irgendwo steht, wo der
+      Agent es lesen kann. Dann legt es für jedes Item eine Stufe fest, von „machen wir selbst“ bis „darf er allein“.
+      Ein kurzer Steckbrief hält fest, was einer klassischen Story für einen Agenten fehlt: Grenzen, einen Prüfweg und
+      den Punkt, an dem er fragen soll, statt zu raten. Fehlen Leitplanken oder Prüfweg, schlägt Pinnwandel höchstens
+      die Stufe vor, bei der Menschen alles prüfen. Eine eigene Karte warnt vor Einbahnstraßen. Heraus kommt keine
+      Summe aus Punkten, sondern eine Liste, die man den eigenen Agenten mitgeben kann. Verwandt ist das mit Delegation
+      Poker aus Management 3.0, bei dem ein Team klärt, wie viel Entscheidung bei wem liegt.<sup class="fn"><a href="#q23" id="r23" aria-label="Quelle 23">23</a></sup> Neu ist, wer am
+      anderen Ende sitzt.</p>
+
+    <p>Bleiben die Gäste. Agenten als Teilnehmende eines Meetings sind keine Science-Fiction mehr. Mich interessiert
+      weniger, ob sie kommen, als wie. Gegen den Anbieter Otter.ai läuft seit 2025 eine Sammelklage, weil sein Notiz-Bot
+      Gespräche ohne Zustimmung aller Beteiligten aufgezeichnet haben soll.<sup class="fn"><a href="#q24" id="r24" aria-label="Quelle 24">24</a></sup> In der EU ist es seit Februar
+      2025 verboten, mit KI die Emotionen von Beschäftigten am Arbeitsplatz zu erkennen. Ausnahmen gibt es nur aus
+      medizinischen oder Sicherheitsgründen.<sup class="fn"><a href="#q25" id="r25" aria-label="Quelle 25">25</a></sup>
+      Wenn ein Agent mit am Tisch sitzt, dann eingeladen, für alle sichtbar und mit einer klaren Rolle. Als stiller
+      Mitschreiber hat er in einem Raum nichts verloren, in dem Menschen offen sagen sollen, was nicht läuft.</p>
+
+    <h2>Zwei Wörter</h2>
+
+    <p>Wie viel an der Umgebung hängt, habe ich an Pinnwandel selbst erlebt. Ich baue es zusammen mit einem
+      Coding-Agenten. Für den ersten Prototyp der Übergabe habe ich ihm zwei Wörter geschrieben: „Prototyp bauen“.
+      Vorausgegangen war ein Gespräch darüber, was KI mit agiler Arbeit macht. Danach waren gut ein Dutzend Dateien
+      geändert, ein neuer automatischer Testlauf war dazugekommen, die Doku war nachgezogen. Die Methode lief im
+      Browser, mit Stufen, Einbahnstraßen-Karte und Export.</p>
+
+    <p>Mit Intelligenz allein hat das wenig zu tun. Es lag an allem, was schon da war. Ein Handbuch von 600 Zeilen.
+      Prüfskripte, die vier komplette Sitzungen in 0,2 Sekunden durchspielen. Ein Gesprächsfaden über Tage, in dem
+      jede Korrektur stand. Und rund ein Dutzend schriftlich festgehaltene Entscheidungen, etwa: Notizen bleiben
+      anonym, Planning Poker deckt mit Namen auf. Die meisten entstanden aus einer Rückfrage oder einer Korrektur. Allein in den drei Tagen
+      vor diesem Essay kamen so 34 Commits zusammen. Hätte ich dieselbe Aufgabe einem Menschen gegeben, der neu ins
+      Projekt kommt, hätte ich eine genaue Story schreiben müssen, und er hätte sich tagelang eingearbeitet. Die
+      Definition of Ready war, ohne dass ich es so genannt hätte, aus dem Ticket in die Umgebung gewandert.</p>
+
+    <p>Dabei fiel etwas Unbequemes auf. Ein Teil dieser Entscheidungen stand nicht im Projekt, sondern im Gedächtnis
+      des Agenten, in Dateien auf meinem Rechner. Für das nächste Teammitglied, ob Mensch oder Maschine, wären sie
+      unsichtbar gewesen. Inzwischen stehen sie in einer AGENTS.md im Projekt. Vorgeschlagen hat das der Agent, als ich
+      ihn fragte, was eine gute Übergabe an ihn eigentlich braucht.</p>
+
+    <p>Bei mir blieb die Absicht. Der Geschmack, wann ein Text zu lang und eine Farbe zu laut ist. Der Test im echten
+      Safari, den der Agent nicht ausführen kann. Und die Verantwortung für das, was am Ende online geht.</p>
+
+    <p>Man sollte daraus nicht zu viel ableiten. Das ist der günstigste Fall, den es gibt: ein Mensch, ein Agent, ein
+      durchgehender Faden, niemand sonst, der mitreden muss. In einem Team ist das stille Wissen auf sieben Köpfe verteilt,
+      und kein Agent war bei den Gesprächen dabei, in denen es entstanden ist. Dort ist das Problem größer, nicht
+      kleiner. Gerade deshalb braucht es Formate, in denen ein Team seinen Kontext gemeinsam aufschreibt, statt ihn in
+      Köpfen, Chats und privaten Notizen verstreut zu lassen.</p>
+
+    <h2>Die eigentliche Gefahr</h2>
+
+    <p>Zwei Wörter, eine Nacht, eine neue Funktion. Genau das ist verführerisch. Schlechten Code halte ich dabei
+      für das kleinere Problem. Das größere ist guter Code für etwas, das niemand braucht.</p>
+
+    <p>Neu ist das nicht. Der Analyse-Anbieter Pendo hat 2019 Nutzungsdaten aus 615 Kundenkonten ausgewertet. Sein
+      Befund: 80 Prozent der Funktionen einer durchschnittlichen Software werden selten oder nie
+      genutzt.<sup class="fn"><a href="#q26" id="r26" aria-label="Quelle 26">26</a></sup> Man darf dazusagen, dass Pendo genau die Werkzeuge verkauft, die so etwas messen. Ich vermute
+      trotzdem, dass dieser Anteil eher wächst, wenn Bauen kaum noch etwas kostet.</p>
+
+    <p>In Goldratts Roman „Das Ziel“ steht ein Satz, der hier passt: Eine Stunde, die man an einem Nicht-Engpass
+      spart, ist eine Fata Morgana.<sup class="fn"><a href="#q27" id="r27" aria-label="Quelle 27">27</a></sup> Sie erzeugt nur Arbeit, die sich vor dem eigentlichen Engpass staut. Die
+      Zahlen von Faros AI lesen sich wie eine Illustration dazu: fast doppelt so viele Pull Requests, fast doppelt so
+      viel Zeit für Reviews.<sup class="fn"><a href="#q13" aria-label="Quelle 13">13</a></sup></p>
+
+    <p>Wer mit Agenten baut, optimiert leicht genau so einen Nicht-Engpass. Der eigentliche Engpass liegt woanders:
+      bei der Entscheidung, was überhaupt gebaut werden soll, und bei den Menschen, die es benutzen sollen. Mit ihnen
+      zu reden, ist mühsamer, als einen Prompt zu schreiben. Es gibt dafür keine grüne Prüfung und kein Konfetti. Darum
+      weicht man ihm so gern aus, und das Gefühl, schnell voranzukommen, hilft dabei. Wie weit es von der Messung
+      entfernt sein kann, hat METR gezeigt.<sup class="fn"><a href="#q12" aria-label="Quelle 12">12</a></sup></p>
+
+    <p>Was gebraucht wird, lässt sich auch nicht einfach abfragen. Jakob Nielsen hat 2001 die erste Regel der
+      Usability so gefasst: Achte darauf, was Leute tun, nicht darauf, was sie sagen.<sup class="fn"><a href="#q28" id="r28" aria-label="Quelle 28">28</a></sup> Ein Wunsch im Ticket ist
+      ein Hinweis, kein Beleg. Ein Agent, der Tickets liest, liest Wünsche. Was Menschen brauchen, sieht man bei ihrer
+      Arbeit, im Support, in den Zahlen echter Nutzung. Evidence-Based Management von Scrum.org schaut nicht
+      darauf, wie viel ein Team liefert, sondern auf den Wert, der bei Kund:innen ankommt, und auf den, der noch
+      ungehoben ist.<sup class="fn"><a href="#q29" id="r29" aria-label="Quelle 29">29</a></sup> Sogar Scaled Agile, das Haus hinter SAFe, beschreibt inzwischen eine eigene Rolle,
+      ausgerichtet auf KI und auf Ergebnisse: den AI Value Architect.<sup class="fn"><a href="#q30" id="r30" aria-label="Quelle 30">30</a></sup> Ob man dafür ein Framework braucht, ist eine andere
+      Frage. Die Frage selbst braucht keins: Woher wissen wir, dass es gebraucht wird?</p>
+
+    <p>Pinnwandel stellt sie inzwischen als eigene Methode. Der Wert-Check schätzt nicht die Größe eines Items, sondern
+      den Beleg dafür: von der Vermutung über den Wunsch und das beobachtete Problem bis zum gemessenen Wert. Unterhalb
+      des beobachteten Problems heißt der nächste Schritt lernen, nicht bauen. Eine eigene Karte heißt „Lassen“. Und
+      jedes Item bekommt eine kleine Wette mit einem Signal und einem Termin, an dem das Team nachschaut, ob sie
+      aufging. Klein heißt dabei nicht mehr: in ein paar Tagen gebaut. Das geht jetzt fast immer. Klein heißt: in einem
+      Stück prüfbar, und nach ein paar Tagen weiß man mehr.</p>
+
+    <p>Pinnwandel ist davor nicht sicher. Ich weiß nicht, wer den Proberaum öffnet, wer beim WSJF die zweite Skala
+      wählt und ob irgendein Team die Übergabe braucht, die in einer einzigen Nacht entstanden ist. Oder den Wert-Check,
+      der noch jünger ist. Nach seiner eigenen Skala steht er bei Stufe 0: Vermutung. Pinnwandel misst das nicht, mit
+      Absicht: kein Tracking, keine Auswertung. Der Preis dafür ist, dass ich fragen muss.</p>
+
+    <h2>Warum ohne KI</h2>
+
+    <p>Ein Werkzeug ohne KI wirkt Ende 2026 fast trotzig, erst recht, wenn es mit einem Agenten gebaut wird. Einen
+      Widerspruch sehe ich darin nicht. Das Werkzeug kommt ohne KI aus, die Werkstatt nicht. In der Werkstatt arbeitet
+      ein Agent mit. Im Raum, in dem Menschen miteinander reden, sitzt keiner. Ein Raum, in dem nichts aufgezeichnet
+      wird und kein Modell mitliest, ist ein Raum, in dem man laut denken darf.</p>
+
+    <p>Dazu kommt die Frage, wem die Daten gehören. Der Internationale Strafgerichtshof in Den Haag hat im Oktober 2025
+      angekündigt, seine Bürosoftware von Microsoft auf das in Deutschland entwickelte openDesk
+      umzustellen.<sup class="fn"><a href="#q31" id="r31" aria-label="Quelle 31">31</a></sup> Digitale Souveränität ist kein Nischenthema mehr. Ein Werkzeug, das ein Team auf eigenem
+      Webspace betreiben kann und dessen Inhalte nur zwischen den Browsern der Beteiligten wandern, passt in diese Zeit
+      besser als in die vor fünf Jahren.</p>
+
+    <p>KI für immer auszuschließen, ist damit nicht gemeint. Gemeint ist: Wenn sie hineinkommt, dann weil ein Team sich
+      dafür entschieden hat. Nicht als Voreinstellung, die sich nicht abschalten lässt.</p>
+
+    <h2>Pinnwandel 2028</h2>
+
+    <p>Was also soll diese Plattform in zwei Jahren sein? Kein weiteres Whiteboard und keine Konkurrenz zu den großen
+      Suiten. Eher eine Werkstatt. Ein Ort, an dem man neue Formate gemeinsam ausprobieren kann, ohne Anmeldung, ohne
+      Beschaffungsprozess und ohne Datenschutzprüfung für ein Experiment von einer Stunde.</p>
+
+    <p>Dabei interessiert mich nicht nur, was Teams sich wünschen, sondern was sie brauchen. Das ist nicht immer
+      dasselbe. Wer sich ein schnelleres Planning Poker wünscht, braucht vielleicht eine andere Frage als „Wie groß?“.
+      Und wer sich eine KI wünscht, die die Retro moderiert, braucht vielleicht vor allem eine Retro, in der sich jemand
+      traut, etwas Unbequemes zu sagen.</p>
+
+    <p>Deshalb gibt es neben Retro und Schätzen jetzt eine dritte Rubrik: Ausrichten. Der Name ist Absicht. Es
+      geht nicht mehr darum, wie groß etwas ist, sondern wohin die knappe Zeit geht. Darin liegen zwei Karten, der
+      Wert-Check und die Übergabe. Die eine fragt, ob sich etwas lohnt, die andere, wer es macht. Daneben sind zwei
+      Plätze gestrichelt. Sie bleiben leer, bis ein Team sagt, was ihm fehlt. Ein Kickoff, der große Vorhaben in kleine
+      Wetten schneidet, wäre ein Kandidat. Ein Dashboard mit Kennzahlen eher nicht. Gemessen wird woanders, Pinnwandel
+      ist der Ort für das Gespräch darüber.</p>
+
+    <p>Pinnwand und Wandel stecken nicht zufällig im selben Wort. Die Pinnwand ist der alte Ort, an dem Teams ihre
+      Gedanken sichtbar gemacht haben. Der Wandel ist das, was gerade mit ihrer Arbeit geschieht. Pinnwandel will
+      dazwischen stehen: bei den Menschen, die sich weiter treffen werden, und bei der Frage, wie diese Treffen aussehen
+      müssen, wenn ein Teil der Arbeit nicht mehr von Menschen erledigt wird.</p>
+
+    <p class="essay-last">Zurück zum Dienstag, zehn Uhr. Die siebte Kachel darf bleiben, wenn das Team es will. Aber die
+      Retro gehört den sechs.</p>
+  </article>
+
+  <section class="essay-who" id="wer" aria-labelledby="wer-h">
+    <h2 id="wer-h">Wer das geschrieben hat</h2>
+    <p>Die Ausgangsgedanken stammen von mir, dem Menschen hinter Pinnwandel, ungeordnet notiert. Recherchiert, die
+      Quellen geprüft und den Text geschrieben hat Claude, ein KI-Modell von Anthropic. Es ist derselbe Agent, der
+      Pinnwandel mit mir baut. Auch einige Ideen kamen von ihm, die Übergabe und der Wert-Check zum Beispiel. Ich habe gelesen,
+      nachgefragt, korrigiert und entschieden, was stehen bleibt. Das „Ich“ im Text bin ich, und ich stehe für das, was
+      hier steht.</p>
+    <p>Nach den Stufen der Übergabe war das Stufe 2: Der Agent baut, ein Mensch prüft alles, bevor es online geht.</p>
+  </section>
+
+  <aside class="essay-cta">
+    <p><b>Mitreden.</b> Alle Formate lassen sich sofort ausprobieren, ohne Konto. Was gefehlt hat, was überflüssig war,
+      was ihr eigentlich gebraucht hättet: gern als <a href="https://github.com/Pasley70/Pinnwandel/issues">Issue im
+      Quellcode-Projekt</a>.</p>
+  </aside>
+
+  <section class="essay-src" aria-label="Quellen">
+    <h2>Quellen</h2>
+    <ol>
+      <li id="q1">Microsoft: Facilitator in Microsoft-Teams-Besprechungen, Support-Dokumentation.
+        <a href="https://support.microsoft.com/en-us/teams/copilot/facilitator-in-microsoft-teams-meetings">support.microsoft.com</a></li>
+      <li id="q2">Miro: Vorstellung des „AI Innovation Workspace“ mit den Agenten „Sidekicks“, Konferenz Canvas 25, Oktober 2025.
+        <a href="https://miro.com/blog/ai-innovation-workspace-launch/">miro.com</a></li>
+      <li id="q3">Atlassian: Vorgänge in Jira mit KI-Agenten bearbeiten, Produktdokumentation.
+        <a href="https://support.atlassian.com/jira-software-cloud/docs/collaborate-on-work-items-with-ai-agents/">support.atlassian.com</a></li>
+      <li id="q4">Fortune: Bericht über Eric Yuans Idee digitaler Zwillinge für Meetings, 5. Juni 2024.
+        <a href="https://fortune.com/2024/06/05/zoom-founder-eric-yuan-digital-ai-twins-attend-meetings-for-you/">fortune.com</a></li>
+      <li id="q5">Wikipedia: „User story“, Abschnitte zu Alistair Cockburn (1998) und Ron Jeffries’ drei C (2001).
+        <a href="https://en.wikipedia.org/wiki/User_story">en.wikipedia.org</a></li>
+      <li id="q6">Jeff Patton: User Story Mapping. O’Reilly, 2014.
+        <a href="https://www.oreilly.com/library/view/user-story-mapping/9781491904893/">oreilly.com</a></li>
+      <li id="q7">Rohan Narayana Murty, Sandeep Dadlani, Rajath B. Das: How Much Time and Energy Do We Waste Toggling
+        Between Applications? Harvard Business Review, August 2022.
+        <a href="https://hbr.org/2022/08/how-much-time-and-energy-do-we-waste-toggling-between-applications">hbr.org</a></li>
+      <li id="q8">Microsoft WorkLab: Breaking Down the Infinite Workday, Work Trend Index Special Report, Juni 2025.
+        <a href="https://www.microsoft.com/en-us/worklab/work-trend-index/breaking-down-infinite-workday">microsoft.com</a></li>
+      <li id="q9">Google Cloud: Vorstellung des DORA-Reports „State of AI-assisted Software Development“ 2025, September 2025.
+        <a href="https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report">cloud.google.com</a>,
+        Report: <a href="https://dora.dev/dora-report-2025/">dora.dev</a></li>
+      <li id="q10">Stack Overflow: Developer Survey 2025, Pressemitteilung, Juli 2025.
+        <a href="https://stackoverflow.co/company/press/archive/stack-overflow-2025-developer-survey/">stackoverflow.co</a></li>
+      <li id="q11">Gartner: Prognosen zu agentischer KI, Pressemitteilung vom 25. Juni 2025.
+        <a href="https://www.gartner.com/en/newsroom/press-releases/2025-06-25-gartner-predicts-over-40-percent-of-agentic-ai-projects-will-be-canceled-by-end-of-2027">gartner.com</a></li>
+      <li id="q12">METR: Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity, Juli 2025.
+        <a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/">metr.org</a></li>
+      <li id="q13">Faros AI: The AI Productivity Paradox Report 2025. Auswertung von Telemetriedaten des Anbieters.
+        <a href="https://www.faros.ai/research/ai-productivity-paradox">faros.ai</a></li>
+      <li id="q14">Goldratt Consulting: The Reason for Technology. Der Gedanke stammt aus Eliyahu Goldratts Buch
+        Necessary but Not Sufficient (2000).
+        <a href="https://toc-goldratt.com/en/product/n-and-s-series-1-the-reason-for-technology">toc-goldratt.com</a></li>
+      <li id="q15">DORA: AI Capabilities Model, 2025.
+        <a href="https://dora.dev/research/ai/ai-capabilities-model">dora.dev</a></li>
+      <li id="q16">Kate Niederhoffer u. a.: AI-Generated „Workslop“ Is Destroying Productivity. Harvard Business Review,
+        September 2025.
+        <a href="https://hbr.org/2025/09/ai-generated-workslop-is-destroying-productivity">hbr.org</a></li>
+      <li id="q17">Hao-Ping Lee u. a.: The Impact of Generative AI on Critical Thinking. CHI 2025, Microsoft Research und
+        Carnegie Mellon University, 319 Befragte.
+        <a href="https://www.microsoft.com/en-us/research/publication/the-impact-of-generative-ai-on-critical-thinking-self-reported-reductions-in-cognitive-effort-and-confidence-effects-from-a-survey-of-knowledge-workers/">microsoft.com</a></li>
+      <li id="q18">Ron Jeffries: Story Points Revisited, 2019.
+        <a href="https://ronjeffries.com/articles/019-01ff/story-points/Index.html">ronjeffries.com</a></li>
+      <li id="q19">Gallup: State of the Global Workplace, Ausgabe 2026 mit Daten für 2025.
+        <a href="https://www.gallup.com/workplace/349484/state-of-the-global-workplace.aspx">gallup.com</a></li>
+      <li id="q20">OpenAI: Gründung der Agentic AI Foundation unter der Linux Foundation, 9. Dezember 2025.
+        <a href="https://openai.com/index/agentic-ai-foundation/">openai.com</a></li>
+      <li id="q21">GitHub: Spec Kit, Werkzeug für spezifikationsgetriebene Entwicklung, seit September 2025.
+        <a href="https://github.github.com/spec-kit/">github.github.com</a></li>
+      <li id="q22">Birgitta Böckeler: Understanding Spec-Driven-Development: Kiro, spec-kit, and Tessl. martinfowler.com,
+        15. Oktober 2025.
+        <a href="https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html">martinfowler.com</a></li>
+      <li id="q23">Management 3.0: Delegation Poker. Ein Spiel mit sieben Stufen der Delegation, von „Tell“ bis „Delegate“.
+        <a href="https://management30.com/practice/delegation-poker/">management30.com</a></li>
+      <li id="q24">NPR: Bericht über die Sammelklage gegen Otter.ai, 15. August 2025.
+        <a href="https://www.npr.org/2025/08/15/g-s1-83087/otter-ai-transcription-class-action-lawsuit">npr.org</a></li>
+      <li id="q25">Bundesnetzagentur: Verbotene Praktiken nach der KI-Verordnung (Art. 5), gültig seit 2. Februar 2025.
+        <a href="https://www.bundesnetzagentur.de/EN/Areas/Digitalisation/AI/08_ProhibitedPractices/start.html">bundesnetzagentur.de</a></li>
+      <li id="q26">Pendo: The 2019 Feature Adoption Report. Nutzungsdaten aus 615 Kundenkonten über drei Monate.
+        <a href="https://www.pendo.io/resources/the-2019-feature-adoption-report/">pendo.io</a></li>
+      <li id="q27">Eliyahu M. Goldratt, Jeff Cox: The Goal. North River Press, 1984, deutsch „Das Ziel“. Überblick:
+        <a href="https://en.wikipedia.org/wiki/The_Goal_(novel)">en.wikipedia.org</a></li>
+      <li id="q28">Jakob Nielsen: First Rule of Usability? Don’t Listen to Users. Nielsen Norman Group, 4. August 2001.
+        <a href="https://www.nngroup.com/articles/first-rule-of-usability-dont-listen-to-users/">nngroup.com</a></li>
+      <li id="q29">Scrum.org: Evidence-Based Management Guide, Fassung Mai 2024. Vier Wertbereiche, darunter „Unrealized
+        Value“ und „Ability to Innovate“.
+        <a href="https://www.scrum.org/resources/evidence-based-management-guide">scrum.org</a></li>
+      <li id="q30">Scaled Agile: AI Value Architect, Seite im Framework AI-Native SAFe, Stand 14. Juli 2026.
+        <a href="https://framework.scaledagile.com/ain-safe-ai-value-architect">framework.scaledagile.com</a></li>
+      <li id="q31">heise online: Bericht über den Wechsel des Internationalen Strafgerichtshofs zu openDesk, Oktober 2025.
+        <a href="https://heise.de/-10964189">heise.de</a></li>
+    </ol>
+    <p class="essay-note">Alle Zahlen stammen aus den genannten Quellen, Stand Dezember 2026. Prognosen sind Prognosen.</p>
+  </section>
+</main>
+</body>
+</html>
