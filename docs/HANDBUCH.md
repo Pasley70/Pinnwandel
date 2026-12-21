@@ -745,6 +745,28 @@ Kleine Vorarbeiten, die sich auch allein lohnen:
 - Durchlauf für Bucket, WSJF, Reife-Check, wwj und triz (2–3 PT). Ohne dieses Netz ist jeder Umbau blind.
 - Die Standardwerte `mid = 'handover'` in `estimate.js` (`hasCheck`, `briefCount`, `needsCheck`) entfernen.
 
+Vorgemerkt (Methoden):
+
+- **Matrix: Wert gegen Aufwand** (Arbeitstitel, 6–9 PT). Eine zweite Achse neben der reinen Größe, um Epics und
+  Features in 20–40 min zu ordnen. Sie füllt die Lücke zwischen Bucket (nur Größe) und WSJF (vier Spalten,
+  45–90 min). Bewusst keine Eisenhower-Matrix: „Wichtig“ und „dringend“ liegen beide auf der Wert-Seite, die Größe
+  fehlt. Die Wertfrage lautet „Was geht verloren, wenn wir es nicht tun?“. Das ist Cost of Delay in einem Satz.
+  - Eigene Methode in „Schätzen“ neben WSJF. Keine WSJF-Variante: Zwei Spalten statt vier ändern den Aufbau. Auch
+    keine Option von Bucket: Ein Raum läuft mit einer Methode, und ihre Schritte stehen fest in der Definition.
+  - Geschätzt wird wie bei WSJF Spalte für Spalte im Eimer-Board, erst Wert, dann Aufwand. Getrennte Spalten halten
+    die beiden Urteile unabhängig. Der letzte Schritt zeigt statt der Rangliste ein Gitter aus den Stufen.
+  - Die Matrix ist nur Ansicht. Dort legt und zieht niemand etwas. Nachjustieren kann nur die Moderation, im Item wie
+    in der WSJF-Rangfolge. Mobil: Punkte mit Rangnummer, die Liste darunter.
+  - Rang = Wert ÷ Aufwand, bei Gleichstand mehr Wert zuerst. Bei Stufen wie 1, 2, 3, 5, 8 liegen Items mit gleichem
+    Quotienten auf einer Diagonale. Die Quadranten sind nur Beschriftung, kein Sortierschlüssel.
+  - Story Points und Wert bleiben getrennt. Bringt der Import Story Points mit, entfällt die Spalte Aufwand. So
+    ergänzt die Matrix eine frühere Größenschätzung, etwa aus Bucket oder Poker.
+  - Vorher nötig: Spalten und Formel von WSJF als Felder der Methode (`dims`, `score`), statt `id === 'wsjf'` an rund
+    zehn Stellen. Dazu der Durchlauf für WSJF (siehe Vorarbeiten).
+  - Name offen. Nicht mit „Wert“ beginnen, sonst Verwechslung mit dem Wert-Check.
+
+  Nur mit Anlass aus der Nutzung.
+
 Vorgemerkt (Verbindung):
 
 - **WebSocket-Relay als Rückfallebene:** Scheitert WebRTC, laufen die Nachrichten über einen eigenen
