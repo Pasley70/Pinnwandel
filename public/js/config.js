@@ -82,6 +82,15 @@ export const ICE_URL = typeof LOCAL.turnCredentialsUrl === 'string' ? LOCAL.turn
 // Definition of Ready für alle: diese Datei neben index.html ablegen (Admin). Fehlt sie, gilt die eingebaute Vorlage.
 export const DOR_URL = typeof LOCAL.dorUrl === 'string' && LOCAL.dorUrl ? LOCAL.dorUrl : 'dor.md';
 
+// Eigene Links im Footer der Startseite, vor Impressum und Datenschutz. Zum Beispiel zu einer eigenen Seite,
+// die beim Ausspielen aus config/public/ dazukommt (docs/BETRIEB.md, „Eigene Seiten“):
+//   "footerLinks": [{ "href": "ueber-uns.html", "text": "Über uns", "title": "Wer diese Instanz betreibt" }]
+// Erlaubt sind relative Adressen und http(s). Alles andere (javascript: …) fällt weg.
+export const FOOTER_LINKS = list(LOCAL.footerLinks)
+  .filter((l) => obj(l) && typeof l.href === 'string' && typeof l.text === 'string' && l.text.trim())
+  .filter((l) => !/^[a-z][a-z0-9+.-]*:/i.test(l.href.trim()) || /^https?:/i.test(l.href.trim()))
+  .map((l) => ({ href: l.href.trim(), text: l.text.trim(), title: typeof l.title === 'string' ? l.title : '' }));
+
 // Umzug der Browser-Daten vom alten Namen (bis Dezember 2026 „retromat:…“ und „teamtisch:…“):
 // eigene DoR, laufende Räume der Moderation, wer man im Raum ist. Läuft einmal, danach findet er nichts mehr.
 try {

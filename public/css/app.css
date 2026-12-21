@@ -1544,38 +1544,6 @@ body > .ef-ghost { position: fixed; top: 0; z-index: 200; margin: 0; list-style:
 .legal-stand { margin-top: 36px; font-size: 14px; }
 .legal-links { font-size: 14px; }
 
-/* Essay „Pinnwandel 2028“ (2028.html): gleiche Seite wie Impressum, Fließtext zum Lesen gesetzt */
-.essay { max-width: 680px; }
-.essay-head { margin: 34px 0 34px; }
-.legal .essay-kicker { margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
-.essay h1 { margin: 0 0 14px; font-size: clamp(38px, 8vw, 60px); letter-spacing: -.03em; line-height: 1.02; }
-.legal .essay-dek { margin: 0 0 14px; font-size: 21px; line-height: 1.4; color: var(--ink); }
-.legal .essay-meta { font-size: 14px; color: var(--ink-3); margin-bottom: 4px; }
-.legal .essay-by { font-size: 14px; color: var(--ink-2); }
-.legal .essay-by a { color: var(--accent); font-weight: 650; text-decoration: none; }
-.legal .essay-by a:hover { text-decoration: underline; }
-.essay-who { margin: 44px 0 0; padding-top: 22px; border-top: 1px solid var(--line); scroll-margin-top: 24px; }
-.essay-who h2 { margin: 0 0 10px; font-size: 17px; }
-.legal .essay-who p { margin: 0 0 10px; font-size: 15.5px; line-height: 1.6; color: var(--ink-2); }
-.legal .essay-body p { margin: 0 0 20px; font-family: ui-serif, "New York", "Iowan Old Style", Georgia, serif; font-size: 19px; line-height: 1.7; color: var(--ink); hyphens: auto; -webkit-hyphens: auto; }
-.essay-body h2 { margin: 48px 0 14px; font-size: 23px; }
-.legal .essay-body .essay-last { font-style: italic; }
-.essay sup.fn { font-family: var(--font); font-size: .6em; line-height: 0; margin-left: 1px; }
-.legal .essay sup.fn a, .essay sup.fn a { color: var(--accent); font-weight: 700; text-decoration: none; }
-.essay sup.fn a:hover { text-decoration: underline; }
-.essay-cta { margin: 44px 0 0; padding: 16px 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-1); }
-.legal .essay-cta p { margin: 0; }
-.essay-src { margin-top: 48px; padding-top: 6px; border-top: 1px solid var(--line); }
-.essay-src h2 { font-size: 17px; }
-.legal .essay-src ol { margin: 0 0 12px; padding-left: 24px; list-style: decimal; font-size: 14px; line-height: 1.5; }
-.legal .essay-src li { margin: 7px 0; padding: 2px 6px; border-radius: 6px; scroll-margin-top: 24px; }
-.essay-src li:target { background: var(--accent-soft); }
-.essay-src a { overflow-wrap: anywhere; }
-.legal .essay-note { font-size: 13px; color: var(--ink-3); }
-@media (max-width: 560px) {
-  .legal .essay-body p { font-size: 17.5px; line-height: 1.65; }
-  .legal .essay-dek { font-size: 18px; }
-}
 .land-legal { display: inline-flex; gap: 14px; }
 .land-legal a { color: var(--ink-3); text-decoration: none; }
 .land-legal a:hover { color: var(--ink); text-decoration: underline; }

@@ -5,11 +5,22 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Neu
+- Eigene Seiten: Was in `config/public/` liegt, kommt beim Ausspielen zusätzlich in den Webordner, z. B. eine Seite
+  „Über uns“. Der Ordner ist nicht im Git. Er ergänzt nur: Überschreibt eine Datei etwas aus `public/` oder etwas
+  Erzeugtes, bricht der Build ab. `tools/devserver.py` liefert die Seiten mit aus, `tools/check.py` prüft sie auf
+  Zugangsdaten. Für andere Pipelines: `tools/build.py … --extra /pfad/`.
+- Neuer Schlüssel `footerLinks` in `config/<umgebung>.json`: eigene Links im Footer der Startseite, vor Impressum und
+  Datenschutz.
+
 ### Geändert
 - Startseite: Die Karte „Raum erstellen“ fragt nicht mehr nach der Rubrik. Ein neuer Raum startet als Retro; Retro,
   Schätzen oder Ausrichten wählt die Moderation in der Lobby, wo sie die Methoden sieht. Code und Name stehen offen da,
   ohne Aufklappen. Der Proberaum hat zwei Knöpfe: „Retro üben“ und „Poker üben“. Wer aus dem Proberaum einen echten
   Raum anlegt, landet in der geübten Rubrik.
+
+### Entfernt
+- Das Essay „Pinnwandel 2028“ gehört nicht mehr zum Repo. Der feste Link „2028“ im Footer entfällt.
 
 ## [0.14.0] – 2026-12-21
 

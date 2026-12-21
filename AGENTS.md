@@ -57,7 +57,8 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 | TURN nur als Plan B: erst direkt, dann über das Relais. | Weniger Daten über Dritte. |
 | Was im Browser gespeichert wird, steht in der Datenschutzerklärung. | Neues dort ergänzen oder nur im Arbeitsspeicher halten. |
 | Doku beschreibt das Selbst-Betreiben allgemein. | Keine Pfade, Hoster oder Ziele einer bestimmten Installation. |
-| Keine KI und kein Tracking im Produkt. | Siehe das Essay `public/2028.html`. |
+| Keine KI und kein Tracking im Produkt. | Wo kein Modell mitliest und nichts gezählt wird, darf man laut denken. |
+| Inhalte einer Installation liegen nicht im Repo. | Das Repo verteilt das Werkzeug. Eigene Seiten und Links kommen beim Ausspielen dazu (`config/public/`, `footerLinks`). |
 
 ## Wie es gebaut ist
 

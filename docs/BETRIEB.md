@@ -12,14 +12,14 @@ Zum Entwickeln und Ausspielen reichen `python3`, `git`, `rsync` und `ssh`. Auf e
 
 | Ordner | Was | Auf den Server? | Im Git? |
 |---|---|---|---|
-| `public/` | Die App: HTML, CSS, JS, `dor.md`, `.htaccess`, Vorlagen für Impressum und Datenschutz | **ja, nur dieser** | ja |
-| `config/` | Umgebungen und Ausspiel-Ziele | nur `config.json` (wird erzeugt) | nur die Vorlagen |
+| `public/` | Die App: HTML, CSS, JS, `dor.md`, `.htaccess`, Vorlagen für Impressum und Datenschutz | **ja** | ja |
+| `config/` | Umgebungen, Ausspiel-Ziele, eigene Seiten (`config/public/`) | `config.json` (wird erzeugt) und `config/public/` | nur die Vorlagen |
 | `tools/` | Bauen, Ausspielen, Dev-Server, Prüfungen, Git-Hook – alles optional, siehe [Eigene Pipeline](#eigene-pipeline-statt-deploysh) | nein | ja |
 | `docs/` | Handbuch, Betrieb | nein | ja |
 | `.github/` | Automatische Prüfung bei jedem Push | nein | ja |
 
-Der Webserver zeigt auf `public/` (bzw. bekommt nur dessen Inhalt). Was darüber liegt (Zugangsdaten,
-Werkzeuge, Git) kann so nie versehentlich öffentlich werden.
+Der Webserver bekommt den Inhalt von `public/`, dazu die erzeugte `config.json` und deine eigenen Seiten. Was
+sonst darüber liegt (Zugangsdaten, Werkzeuge, Git), kann so nie versehentlich öffentlich werden.
 
 ---
 
@@ -69,10 +69,38 @@ Alles darin ist optional. Fehlt die Datei ganz, läuft Pinnwandel mit Standardwe
 | `turnServers` | TURN mit festen Zugangsdaten: `[{ "urls": [...], "username", "credential" }]` | keiner |
 | `turnCredentialsUrl` | Adresse, die TURN-Zugangsdaten als JSON liefert | keine |
 | `dorUrl` | Definition of Ready für alle | `dor.md` |
+| `footerLinks` | Eigene Links im Footer der Startseite: `[{ "href", "text", "title" }]`, siehe [Eigene Seiten](#eigene-seiten) | keine |
 | `_irgendwas` | Kommentar, wird ignoriert und nicht ausgeliefert | |
 
 Beim Ausspielen fügt `tools/deploy.sh` noch `build` hinzu (Version, Commit, Datum). Die Version steht
 klein unten auf der Startseite.
+
+### Eigene Seiten
+
+Eine Seite „Über uns“, ein Hinweis für dein Team, ein eigener Text: Solche Dateien gehören zu deiner Installation,
+nicht zu Pinnwandel. Leg sie in `config/public/`. Der Ordner ist wie der Rest von `config/` nicht im Git.
+
+```
+config/public/
+  ueber-uns.html
+  css/ueber-uns.css
+```
+
+Beim Bauen kommt der Inhalt neben den von `public/` in den Webordner, mit derselben Ordnerstruktur. Er ergänzt nur:
+Würde eine Datei etwas aus `public/` überschreiben oder etwas, das beim Bauen entsteht (`config.json`, Impressum,
+Datenschutz, `robots.txt`), bricht der Build ab. Eigene Seiten können `css/app.css` und `js/legal.js` einbinden,
+dann sehen sie aus wie Impressum und Datenschutz.
+
+Den Link dazu trägst du in `config/<umgebung>.json` ein. Er steht im Footer der Startseite vor Impressum und
+Datenschutz:
+
+```json
+"footerLinks": [{ "href": "ueber-uns.html", "text": "Über uns", "title": "Wer diese Instanz betreibt" }]
+```
+
+So kann eine Seite in allen Umgebungen liegen, verlinkt aber nur dort, wo du es willst. `tools/devserver.py`
+liefert `config/public/` mit aus, `tools/check.py` sucht darin nach Zugangsdaten wie im Rest. Ein Webserver, der
+`public/` direkt ausliefert (ohne `build.py`), sieht die eigenen Seiten nicht.
 
 ### TURN (optional)
 
@@ -136,6 +164,7 @@ Was passiert:
 3. `public/` wird in einen Zwischenordner kopiert, `config/<umgebung>.json` kommt als `config.json` dazu
    (ohne `_`-Kommentare und Betreiber-Angaben, mit Version und Commit). Impressum und Datenschutz werden mit den
    Betreiber-Angaben gefüllt (bei `prod` nur, wenn sie vollständig sind), dazu kommt eine passende `robots.txt`.
+   Zuletzt kommen [eigene Seiten](#eigene-seiten) aus `config/public/` dazu.
 4. `rsync` überträgt nur Geändertes ins Ziel und löscht dort, was es nicht mehr gibt – aber **nur**, wenn im Ziel
    schon die Markierung `.pinnwandel-deploy` von einem früheren Ausspielen liegt. Ein falsch eingetragener
    Ordner wird so nie leergeräumt.
@@ -156,6 +185,7 @@ Danach den Inhalt von `dist/` hochladen, womit auch immer. `build.py` braucht nu
 erledigt, was sonst fehlen würde: `config.json` ohne Kommentare und Betreiber-Angaben, Impressum und
 Datenschutz mit den Angaben aus `operator` (bei `prod` nur, wenn sie vollständig sind), eine passende `robots.txt`.
 Ohne `--config` nimmt es `config/<umgebung>.json`. Ohne Git die Version mitgeben: `--version v1.2.3`.
+Eigene Seiten von woanders: `--extra /pfad/zu/seiten/` (sonst `config/public/`, wenn es den Ordner gibt).
 
 Ganz ohne `tools/` geht es auch: `public/` unverändert ausliefern, optional mit einer eigenen `config.json`.
 Dann aber Impressum und Datenschutz selbst schreiben – die Dateien in `public/` sind Vorlagen mit Platzhaltern.

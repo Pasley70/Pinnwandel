@@ -4,7 +4,8 @@
     python3 tools/check.py
 
 Prüft:
-  1. Keine Zugangsdaten in Dateien, die ins Git oder auf den Server gehen (TURN-Passwörter, API-Schlüssel).
+  1. Keine Zugangsdaten in Dateien, die ins Git oder auf den Server gehen (TURN-Passwörter, API-Schlüssel),
+     auch nicht in eigenen Seiten aus config/public/.
   2. Alle JSON-Dateien in config/ sind gültig.
   3. Jeder relative Import in public/js löst sich auf, jede Datei aus index.html ist da.
   4. JavaScript-Syntax (nur wenn Node installiert ist – in GitHub Actions immer).
@@ -41,8 +42,9 @@ def shipped_files():
     except Exception:
         files = [p for p in ROOT.rglob("*") if p.is_file() and ".git" not in p.parts
                  and not (p.parts[len(ROOT.parts)] == "config" and p.name not in ("example.json", "deploy.example.env"))]
-    # public/ geht immer komplett auf den Server – auch Dateien, die Git ignoriert
+    # public/ und eigene Seiten (config/public/) gehen immer komplett auf den Server – auch Dateien, die Git ignoriert
     files += [p for p in PUBLIC.rglob("*") if p.is_file()]
+    files += [p for p in (ROOT / "config" / "public").rglob("*") if p.is_file()]
     return sorted({p for p in files if p.is_file()})
 
 
@@ -119,7 +121,8 @@ import build  # noqa: E402
 with tempfile.TemporaryDirectory() as tmp:
     out = pathlib.Path(tmp) / "dist"
     try:
-        build.build("check", out, {**example, "operator": example.get("_operator_beispiel", {})}, "check", "")
+        extra = build.EXTRA if build.EXTRA.is_dir() else None  # eigene Seiten: überschreiben sie nichts?
+        build.build("check", out, {**example, "operator": example.get("_operator_beispiel", {})}, "check", "", extra)
         shipped = json.loads((out / "config.json").read_text(encoding="utf-8"))
         if "operator" in shipped or any(k.startswith("_") for k in shipped):
             errors.append("tools/build.py: config.json enthält Kommentare oder Betreiber-Angaben")

@@ -1,4 +1,5 @@
-// Impressum, Datenschutz und das Essay „Pinnwandel 2028“: statische Seiten, brauchen nur die Scrollbalken für Safari.
+// Impressum, Datenschutz und eigene Seiten einer Installation (docs/BETRIEB.md, „Eigene Seiten“):
+// statische Seiten, brauchen nur die Scrollbalken für Safari.
 
 import { fixSafariScrollbars } from './ui/scrollbars.js';
 

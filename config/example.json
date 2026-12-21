@@ -54,5 +54,8 @@
   },
 
   "_dorUrl": "Definition of Ready für alle. Standard: dor.md neben index.html.",
-  "dorUrl": "dor.md"
+  "dorUrl": "dor.md",
+
+  "_footerLinks": "Eigene Links im Footer der Startseite, vor Impressum und Datenschutz. Zum Beispiel zu einer eigenen Seite aus config/public/ (docs/BETRIEB.md, „Eigene Seiten“). Erlaubt: relative Adressen und https. Beispiel: [{ \"href\": \"ueber-uns.html\", \"text\": \"Über uns\", \"title\": \"Wer diese Instanz betreibt\" }]",
+  "footerLinks": []
 }

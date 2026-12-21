@@ -2,7 +2,7 @@
 """Statischer Dev-Server für Pinnwandel (nur für die Entwicklung, nicht für den Betrieb).
 
 Liefert public/ aus, ohne Caching. /config.json kommt aus config/<umgebung>.json – so wie beim Ausspielen,
-nur ohne Kopie. Fehlt die Datei (oder --env none), antwortet /config.json mit 404 und die App nimmt
+nur ohne Kopie. Was es in public/ nicht gibt, kommt aus config/public/ (eigene Seiten), falls vorhanden. Fehlt die Datei (oder --env none), antwortet /config.json mit 404 und die App nimmt
 ihre Standardwerte (kein TURN).
 
     python3 tools/devserver.py                 # http://localhost:5173, config/dev.json
@@ -34,6 +34,15 @@ def main():
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *args, **kw):
             super().__init__(*args, directory=str(PUBLIC), **kw)
+
+        def translate_path(self, path):
+            # Eigene Seiten (config/public/) wie beim Bauen: nur, was es in public/ nicht gibt
+            p = pathlib.Path(super().translate_path(path))
+            if not p.exists() and build.EXTRA.is_dir() and p.is_relative_to(PUBLIC):
+                q = build.EXTRA / p.relative_to(PUBLIC)
+                if q.exists():
+                    return str(q)
+            return str(p)
 
         def end_headers(self):
             self.send_header("Cache-Control", "no-store")

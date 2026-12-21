@@ -6,7 +6,7 @@ import { icon } from '../formats.js';
 import { KINDS, kindOf, estKind } from '../flows.js';
 import { esc, genCode, normCode, ago, left, field } from '../util.js';
 import { listHosted, loadHosted, forgetHosted, isRoomOpen, KEEP_DAYS } from '../rooms.js';
-import { APP_NAME, ENV, BUILD } from '../config.js';
+import { APP_NAME, ENV, BUILD, FOOTER_LINKS } from '../config.js';
 import { LOGO, toast } from './common.js';
 import { openNetCheck } from './netui.js';
 
@@ -94,7 +94,7 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
     <footer class="land-foot">
       <label class="tabs-only"><input type="checkbox" data-tabs-only ${mode === 'local' ? 'checked' : ''}>
         <span>Nur in diesem Browser <em>– ohne Netz, zum Testen mit mehreren Tabs</em></span></label>
-      <span class="land-legal">${BUILD.version ? `<span class="build" title="${esc([BUILD.commit, BUILD.date].filter(Boolean).join(' · '))}">${esc(BUILD.version)}</span>` : ''}<a href="2028.html" title="Pinnwandel 2028 – ein Essay">2028</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></span>
+      <span class="land-legal">${BUILD.version ? `<span class="build" title="${esc([BUILD.commit, BUILD.date].filter(Boolean).join(' · '))}">${esc(BUILD.version)}</span>` : ''}${FOOTER_LINKS.map((l) => `<a href="${esc(l.href)}"${l.title ? ` title="${esc(l.title)}"` : ''}>${esc(l.text)}</a>`).join('')}<a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></span>
     </footer>
   </main>`;
 
