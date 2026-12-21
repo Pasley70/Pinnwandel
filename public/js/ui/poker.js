@@ -1,10 +1,11 @@
 // Planning Poker (und Reife-Check ohne Karten): links die Item-Liste, in der Mitte das Item,
 // darunter der Tisch mit den verdeckten Karten, unten die eigene Hand.
+// Übergabe und Wert-Check nutzen denselben Tisch: Karten sind Stufen mit Namen (cards), dazu „⚠“ bzw. „✕“.
 
 import { icon } from '../formats.js';
 import { esc, avatar, field } from '../util.js';
-import { METHODS, deckOf, pokerStats, VERDICT, EXTRAS } from '../estimate.js';
-import { itemPanel, itemById, keyTag, matBadge, STATE_LABEL, specialHints, short } from './estparts.js';
+import { METHODS, deckOf, pokerStats, VERDICT, EXTRAS, cardOf, briefOf, handoverCap, needsCheck } from '../estimate.js';
+import { itemPanel, itemById, keyTag, matBadge, stateLabel, specialHints, capHints, short } from './estparts.js';
 import { toast, confetti } from './common.js';
 
 export function pokerScreen(el, ctx) {
@@ -17,7 +18,7 @@ export function pokerScreen(el, ctx) {
     </aside>
     <section class="pk-main">
       <div class="pk-scroll">
-        <div class="pk-top"><span class="eyebrow pk-step"></span><span class="pk-round"></span><span class="grow"></span><label class="pk-watch" hidden><input type="checkbox"> Ich schätze nicht mit</label></div>
+        <div class="pk-top"><span class="eyebrow pk-step"></span><span class="pk-round"></span><span class="grow"></span><label class="pk-watch" hidden><input type="checkbox"> <span>Ich schätze nicht mit</span></label></div>
         <article class="card pk-item"></article>
         <div class="pk-empty" hidden></div>
         <section class="pk-table"></section>
@@ -32,6 +33,16 @@ export function pokerScreen(el, ctx) {
   q('.pk-item').appendChild(panel.el);
   const sig = {};
   let v = null, step = null, lastCur = null, lastRevealed = false, pendingVote, pendingSeq = 0;
+  const mid = () => v?.est.method;
+  const lv = () => !!METHODS[mid()]?.cards; // Übergabe, Wert-Check: Stufen mit Namen statt Zahlen
+  // Name einer Karte: Stufe („Prüfen“, „Beobachtet“) oder beim Wert-Check „✕ Lassen“.
+  const cardName = (x) => cardOf(mid(), x)?.name || (lv() && x === EXTRAS.drop.v ? EXTRAS.drop.label : '');
+  const lvName = (x) => (lv() && cardName(x) ? ` <small>${esc(cardName(x))}</small>` : '');
+  // Übergabe: Deckel aus Leitplanken und Prüfweg des aktuellen Items. „Nicht bereit“ heißt dort „Kontext fehlt“.
+  const capOf = (it) => (mid() === 'handover' && it ? handoverCap(it, v.est) : null);
+  const nrLabel = () => METHODS[mid()]?.notReady || 'Nicht bereit';
+  const nrTitle = () => METHODS[mid()]?.notReadyTitle || 'Item erfüllt die DoR nicht';
+  const nrBtn = (cls = 'btn ghost') => `<button class="${cls}" data-pk="notready" title="${esc(nrTitle())}">${icon('flag')} ${nrLabel()}</button>`;
 
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -60,7 +71,7 @@ export function pokerScreen(el, ctx) {
       case 'revote': ctx.send({ t: 'e:revote' }); break;
       case 'accept': ctx.send({ t: 'e:accept', id: cur, v: val }); toast(step.noVote ? 'Geprüft. Nächstes Item.' : `${val} übernommen.`); break;
       case 'later': ctx.send({ t: 'e:park', id: cur, why: 'later' }); toast('Zurückgestellt. Kommt später wieder.'); break;
-      case 'notready': ctx.send({ t: 'e:park', id: cur, why: 'notready' }); toast('Als „nicht bereit“ markiert.'); break;
+      case 'notready': ctx.send({ t: 'e:park', id: cur, why: 'notready' }); toast(`Als „${METHODS[mid()]?.notReady || 'nicht bereit'}“ markiert.`); break;
       case 'reopen': ctx.send({ t: 'e:reopen', id: val }); break;
       default: break;
     }
@@ -70,9 +81,10 @@ export function pokerScreen(el, ctx) {
     const e = v.est;
     const html = e.items.map((it) => {
       const now = it.id === e.current;
-      const right = it.state === 'done' && it.est ? `<b class="q-est">${esc(it.est)}</b>`
+      const nc = lv() && needsCheck(it, e.method);
+      const right = it.state === 'done' && it.est ? `<b class="q-est${nc ? ' nochk' : ''}"${cardName(it.est) ? ` title="${esc(cardName(it.est))}${it.oneway ? ' · Einbahnstraße' : ''}${nc ? ` · ${esc(briefOf(e.method).need.miss)}` : ''}"` : ''}>${esc(it.est)}</b>`
         : it.state === 'done' ? `<span class="q-st ok">${icon('check')}</span>`
-        : it.state !== 'open' ? `<span class="q-st ${it.state}">${STATE_LABEL[it.state]}</span>` : '';
+        : it.state !== 'open' ? `<span class="q-st ${it.state}">${stateLabel(it.state, v.formatId)}</span>` : '';
       const inner = `<span class="q-k">${keyTag(it) || '<span class="ikey">–</span>'}${matBadge(it, e.dor, true)}</span><span class="q-t">${esc(short(it.title, 90))}</span>${right}`;
       return `<li class="q-item st-${it.state}${now ? ' now' : ''}">${v.isMod
         ? `<button data-pick="${it.id}" title="${now ? 'Ist gerade dran' : 'Dieses Item jetzt schätzen'}">${inner}</button>${it.state !== 'open' ? `<button class="q-re" data-pk="reopen" data-v="${it.id}" title="Wieder öffnen" aria-label="Wieder öffnen">${icon('reset')}</button>` : ''}`
@@ -93,7 +105,8 @@ export function pokerScreen(el, ctx) {
   function renderTable(it) {
     const e = v.est, vt = e.voting;
     if (step.noVote || !it) { q('.pk-table').innerHTML = ''; sig.t = ''; return; }
-    const stats = e.revealed ? pokerStats(vt.cards || [], e) : null;
+    const cap = capOf(it);
+    const stats = e.revealed ? pokerStats(vt.cards || [], e, cap) : null;
     const outl = new Set(stats?.outliers || []);
     const seats = vt.seats.map((p, i) => {
       const face = e.revealed && e.named && p.v != null;
@@ -110,10 +123,10 @@ export function pokerScreen(el, ctx) {
       const dist = Object.entries(stats.count).map(([k, c]) => `<span class="dist-b" title="${c}× ${esc(k)}"><b>${c}×</b><i style="--h:${Math.round((c / Math.max(...Object.values(stats.count))) * 100)}%"></i><em>${esc(k)}</em></span>`).join('');
       res = `<div class="pk-res v-${stats.verdict}">
         <div class="pkr-main"><span class="pkr-t">${esc(vd.t)}</span>${stats.n ? `<span class="pkr-range">${stats.lo === stats.hi ? esc(stats.lo) : `${esc(stats.lo)} – ${esc(stats.hi)}`}</span>` : ''}
-          ${stats.suggest ? `<span class="pkr-sug">Vorschlag <b>${esc(stats.suggest)}</b></span>` : ''}</div>
+          ${stats.suggest ? `<span class="pkr-sug">Vorschlag <b>${esc(stats.suggest)}</b>${lvName(stats.suggest)}</span>` : ''}</div>
         <p class="pkr-s">${esc(vd.s)}</p>
         ${dist ? `<div class="dist">${dist}</div>` : ''}
-        ${specialHints(stats).map((h) => `<p class="pkr-x">${h}</p>`).join('')}
+        ${[...specialHints(stats, e.method), ...capHints(stats, cap, e)].map((h) => `<p class="pkr-x">${h}</p>`).join('')}
       </div>`;
     }
     const html = `<div class="seats">${seats}</div>${anon}${res}`;
@@ -140,26 +153,30 @@ export function pokerScreen(el, ctx) {
     } else if (step.noVote) {
       html = `<div class="pk-bar">
         <button class="btn primary" data-pk="accept">${icon('check')} Geprüft, weiter</button>
-        <button class="btn" data-pk="notready">${icon('flag')} Nicht bereit</button>
+        ${nrBtn('btn')}
         <button class="btn ghost" data-pk="later">Später</button></div>`;
     } else if (!e.revealed) {
       const all = vt.of > 0 && vt.count >= vt.of;
       html = `<div class="pk-bar">
         <button class="btn primary big${all ? ' pulse' : ''}" data-pk="reveal" ${vt.count ? '' : 'disabled'}>${icon('cards')} ${all ? 'Alle haben gewählt – aufdecken' : `Aufdecken · ${vt.count}/${vt.of}`}</button>
         <span class="grow"></span>
-        <button class="btn ghost" data-pk="notready" title="Item erfüllt die DoR nicht">${icon('flag')} Nicht bereit</button>
+        ${nrBtn()}
         <button class="btn ghost" data-pk="later">${icon('skip')} Später</button></div>`;
     } else {
-      const st = pokerStats(vt.cards || [], e);
-      const deck = deckOf(e).filter((x) => x !== '☕' && x !== '?');
+      const cap = capOf(it);
+      const st = pokerStats(vt.cards || [], e, cap);
+      // Übernommen werden Stufen. Beim Wert-Check auch „✕ Lassen“: nicht zu bauen ist ein Ergebnis.
+      const deck = deckOf(e).filter((x) => (lv() ? !!cardOf(e.method, x) || (x === EXTRAS.drop.v && !!METHODS[e.method].next) : x !== '☕' && x !== '?'));
+      // Über dem Deckel bleibt übernehmen möglich – das Team entscheidet. Der Chip sagt nur, was fehlt.
+      const over = (x) => (cap && +x > +cap.max ? (cap.why.includes('guard') ? 'Leitplanken fehlen noch' : 'Noch kein Prüfweg im Steckbrief') : '');
       const more = e.items.some((i) => i.state === 'open' && i.id !== e.current); // Der Klick springt gleich weiter
       html = `<div class="pk-bar col">
-        <div class="pk-accept"><span class="pa-l line">${more ? 'Übernehmen und nächstes Item schätzen:' : 'Übernehmen:'}</span>${deck.map((x) => `<button class="vchip${x === st.suggest ? ' propose' : ''}" data-pk="accept" data-v="${esc(x)}" title="${x === st.suggest ? 'Vorschlag: ' : ''}${x === '∞' ? 'Zu groß – als „∞“ festhalten' : `${esc(x)} übernehmen`}">${esc(x)}</button>`).join('')}</div>
+        <div class="pk-accept"><span class="pa-l line">${more ? `Übernehmen und nächstes Item ${lv() ? 'einstufen' : 'schätzen'}:` : 'Übernehmen:'}</span>${deck.map((x) => `<button class="vchip${x === st.suggest ? ' propose' : ''}${over(x) ? ' over' : ''}" data-pk="accept" data-v="${esc(x)}" title="${x === st.suggest ? 'Vorschlag: ' : ''}${x === '∞' ? 'Zu groß – als „∞“ festhalten' : `${esc(x)}${cardName(x) ? ` · ${esc(cardName(x))}` : ''} übernehmen`}${over(x) ? ` – ${over(x)}` : ''}">${esc(x)}${lvName(x)}</button>`).join('')}</div>
         <div class="pk-bar">
           <button class="btn" data-pk="revote">${icon('reset')} Runde wiederholen</button>
-          ${e.round >= 3 ? '<span class="pk-warn">Runde 3: Höheren Wert nehmen oder zurückstellen.</span>' : ''}
+          ${e.round >= 3 ? `<span class="pk-warn">${esc(METHODS[v.formatId].stuck)}</span>` : ''}
           <span class="grow"></span>
-          <button class="btn ghost" data-pk="notready">${icon('flag')} Nicht bereit</button>
+          ${nrBtn()}
           <button class="btn ghost" data-pk="later">${icon('skip')} Später</button></div></div>`;
     }
     if (sig.m !== html) { sig.m = html; q('.pk-mod').innerHTML = html; }
@@ -180,7 +197,8 @@ export function pokerScreen(el, ctx) {
       sig.d = key;
       d.innerHTML = cards.map((x, i) => {
         const ex = Object.values(EXTRAS).find((y) => y.v === x);
-        return `<button class="hcard${ex ? ' extra' : ''}" style="--i:${i}" data-card="${esc(x)}" role="radio" aria-checked="false" title="${ex ? esc(ex.long) : esc(x)}">${x === '☕' ? icon('coffee') : `<span>${esc(x)}</span>`}</button>`;
+        const l = lv() && cardOf(e.method, x);
+        return `<button class="hcard${ex ? ' extra' : ''}${lv() ? ' lv' : ''}" style="--i:${i}" data-card="${esc(x)}" role="radio" aria-checked="false" title="${ex ? esc(ex.long) : l ? esc(l.long) : esc(x)}">${x === '☕' ? icon('coffee') : `<span>${esc(x)}</span>`}${l ? `<small>${esc(l.name)}</small>` : ex && lv() ? `<small>${esc(ex.label)}</small>` : ''}</button>`;
       }).join('');
     }
     d.querySelectorAll('.hcard').forEach((b) => {
@@ -203,6 +221,7 @@ export function pokerScreen(el, ctx) {
       q('.pk-round').hidden = !(it && !step.noVote);
       const w = q('.pk-watch');
       w.hidden = v.isMod || step.noVote;
+      w.querySelector('span').textContent = lv() ? 'Ich stufe nicht mit ein' : 'Ich schätze nicht mit';
       const me = v.people.find((p) => p.pid === v.me);
       w.querySelector('input').checked = !!me?.watch;
 
@@ -214,7 +233,7 @@ export function pokerScreen(el, ctx) {
         const msg = !e.items.length ? `<h2>Noch keine Items.</h2><p>${v.isMod ? 'Links unten eins hinzufügen.' : 'Die Moderation fügt gleich welche hinzu.'}</p>`
           : !left ? (() => {
             const back = e.items.filter((i) => i.state !== 'done').length;
-            const h = back ? `Alles durch – ${back} zurückgestellt.` : step.noVote ? 'Alles geprüft.' : 'Alles geschätzt.';
+            const h = back ? `Alles durch – ${back} zurückgestellt.` : step.noVote ? 'Alles geprüft.' : lv() ? 'Alles eingestuft.' : 'Alles geschätzt.';
             const p = !v.isMod ? 'Gleich geht’s zum Abschluss.'
               : back ? `Zurückgestellte links mit ${icon('reset')} wieder öffnen – oder weiter zum Abschluss. Sie landen dort als offen.` : 'Weiter zum Abschluss.';
             return `<h2>${h}</h2><p>${p}</p>`;

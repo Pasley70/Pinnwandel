@@ -1,13 +1,14 @@
-// Vorbereitung beim Schätzen (Lobby): Methode wählen, Skala einstellen, Items laden (Jira-Export,
+// Vorbereitung beim Schätzen und Ausrichten (Lobby): Methode wählen, Skala einstellen, Items laden (Jira-Export,
 // Einfügen, von Hand), Definition of Ready ansehen und ersetzen. Teilnehmende sehen Methode, Regeln und die Items.
 
 import { icon, levelDots } from '../formats.js';
 import { esc, field, download } from '../util.js';
-import { METHODS, METHOD_ORDER, SCALES, SCALE_ORDER, EXTRAS, WSJF_SCALES, WSJF_SCALE_ORDER, wsjfScale, scaleLabel, EPIC_TYPES } from '../estimate.js';
+import { METHODS, SCALES, SCALE_ORDER, EXTRAS, extrasOf, extraOn, WSJF_SCALES, WSJF_SCALE_ORDER, wsjfScale, scaleLabel, EPIC_TYPES, methodsOf, nextOf } from '../estimate.js';
+import { KINDS } from '../flows.js';
 import { FIELDS, readFile, readPaste, readList, analyze, toItems } from '../importer.js';
-import { parseDor, activeDor, saveOwnDor, resetOwnDor, roomDor, dorToMd, DOR_NAME } from '../dor.js';
+import { parseDor, activeDor, saveOwnDor, resetOwnDor, roomDor, dorToMd, agentDor, DOR_NAME } from '../dor.js';
 import { kindSwitch, whoRenderer, inviteRenderer } from './lobby.js';
-import { itemPanel, itemById, keyTag, typeBadge, matBadge, modal, wsjfPreview, short } from './estparts.js';
+import { itemPanel, itemById, keyTag, typeBadge, matBadge, modal, wsjfPreview, short, levelsHtml } from './estparts.js';
 import { rangeStrip } from './range.js';
 import { toast, choice } from './common.js';
 import { howButton, openAbout } from './about.js';
@@ -72,7 +73,7 @@ export function prepScreen(el, ctx) {
     else if (d.method && v.isMod) ctx.send({ t: 'e:cfg', method: d.method });
     else if (d.scale) ctx.send({ t: 'e:cfg', scale: d.scale });
     else if (d.wscale) ctx.send({ t: 'e:cfg', wsjfScale: d.wscale });
-    else if (d.extra) ctx.send({ t: 'e:cfg', extras: { [d.extra]: !v.est.extras[d.extra] } });
+    else if (d.extra) ctx.send({ t: 'e:cfg', extras: { [d.extra]: !extraOn(v.est, d.extra) } });
     else if (d.timebox) ctx.send({ t: 'e:cfg', timebox: +d.timebox });
     else if (d.named) ctx.send({ t: 'e:cfg', named: d.named === '1' });
     else if (b.hasAttribute('data-setopen')) { setOpen = !setOpen; renderSet(); q('[data-setopen]')?.focus({ preventScroll: true }); }
@@ -258,6 +259,8 @@ export function prepScreen(el, ctx) {
       if (!b) return;
       if (b.hasAttribute('data-dl')) download('dor.md', dorToMd(v.est.dor));
       else if (b.hasAttribute('data-up')) q('.pr-dorfile').click();
+      else if (b.hasAttribute('data-agent')) { ctx.send({ t: 'e:dorset', dor: roomDor(agentDor()) }); toast('Vorlage für Agenten gilt jetzt in diesem Raum.'); drawDor(); }
+      else if (b.hasAttribute('data-back')) { ctx.send({ t: 'e:dorset', dor: roomDor() }); toast(`Wieder: ${activeDor().source}.`); drawDor(); }
       else if (b.hasAttribute('data-reset')) {
         ctx.send({ t: 'e:dorset', dor: roomDor(await resetOwnDor()) });
         toast('Die Standard-Vorlage gilt wieder, hier und für neue Räume.');
@@ -272,6 +275,7 @@ export function prepScreen(el, ctx) {
     if (!dorDlg) return;
     const d = v.est.dor;
     const own = activeDor().own || /^Eigene/.test(d.source || '');
+    const agent = d.source === 'Vorlage für Agenten';
     const list = (arr) => `<ol class="dor-view">${arr.map((c) => `<li><span>${esc(c.text)}${c.must ? ' <em class="must">Pflicht</em>' : ''}</span>${c.hint ? `<small>${esc(c.hint)}</small>` : ''}</li>`).join('')}</ol>`;
     const html = `
       <p class="dor-active">${icon('clipboard')} <span>In diesem Raum gilt: <b>${esc(d.source || '')}</b></span></p>
@@ -281,7 +285,9 @@ export function prepScreen(el, ctx) {
         <div class="modal-foot left">
           <button class="btn sm primary" data-up>${icon('upload')} Eigene hochladen</button>
           <button class="btn sm" data-dl>${icon('download')} Als Vorlage laden (.md)</button>
-          ${own ? `<button class="btn sm ghost" data-reset>${icon('reset')} Zurück zur Standard-Vorlage</button>` : ''}
+          ${agent ? `<button class="btn sm ghost" data-back>${icon('reset')} Zurück zu: ${esc(activeDor().source)}</button>`
+            : `<button class="btn sm" data-agent title="Was ein Agent je Item braucht. Gilt nur für diesen Raum. Passt zur Übergabe.">${icon('hand')} Vorlage für Agenten</button>`}
+          ${own && !agent ? `<button class="btn sm ghost" data-reset>${icon('reset')} Zurück zur Standard-Vorlage</button>` : ''}
         </div>
         <label class="set-check"><input type="checkbox" data-keep ${dorKeep ? 'checked' : ''}> <span>Hochgeladene für neue Räume merken <span class="set-h">– nur in diesem Browser</span></span></label>
       </div>
@@ -303,18 +309,21 @@ export function prepScreen(el, ctx) {
     const e = v.est;
     let html;
     if (v.isMod) {
-      html = METHOD_ORDER.map((id, i) => {
+      // Nur die Methoden der Rubrik. Ist die Reihe nicht voll, halten gestrichelte Plätze sie frei.
+      const ids = methodsOf(v.kind);
+      const free = (4 - (ids.length % 4)) % 4;
+      html = ids.map((id, i) => {
         const m = METHODS[id];
         const on = e.method === id;
         const off = v.practice && v.practice.flow !== id; // Proberaum: nur Planning Poker
         return `<div class="mc" style="--i:${i}"><button class="fcard mcard${on ? ' chosen' : ''}${off ? ' off' : ''}" data-method="${id}" aria-pressed="${on}" ${off ? 'disabled title="Nicht im Proberaum"' : ''}>
           <span class="fc-top">${levelDots(m)}<span class="fc-min">${esc(m.scope)}</span></span>
           <span class="fc-art">${m.art}</span>
-          <span class="fc-name">${esc(m.name)}${m.alias && id === 'bucket' ? `<small>oder ${esc(m.alias)}</small>` : ''}</span>
+          <span class="fc-name">${esc(m.name)}${m.fresh ? ' <span class="fc-new">Neu</span>' : ''}${m.alias && id === 'bucket' ? `<small>oder ${esc(m.alias)}</small>` : ''}</span>
           <span class="fc-tag">${esc(m.tagline)}</span>
           ${on ? `<span class="fc-badge">${icon('check')} Gewählt</span>` : ''}
         </button>${howButton(id)}</div>`;
-      }).join('');
+      }).join('') + Array.from({ length: free }, (_, k) => `<div class="mc mc-free" style="--i:${ids.length + k}" title="Eine neue Methode kommt, wenn es aus der Nutzung einen Anlass gibt."><span>Hier kommt noch etwas.</span></div>`).join('');
     } else {
       const m = METHODS[e.method];
       html = `<div class="card msolo">
@@ -322,7 +331,8 @@ export function prepScreen(el, ctx) {
         <div class="ms-body"><span class="eyebrow">${levelDots(m)} · ${esc(m.scope)} · ${esc(m.pace)}</span>
           <h2>${esc(m.name)}${m.alias && m.id === 'bucket' ? ` <small>· ${esc(m.alias)}</small>` : ''}</h2>
           <p>${esc(m.about)}</p>
-          <ol class="rules-list">${m.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol></div></div>`;
+          <ol class="rules-list">${m.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>
+          ${m.cards ? `<h5 class="lv-h">Die Karten</h5>${levelsHtml(m.id)}` : ''}</div></div>`;
     }
     if (sig.cards !== html) {
       sig.cards = html;
@@ -339,14 +349,16 @@ export function prepScreen(el, ctx) {
     if (!v.isMod) return;
     const e = v.est, m = e.method;
     const sc = SCALES[e.scale];
-    const folds = ['poker', 'bucket'].includes(m); // WSJF und Reife-Check haben nur eine Einstellung
+    const graded = !!METHODS[m].cards; // Übergabe, Wert-Check: Stufen mit Namen statt Skala
+    const folds = ['poker', 'bucket'].includes(m) || graded; // WSJF und Reife-Check haben nur eine Einstellung
+    const cards = m === 'poker' || graded; // Karten auf der Hand: Aufdecken, Timebox, Pause
     const toggle = folds ? `<button class="btn sm" data-setopen aria-expanded="${setOpen}">${setOpen ? 'Einklappen' : 'Anpassen'}</button>` : `<span class="muted">${esc(METHODS[m].name)}</span>`;
     box.classList.toggle('folded', folds && !setOpen);
     if (folds && !setOpen) {
       // Sonderkarten und „schätzt mit“ stehen nur da, wenn sie vom Üblichen abweichen.
-      const off = Object.entries(EXTRAS).filter(([k]) => (m === 'poker' || k !== 'coffee') && !e.extras[k]).map(([, x]) => x.v);
-      const sum = [scaleLabel(e), ...(m === 'poker' ? [e.named ? 'mit Namen' : 'anonym', `${e.timebox} min pro Item`] : []),
-        off.length ? `ohne ${off.join(' ')}` : '', e.modVotes ? 'du schätzt mit' : ''].filter(Boolean).join(' · ');
+      const off = extrasOf(m).filter((k) => !extraOn(e, k)).map((k) => EXTRAS[k].v);
+      const sum = [scaleLabel(e), ...(cards ? [e.named ? 'mit Namen' : 'anonym', `${e.timebox} min pro Item`] : []),
+        off.length ? `ohne ${off.join(' ')}` : '', e.modVotes ? (graded ? 'du stufst mit ein' : 'du schätzt mit') : ''].filter(Boolean).join(' · ');
       const line = `<div class="panel-head"><h2>Einstellungen</h2><span class="muted set-sum">${esc(sum)}</span>${toggle}</div>`;
       if (sig.set !== line) { sig.set = line; box.innerHTML = line; }
       return;
@@ -355,22 +367,31 @@ export function prepScreen(el, ctx) {
     const scaleRows = ['poker', 'bucket'].includes(m) ? `
       <div class="set-row"><span class="set-l">Skala</span>${seg(SCALE_ORDER.map((id) => [id, SCALES[id].short]), e.scale, 'scale')}</div>
       <div class="set-row"><span class="set-l">Bereich</span><span class="rg-slot"></span></div>
-      <div class="set-row"><span class="set-l">Sonderkarten</span><span class="tchips">${Object.entries(EXTRAS).filter(([k]) => m === 'poker' || k !== 'coffee').map(([k, x]) => `<button class="tchip${e.extras[k] ? ' on' : ''}" data-extra="${k}" title="${esc(x.long)}" aria-pressed="${!!e.extras[k]}"><b>${x.v}</b> ${esc(x.label)}</button>`).join('')}</span></div>` : '';
+      <div class="set-row"><span class="set-l">Sonderkarten</span>${extraChips()}</div>` : '';
+    const levelRows = graded ? `
+      <div class="set-row"><span class="set-l">${esc(METHODS[m].cardsLabel)}</span><span class="mini-deck lv">${METHODS[m].cards.map((l) => `<i title="${esc(l.long)}${nextOf(m, l.v) ? ` → ${esc(nextOf(m, l.v).name)}` : ''}">${l.v}<small>${esc(l.name)}</small></i>`).join('')}</span></div>
+      <div class="set-row"><span class="set-l">Sonderkarten</span>${extraChips()}</div>` : '';
     const ws = wsjfScale(e);
     const wsjfRows = m === 'wsjf' ? `
       <div class="set-row"><span class="set-l">Skala</span>${seg(WSJF_SCALE_ORDER.map((id) => [id, WSJF_SCALES[id].name]), ws.id, 'wscale')}${wsjfPreview(e)}</div>` : '';
-    const pokerRows = m === 'poker' ? `
+    const pokerRows = cards ? `
       <div class="set-row"><span class="set-l">Aufdecken</span>${seg([['1', 'Mit Namen'], ['0', 'Anonym']], e.named ? '1' : '0', 'named')}
         <span class="set-h">${e.named ? 'Ausreißer sind sichtbar und erklären.' : 'Nur die Werte. Wer will, erklärt.'}</span></div>` : '';
-    const tbRows = ['poker', 'dor'].includes(m) ? `
+    const tbRows = ['poker', 'dor'].includes(m) || graded ? `
       <div class="set-row"><span class="set-l">Timebox</span>${seg([2, 3, 5, 8].map((n) => [n, `${n} min`]), e.timebox, 'timebox')}<span class="set-h">pro Item</span></div>` : '';
-    const modRow = ['poker', 'bucket'].includes(m) ? `
-      <div class="set-row"><span class="set-l">Moderation</span><label class="set-check"><input type="checkbox" data-modvotes ${e.modVotes ? 'checked' : ''}> schätzt mit <span class="set-h">– nur, wenn du selbst mitbaust</span></label></div>` : '';
+    const modRow = folds ? `
+      <div class="set-row"><span class="set-l">Moderation</span><label class="set-check"><input type="checkbox" data-modvotes ${e.modVotes ? 'checked' : ''}> ${graded ? 'stuft mit ein' : 'schätzt mit'} <span class="set-h">– nur, wenn du selbst mitbaust</span></label></div>` : '';
     const info = m === 'wsjf' ? `<p class="set-info">${icon('scale')} ${esc(ws.info)}</p>`
       : m === 'dor' ? `<p class="set-info">${icon('clipboard')} Geprüft wird gegen <b>${esc(e.dor.name)}</b> (${esc(e.dor.source || '')}). <button class="link" data-dor>Ansehen oder ersetzen</button></p>` : '';
-    const html = `<div class="panel-head"><h2>Einstellungen</h2>${toggle}</div>${m === 'wsjf' ? wsjfRows + info : info}${scaleRows}${pokerRows}${tbRows}${modRow}`;
+    const html = `<div class="panel-head"><h2>Einstellungen</h2>${toggle}</div>${m === 'wsjf' ? wsjfRows + info : info}${scaleRows}${levelRows}${pokerRows}${tbRows}${modRow}`;
     if (sig.set !== html) { sig.set = html; box.innerHTML = html; box.querySelector('.rg-slot')?.append(strip.el); }
     strip.update(sc.values, e.range);
+  }
+
+  /** Sonderkarten der gewählten Methode zum An- und Abschalten. */
+  function extraChips() {
+    const e = v.est;
+    return `<span class="tchips">${extrasOf(e.method).map((k) => { const x = EXTRAS[k], on = extraOn(e, k); return `<button class="tchip${on ? ' on' : ''}" data-extra="${k}" title="${esc(x.long)}" aria-pressed="${on}"><b>${x.v}</b> ${esc(x.label)}</button>`; }).join('')}</span>`;
   }
 
   function renderItems() {
@@ -439,11 +460,12 @@ export function prepScreen(el, ctx) {
   return {
     update(nv) {
       v = nv;
-      q('.pr-eye').textContent = v.isMod ? 'Vorbereitung · Schätzen' : 'Lobby · Gleich wird geschätzt';
+      const ho = !!METHODS[v.est.method]?.cards; // Übergabe, Wert-Check: Es wird eingestuft, nicht geschätzt
+      q('.pr-eye').textContent = v.isMod ? `Vorbereitung · ${KINDS[v.kind]?.name || 'Schätzen'}` : `Lobby · Gleich wird ${ho ? 'eingestuft' : 'geschätzt'}`;
       q('.lobby-title').textContent = v.title;
       q('.lobby-sub').textContent = v.isMod
         ? (v.practice ? 'Methode wählen, Items laden. Dann los.' : 'Methode wählen, Items laden, Code teilen. Dann los.')
-        : 'Gleich schätzen wir gemeinsam. Kurz die Regeln lesen.';
+        : `Gleich ${ho ? 'stufen wir gemeinsam ein' : 'schätzen wir gemeinsam'}. Kurz die Regeln lesen.`;
       const ks = v.isMod && !v.practice ? kindSwitch(v.kind) : '';
       if (sig.ks !== ks) { sig.ks = ks; q('.kind-slot').innerHTML = ks; }
       renderCards();

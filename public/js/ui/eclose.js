@@ -2,13 +2,15 @@
 // Die Moderation kann die Liste per Ziehen (oder ↑/↓ am Griff) sortieren und einen Strich setzen:
 // Was darüber liegt, nehmen wir uns vor – mit Anzahl und Summe. Alle sehen Reihenfolge und Strich live.
 // Jira wird nicht verändert – das Ergebnis geht als Datei oder in die Zwischenablage.
+// Übergabe: Der Strich zählt, was an Agenten geht, ⚠ und fehlende Prüfwege. Dazu die Übergabe-Liste für Agenten.
+// Wert-Check: Je Item der nächste Schritt (Bauen, Probieren, Lernen, Lassen). Der Strich zählt, was belegt ist.
 
 import { icon } from '../formats.js';
 import { esc, copyText, copyRich, download } from '../util.js';
-import { METHODS, CONFIDENCE, wsjfRanking, sumOf, scaleLabel, isNumericScale, resultOrder, sliceStats, sliceText } from '../estimate.js';
+import { METHODS, CONFIDENCE, LEVELS, GUARDS, EXTRAS, NEXT, NEXT_ORDER, cardOf, nextOf, briefOf, guardCount, guardOk, needsCheck, wsjfRanking, sumOf, scaleLabel, isNumericScale, resultOrder, sliceStats, sliceText } from '../estimate.js';
 import { maturity } from '../dor.js';
-import { estMarkdown, estHtml, estHtmlFile, estCsv, estFileName } from '../export-est.js';
-import { itemPanel, itemById, keyTag, typeBadge, typeName, matBadge, modal, STATE_LABEL } from './estparts.js';
+import { estMarkdown, estHtml, estHtmlFile, estCsv, estFileName, handoverMarkdown, handoverFileName } from '../export-est.js';
+import { itemPanel, itemById, keyTag, typeBadge, typeName, matBadge, modal, stateLabel } from './estparts.js';
 import { toast, confetti, keepNote, endedBar } from './common.js';
 
 export function ecloseScreen(el, ctx) {
@@ -37,10 +39,14 @@ export function ecloseScreen(el, ctx) {
         <section class="panel fin-export">
           <div class="panel-head"><h2>Ergebnis sichern</h2></div>
           <p class="muted fin-keep"></p>
+          <div class="fin-hand" hidden>
+            <p><b>Übergabe-Liste für eure Agenten</b><span class="muted">Markdown fürs Repo oder den Kontext eurer Agenten: Leitplanken, Stufe und Steckbrief je Item.</span></p>
+            <div class="fin-btns"><button class="btn" data-handmd>${icon('download')} Laden</button><button class="btn" data-handcopy>${icon('copy')} Kopieren</button></div>
+          </div>
           <div class="fin-btns">
             <button class="btn primary" data-copyhtml>${icon('copy')} Für Confluence kopieren</button>
           </div>
-          <p class="fin-note">Tabelle mit Schätzung, Reife und Notizen. Klappt auch in Word und Outlook. Nach Jira geht nichts automatisch.</p>
+          <p class="fin-note">Tabelle mit <span class="fn-what">Schätzung</span>, Reife und Notizen. Klappt auch in Word und Outlook. Nach Jira geht nichts automatisch.</p>
           <details class="fin-more"><summary>Weitere Formate</summary><div class="fin-files">
             <div class="ff"><span>Excel (CSV)</span><button class="btn sm" data-csv>${icon('download')} Laden</button></div>
             <div class="ff"><span>Markdown</span>
@@ -119,6 +125,8 @@ export function ecloseScreen(el, ctx) {
     else if (b.hasAttribute('data-csv')) download(estFileName(v, 'csv'), estCsv(v), 'text/csv;charset=utf-8');
     else if (b.hasAttribute('data-html')) download(estFileName(v, 'html'), estHtmlFile(v), 'text/html;charset=utf-8');
     else if (b.hasAttribute('data-copymd')) toast((await copyText(estMarkdown(v))) ? 'Markdown kopiert.' : 'Kopieren hat nicht geklappt.');
+    else if (b.hasAttribute('data-handmd')) download(handoverFileName(v), handoverMarkdown(v));
+    else if (b.hasAttribute('data-handcopy')) toast((await copyText(handoverMarkdown(v))) ? 'Übergabe-Liste kopiert.' : 'Kopieren hat nicht geklappt.');
   });
 
   /* ---------- Sortieren: Ziehen (Maus überall an der Zeile, Finger am Griff) und Tastatur ---------- */
@@ -215,13 +223,19 @@ export function ecloseScreen(el, ctx) {
       const moved = e.rank && r?.rank && r.rank !== i + 1;
       right = `<span class="ef-ws" title="WSJF${moved ? ` · nach WSJF Platz ${r.rank}` : ''}">${moved ? `<em>#${r.rank}</em>` : ''}<b>${r?.score == null ? '–' : num(r.score)}</b></span>`;
     } else if (mid === 'dor') right = matBadge(it, e.dor, maturity(it, e.dor).level === 'unchecked'); // „Ungeprüft“ nur als ○ mit Tooltip
-    else if (it.est) right = `<b class="q-est">${esc(it.est)}</b>`;
-    else { right = `<span class="q-st ${it.state}">${STATE_LABEL[it.state] || 'offen'}</span>`; stateShown = true; }
+    else if (cardOf(mid, it.est) || nextOf(mid, it.est)) {
+      // Stufe mit Namen. Wert-Check: Der Name ist der nächste Schritt, die Belegstufe steht im Tooltip.
+      const c = cardOf(mid, it.est), nx = nextOf(mid, it.est);
+      const nc = needsCheck(it, mid), miss = briefOf(mid)?.need?.miss || '';
+      const name = c ? c.name : EXTRAS.drop.label;
+      right = `<span class="ef-lvl${nc ? ' nochk' : ''}" title="Stufe ${esc(it.est)} · ${esc(name)}${c && nx ? ` → ${esc(nx.name)}` : ''}${it.oneway ? ' · Einbahnstraße' : ''}${nc ? ` · ${esc(miss)}` : ''}">${nc ? `<span class="ef-nochk">${esc(miss)}</span>` : ''}${it.oneway ? '<span class="ef-ow" title="Einbahnstraße: lässt sich nicht zurückdrehen">⚠</span>' : ''}<em>${esc(nx ? nx.name : name)}</em><b class="q-est">${esc(it.est)}</b></span>`;
+    } else if (it.est) right = `<b class="q-est">${esc(it.est)}</b>`;
+    else { right = `<span class="q-st ${it.state}">${stateLabel(it.state, v.formatId) || 'offen'}</span>`; stateShown = true; }
     const n = it.notes.length;
     return {
       key: it.id, cls: `ef-row${below ? ' below' : ''}${edit ? ' can' : ''}`,
       html: `${edit ? grip(it.id, it.key || it.title) : ''}<span class="t-rank">${i + 1}</span>
-        <button class="ef-open" data-open="${it.id}" title="${esc(it.title)}">${mid === 'dor' ? '' : matBadge(it, e.dor, true)}${mixed ? typeBadge(it) : ''}${keyTag(it)}<span class="ef-t">${esc(it.title)}</span>${n ? `<span class="chip sm ef-n" title="${n} ${n === 1 ? 'Notiz' : 'Notizen'}">${icon('note')} ${n}</span>` : ''}${it.state === 'notready' && !stateShown ? '<span class="chip sm warn">nicht bereit</span>' : ''}</button>
+        <button class="ef-open" data-open="${it.id}" title="${esc(it.title)}">${mid === 'dor' ? '' : matBadge(it, e.dor, true)}${mixed ? typeBadge(it) : ''}${keyTag(it)}<span class="ef-t">${esc(it.title)}</span>${n ? `<span class="chip sm ef-n" title="${n} ${n === 1 ? 'Notiz' : 'Notizen'}">${icon('note')} ${n}</span>` : ''}${it.state === 'notready' && !stateShown ? `<span class="chip sm warn">${esc(stateLabel('notready', v.formatId))}</span>` : ''}</button>
         ${right}`,
     };
   }
@@ -233,7 +247,7 @@ export function ecloseScreen(el, ctx) {
     return {
       key: CUT, cls: `ef-cut${edit ? ' can' : ''}`,
       html: `${edit ? grip(CUT, 'Strich') : ''}
-        <span class="cut-up" title="Über dem Strich: nehmen wir uns vor">${icon('up')}<b>${up.main}</b>${up.warns.map((w) => `<span class="cut-w">${w}</span>`).join('')}</span>
+        <span class="cut-up" title="${esc(METHODS[v.formatId]?.cutUp || 'Über dem Strich: nehmen wir uns vor')}">${icon('up')}<b>${up.main}</b>${up.warns.map((w) => `<span class="cut-w">${w}</span>`).join('')}</span>
         <span class="cut-dn" title="Unter dem Strich">${icon('down')}${dn.main}</span>
         ${edit ? `<button class="cut-x" data-uncut title="Strich entfernen" aria-label="Strich entfernen">${icon('x')}</button>` : ''}`,
     };
@@ -289,15 +303,16 @@ export function ecloseScreen(el, ctx) {
       const parts = v.people.filter((p) => p.role === 'part').length;
       const isW = m?.id === 'wsjf';
       const isD = m?.id === 'dor';
+      const isH = m?.id === 'handover', isV = m?.id === 'value', graded = !!m?.cards;
       const done = items.filter((i) => (isW ? i.wsjf.size !== null : isD ? i.state === 'done' : i.est !== null)).length;
       const notReady = items.filter((i) => i.state === 'notready' || maturity(i, e.dor).level === 'not').length;
       const later = items.filter((i) => i.state === 'parked').length;
-      q('.fin-eyebrow').textContent = v.archive ? 'Gespeichertes Ergebnis' : ended ? 'Schätzung beendet' : `${v.stepIdx + 1}/${m.steps.length} · Abschluss`;
-      q('.fin-title').textContent = v.archive ? 'Das kam raus.' : ended ? 'Danke fürs Mitmachen.' : isD ? 'Geprüft.' : isW ? 'Reihenfolge steht.' : 'Geschätzt.';
+      q('.fin-eyebrow').textContent = v.archive ? 'Gespeichertes Ergebnis' : ended ? (v.kind === 'decide' ? `${m.name} beendet` : 'Schätzung beendet') : `${v.stepIdx + 1}/${m.steps.length} · Abschluss`;
+      q('.fin-title').textContent = v.archive ? 'Das kam raus.' : ended ? 'Danke fürs Mitmachen.' : isD ? 'Geprüft.' : isW ? 'Reihenfolge steht.' : graded ? 'Eingestuft.' : 'Geschätzt.';
       const sum = !isW && !isD && isNumericScale(e) ? sumOf(items.map((i) => i.est).filter(Boolean)) : null;
       q('.fin-stats').textContent = [
-        `${items.length} ${items.length === 1 ? 'Item' : 'Items'}`, isD ? `${done} geprüft` : isW ? `${wsjfRanking(items).filter((r) => r.score !== null).length} mit WSJF` : `${done} geschätzt`,
-        later ? `${later} zurückgestellt` : '', notReady ? `${notReady} nicht bereit` : '', sum !== null ? `Σ ${String(sum).replace('.', ',')}` : '',
+        `${items.length} ${items.length === 1 ? 'Item' : 'Items'}`, isD ? `${done} geprüft` : isW ? `${wsjfRanking(items).filter((r) => r.score !== null).length} mit WSJF` : `${done} ${m?.verb || 'geschätzt'}`,
+        later ? `${later} zurückgestellt` : '', notReady ? `${notReady} ${m?.notReady || 'nicht bereit'}` : '', sum !== null ? `Σ ${String(sum).replace('.', ',')}` : '',
         `${parts} ${parts === 1 ? 'Person' : 'Leute'}`, m?.name || '',
       ].filter(Boolean).join(' · ');
       const bar = endedBar(v);
@@ -307,14 +322,31 @@ export function ecloseScreen(el, ctx) {
       if (!celebrated && !v.archive) { celebrated = true; setTimeout(() => confetti(q('.fin-title')), 250); }
       q('.ef-sub').textContent = e.rank ? `eigene Reihenfolge · ${isW ? 'WSJF' : isD ? 'Reife' : scaleLabel(e)}` : isW ? 'nach WSJF' : isD ? 'Reife laut DoR' : scaleLabel(e);
 
-      // Verteilung (Schätzwerte) bzw. Reife-Übersicht
+      // Verteilung (Schätzwerte) bzw. Reife-Übersicht. Übergabe: zuerst, was wir behalten und was wir abgeben.
       let sumHtml = '';
+      if (isH) {
+        const n = (x) => items.filter((i) => i.est === x).length;
+        const ow = items.filter((i) => i.oneway && cardOf('handover', i.est)).length;
+        const nc = items.filter((i) => needsCheck(i)).length;
+        const gc = guardCount(e);
+        sumHtml += `<div class="ef-levels">${LEVELS.filter((l) => n(l.v)).map((l) => `<span class="lvc lv-${l.v}" title="${esc(l.long)}"><b>${l.v}</b>${esc(l.name)} <em>${n(l.v)}</em></span>`).join('')}${ow ? `<span class="lvc ow" title="Einbahnstraße: lässt sich nicht zurückdrehen"><b>⚠</b>Einbahnstraße <em>${ow}</em></span>` : ''}${nc ? `<span class="lvc nc" title="Ab Stufe 3 übernommen, aber ohne Prüfweg im Steckbrief"><b>!</b>ohne Prüfweg <em>${nc}</em></span>` : ''}</div>
+          <p class="ef-guard${guardOk(e) ? ' ok' : ''}" title="${esc(GUARDS.filter((g) => !e.guard?.[g.k]).map((g) => g.name).join(', ') || 'Alle da')}">Leitplanken ${gc}/${GUARDS.length}${guardOk(e) ? '' : ` · fehlt: ${esc(GUARDS.filter((g) => !e.guard?.[g.k]).map((g) => g.name).join(', '))}`}</p>`;
+      }
+      if (isV) {
+        const cnt = (k) => items.filter((i) => nextOf('value', i.est)?.k === k).length;
+        const nc = items.filter((i) => needsCheck(i, 'value')).length;
+        const ic = { build: 'check', try: 'spark', learn: 'eye', drop: 'x' };
+        sumHtml += `<div class="ef-levels">${NEXT_ORDER.filter((k) => cnt(k)).map((k) => `<span class="lvc nx-${k}" title="${esc(NEXT[k].long)}"><b>${icon(ic[k])}</b>${esc(NEXT[k].name)} <em>${cnt(k)}</em></span>`).join('')}${nc ? `<span class="lvc nc" title="Eingestuft, aber ohne Signal in der Wette"><b>!</b>ohne Signal <em>${nc}</em></span>` : ''}</div>`;
+      }
       if (!isW) {
         const lv = { ready: 0, almost: 0, not: 0, unchecked: 0 };
         items.forEach((i) => { lv[maturity(i, e.dor).level]++; });
         const mats = `<div class="ef-mats">${[['ready', 'Bereit'], ['almost', 'Fast'], ['not', 'Nicht bereit'], ['unchecked', 'Ungeprüft']].filter(([k]) => lv[k]).map(([k, l]) => `<span class="mat mat-${k}"><i></i>${l} <b>${lv[k]}</b></span>`).join('')}</div>`;
-        sumHtml = mats;
+        sumHtml += mats;
       }
+      q('.fin-hand').hidden = !isH;
+      q('.fn-what').textContent = isV ? 'Stufe, nächstem Schritt, Wette' : graded ? 'Stufe' : 'Schätzung';
+      q('.ef-conf-q').textContent = `Confidence Vote: ${m?.confQ || 'Passen die Ergebnisse, können wir damit planen?'}`;
       if (sig.sum !== sumHtml) { sig.sum = sumHtml; q('.ef-sum').innerHTML = sumHtml; }
 
       const tools = !canSort() ? '' : [
@@ -322,7 +354,7 @@ export function ecloseScreen(el, ctx) {
         e.cut === null || e.cut === undefined ? `<button class="btn sm" data-addcut ${items.length ? '' : 'disabled'}>${icon('minus')} Strich ziehen</button>` : '',
       ].join('');
       if (sig.tools !== tools) { sig.tools = tools; q('.ef-tools').innerHTML = tools; }
-      const hint = !canSort() || !items.length ? '' : `Zum Sortieren ziehen – oder am Griff ${icon('grip')} mit ↑/↓.${e.cut === null || e.cut === undefined ? ' Der Strich trennt, was ihr euch vornehmt, vom Rest.' : ''}`;
+      const hint = !canSort() || !items.length ? '' : `Zum Sortieren ziehen – oder am Griff ${icon('grip')} mit ↑/↓.${e.cut === null || e.cut === undefined ? ` ${m?.cutHint || 'Der Strich trennt, was ihr euch vornehmt, vom Rest.'}` : ''}`;
       if (sig.hint !== hint) { sig.hint = hint; q('.ef-hint').innerHTML = hint; q('.ef-hint').hidden = !hint; }
       draw();
 

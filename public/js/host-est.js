@@ -2,8 +2,12 @@
 // Der Host prüft jede Aktion, jede Person bekommt nur ihre Sicht.
 // Karten beim Poker bleiben verdeckt, bis die Moderation aufdeckt – auch für die Moderation selbst.
 // Notizen an Items sind anonym: Nur die eigenen sind als „du“ markiert.
+// Übergabe und Wert-Check: laufen wie Poker. Übernommen werden nur Stufen (beim Wert-Check auch „✕ Lassen“).
+// Lag beim Übernehmen ein „⚠“ auf dem Tisch, merkt sich das Item: Einbahnstraße (oneway). Die Moderation hakt
+// Leitplanken ab (guard, gilt für alle Items); Steckbrief bzw. Wette je Item (brief) füllen alle – ohne Namen, wie Notizen.
 
-import { METHODS, SCALES, DEFAULT_CFG, deckOf, bucketsOf, WSJF_SCALE_ORDER, wsjfScale, EPIC_TYPES } from './estimate.js';
+import { METHODS, SCALES, DEFAULT_CFG, deckOf, bucketsOf, WSJF_SCALE_ORDER, wsjfScale, EPIC_TYPES, GUARDS, EXTRAS, EXTRA_KEYS, cardOf, cardsOf, briefOf, methodKind, firstMethod } from './estimate.js';
+import { estKind } from './flows.js';
 import { sanitizeDor, critsFor } from './dor.js';
 import { uid, clamp } from './util.js';
 
@@ -13,12 +17,14 @@ const line = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const text = (s, n) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, n);
 const isId = (x) => typeof x === 'string' && /^[a-z0-9]{4,24}$/.test(x);
 
-export function freshEst(dor) {
+export function freshEst(dor, kind = 'est') {
   return {
     ...structuredClone(DEFAULT_CFG),
+    method: estKind(kind) ? firstMethod(kind) : DEFAULT_CFG.method,
     items: {}, nextOrder: 0,
     current: null, round: 1, revealed: false, votes: {},
     dor, peek: {},
+    guard: {}, // Übergabe: abgehakte Leitplanken (Schlüssel aus GUARDS)
     rank: null, cut: null, // Ergebnis-Seite: eigene Reihenfolge (IDs) und Strich (Anzahl Items darüber)
   };
 }
@@ -29,8 +35,9 @@ function makeItem(x, order) {
     id: uid(8), key: line(x.key, 40), title: line(x.title, 200) || 'Ohne Titel', type,
     desc: text(x.desc, 3000), ac: text(x.ac, 2000), sp: line(x.sp, 10), status: line(x.status, 30), prio: line(x.prio, 20), parent: line(x.parent, 120),
     kind: x.kind === 'epic' || x.kind === 'story' ? x.kind : EPIC_TYPES.test(type) ? 'epic' : 'story',
-    order, est: null, state: 'open', rounds: 0, owner: null, moves: 0, hot: false, anchor: false,
+    order, est: null, state: 'open', rounds: 0, owner: null, moves: 0, hot: false, anchor: false, oneway: false,
     wsjf: { bv: null, tc: null, rr: null, size: null }, dor: {}, notes: [],
+    brief: {}, // Steckbrief (Übergabe) oder Wette (Wert-Check), Felder laut briefOf(Methode)
   };
 }
 
@@ -98,7 +105,7 @@ export function startEst(s) {
 
 export function applyEst(h, pid, m) {
   const s = h.state, e = s.est, me = s.people[pid];
-  if (!me || s.kind !== 'est') return;
+  if (!me || !estKind(s.kind)) return;
   const mod = me.role === 'mod';
   const lobby = s.phase === 'lobby', run = s.phase === 'retro', open = s.phase !== 'ended';
   const step = run ? h.step() : null;
@@ -108,7 +115,7 @@ export function applyEst(h, pid, m) {
     /* ----- Vorbereitung ----- */
     case 'e:cfg': {
       if (!mod || !lobby) break;
-      if (METHODS[m.method]) e.method = m.method;
+      if (METHODS[m.method] && methodKind(m.method) === s.kind) e.method = m.method;
       if (SCALES[m.scale] && m.scale !== e.scale) { e.scale = m.scale; e.range = [...SCALES[m.scale].def]; }
       if (WSJF_SCALE_ORDER.includes(m.wsjfScale)) e.wsjfScale = m.wsjfScale;
       if (Array.isArray(m.range)) {
@@ -116,7 +123,7 @@ export function applyEst(h, pid, m) {
         const a = clamp(m.range[0] | 0, 0, n), b = clamp(m.range[1] | 0, 0, n);
         if (b - a >= 2) e.range = [a, b];
       }
-      if (m.extras && typeof m.extras === 'object') for (const k of ['unsure', 'big', 'coffee']) if (k in m.extras) e.extras[k] = !!m.extras[k];
+      if (m.extras && typeof m.extras === 'object') for (const k of EXTRA_KEYS) if (k in m.extras) e.extras[k] = !!m.extras[k];
       if ('named' in m) e.named = !!m.named;
       if ('modVotes' in m) e.modVotes = !!m.modVotes;
       if ('timebox' in m) e.timebox = clamp(m.timebox | 0, 1, 15);
@@ -192,8 +199,11 @@ export function applyEst(h, pid, m) {
     case 'e:accept': {
       if (!mod || !run || step.type !== 'poker' || !it) break;
       if (!step.noVote) {
-        if (!deckOf(e).includes(m.v) || m.v === '☕') break;
+        const graded = !!cardsOf(e.method);
+        const drop = m.v === EXTRAS.drop.v && METHODS[e.method]?.next; // Wert-Check: „Lassen“ ist ein Ergebnis
+        if (graded ? !cardOf(e.method, m.v) && !drop : !deckOf(e).includes(m.v) || m.v === '☕') break;
         it.est = m.v;
+        if (e.method === 'handover') it.oneway = Object.values(e.votes).includes('⚠');
       }
       it.state = 'done';
       if (e.current === it.id) pick(h, nextOpen(e, it.id)?.id || null);
@@ -206,7 +216,7 @@ export function applyEst(h, pid, m) {
       break;
     }
     case 'e:reopen':
-      if (mod && open && it) { it.state = 'open'; it.est = null; if (run && step.type === 'poker' && !e.current) pick(h, it.id); }
+      if (mod && open && it) { it.state = 'open'; it.est = null; it.oneway = false; if (run && step.type === 'poker' && !e.current) pick(h, it.id); }
       break;
     case 'e:watch': if (!mod) { me.watch = !!m.v; if (me.watch) delete e.votes[pid]; } break;
 
@@ -278,6 +288,17 @@ export function applyEst(h, pid, m) {
       if (i >= 0 && (mod || it.notes[i].by === pid)) it.notes.splice(i, 1);
       break;
     }
+    case 'e:guard':
+      if (mod && open && e.method === 'handover' && GUARDS.some((g) => g.k === m.k)) {
+        e.guard = { ...(e.guard || {}) };
+        if (m.v) e.guard[m.k] = true; else delete e.guard[m.k];
+      }
+      break;
+    case 'e:brief': {
+      if (!it || !open || !briefOf(e.method)?.fields.some((b) => b.k === m.k)) break;
+      it.brief = { ...(it.brief || {}), [m.k]: text(m.text, 280) };
+      break;
+    }
     case 'e:peek': e.peek[pid] = it ? it.id : null; break;
     default: break;
   }
@@ -304,9 +325,9 @@ export function projectEst(s, viewer, isMod) {
     const full = isMod || heavy.has(it.id);
     return {
       id: it.id, key: it.key, title: it.title, type: it.type, kind: it.kind, sp: it.sp, status: it.status, prio: it.prio, parent: it.parent,
-      order: it.order, est: it.est, state: it.state, rounds: it.rounds, moves: it.moves, hot: it.hot, anchor: it.anchor,
+      order: it.order, est: it.est, state: it.state, rounds: it.rounds, moves: it.moves, hot: it.hot, anchor: it.anchor, oneway: !!it.oneway,
       mine: it.owner === viewer, owned: !!it.owner, owner: it.owner, // Bucket: wer die Karte legt (Name steht auf der Karte)
-      wsjf: { ...it.wsjf }, dor: { ...it.dor },
+      wsjf: { ...it.wsjf }, dor: { ...it.dor }, brief: { ...(it.brief || {}) },
       notes: it.notes.map((n) => ({ id: n.id, text: n.text, mine: n.by === viewer })),
       ...(full ? { desc: it.desc, ac: it.ac, full: true } : { hasDesc: !!it.desc, hasAc: !!it.ac }),
     };
@@ -318,7 +339,7 @@ export function projectEst(s, viewer, isMod) {
   const cards = e.revealed ? vs.map((p) => e.votes[p.pid]).filter((x) => x != null).sort((a, b) => deck.indexOf(a) - deck.indexOf(b)) : null;
   return {
     method: e.method, scale: e.scale, range: [...e.range], wsjfScale: wsjfScale(e).id, extras: { ...e.extras }, named: e.named, modVotes: e.modVotes, timebox: e.timebox,
-    dor: e.dor, items, current: e.current, round: e.round, revealed: e.revealed,
+    dor: e.dor, guard: { ...(e.guard || {}) }, items, current: e.current, round: e.round, revealed: e.revealed,
     voting: { mine: e.votes[viewer] ?? null, seats, cards, count: vs.filter((p) => e.votes[p.pid] != null).length, of: vs.length, canVote: vs.some((p) => p.pid === viewer) },
     peek: e.peek[viewer] || null,
     rank: e.rank?.length ? [...e.rank] : null, cut: e.cut ?? null,

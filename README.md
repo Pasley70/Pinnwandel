@@ -1,9 +1,9 @@
 # Pinnwandel
 
-**Retros und Schätzungen für 5–15 Leute. Direkt im Browser, Peer-to-Peer – ohne Konto, ohne Cloud-Speicher.**
+**Retros, Schätzungen und Entscheidungen für 5–15 Leute. Direkt im Browser, Peer-to-Peer – ohne Konto, ohne Cloud-Speicher.**
 
 Zettel an die Wand, gemeinsam draufschauen, und danach ändert sich was. Pinnwandel ist ein Whiteboard für
-Retrospektiven und ein Schätz-Tisch für Planning Poker, Bucket System und WSJF. Der Browser der Moderation
+Retrospektiven und ein Kartentisch für Planning Poker, Bucket System, WSJF, den Wert-Check und die Übergabe an Agenten. Der Browser der Moderation
 ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in den Browsern der Teilnehmenden.
 
 ▶️ [Ausprobieren](#ausprobieren) · 📖 [Handbuch](docs/HANDBUCH.md) · 🛠 [Selbst betreiben](docs/BETRIEB.md) · 📝 [Änderungen](CHANGELOG.md)
@@ -23,6 +23,15 @@ ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in 
 - **WSJF** mit Eimer-Board je Kriterium und Rangliste
 - **Reife-Check** gegen die eigene Definition of Ready
 - Jira-Import (CSV, Excel), Ergebnis-Liste mit Strich („Das schaffen wir“)
+
+**Ausrichten** (neu)
+- **Wert-Check** – nicht „Wie groß?“, sondern „Woher wissen wir, dass es gebraucht wird?“: Belegstufen von Vermutung
+  bis gemessen, daraus der nächste Schritt (lernen, probieren, bauen, lassen) und je Item eine Wette mit Signal und
+  Termin zum Nachschauen
+- **Übergabe** – „Wie viel kann unser Agent hier allein?“: Leitplanken für alle Items, Stufen 0–4, ⚠ für
+  Einbahnstraßen, ein Steckbrief je Item und eine Übergabe-Liste für die eigenen Agenten. Dazu eine DoR-Vorlage für
+  Agenten
+- Gleicher Tisch, gleicher Import, gleiche Ergebnis-Liste wie beim Schätzen
 
 **Für alle**
 - Ergebnis für Confluence, als Markdown, HTML oder CSV

@@ -41,6 +41,33 @@ const FALLBACK = `# Definition of Ready
 - [ ] Risiken und Annahmen sind benannt. – Bei Enablern: technischer Nutzen erklärt.
 `;
 
+// Vorlage für Agenten (passt zur Übergabe): was ein Agent je Item braucht. Was für alle Items gilt – Sicherheit,
+// Prüfungen, Integration, Rechte, Entscheidungen –, steht nicht hier, sondern einmal im Repo (Leitplanken, z. B. AGENTS.md).
+// Lädt nur für den Raum; „Als Vorlage laden (.md)“ macht daraus eine eigene Datei.
+const AGENT = `# DoR für Agenten
+
+## Story
+
+- [ ] Absicht und Erfolg sind klar. (Pflicht) – Was soll sich ändern, woran merken wir es? Ein Satz reicht, wenn der Kontext im Repo steht.
+- [ ] Prüfweg steht. (Pflicht) – Test, Prüfskript oder eine Person, die in Stichproben schaut.
+- [ ] Umkehrbar oder als ⚠ Einbahnstraße markiert. (Pflicht) – Migrationen, Löschungen, Mails an Kunden.
+- [ ] Grenzen sind genannt. – Was bleibt unangetastet: Dateien, Schnittstellen, Verhalten?
+- [ ] Kontext ist lesbar. – Was der Agent wissen muss, steht im Repo oder im Item, nicht nur in Köpfen.
+- [ ] Rückfragepunkt ist benannt. – Wann stoppt er und fragt, statt zu raten?
+- [ ] Klein genug, um es am Stück zu prüfen. – Was niemand in einem Rutsch prüfen kann, schneiden.
+- [ ] Klar, wo Urteil oder Geschmack nötig ist. – Texte, Gestaltung, Ton: dort entscheiden Menschen.
+
+## Epic
+
+- [ ] Problem und Ziel sind beschrieben. (Pflicht) – Welche Hypothese prüfen wir?
+- [ ] Erfolg ist messbar. (Pflicht) – Woran merken wir, dass es wirkt?
+- [ ] Umfang ist abgegrenzt. – Was gehört dazu, was ausdrücklich nicht?
+- [ ] Entscheidungen für alle Stories stehen im Repo. – Begriffe, Architektur, Konventionen.
+- [ ] Einbahnstraßen sind benannt. – Was lässt sich später nicht zurückdrehen?
+- [ ] Spezifiziert wird nur, wo Probieren teuer ist. – Sonst ist der Prototyp die Spezifikation.
+`;
+export const agentDor = () => ({ ...parseDor(AGENT), source: 'Vorlage für Agenten' });
+
 const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const MUST = /\s*[([]\s*(pflicht|muss|must|required)\s*[)\]]\s*|^\s*!\s*/i;
 const EPIC = /epic|feature|enabler|capability|initiative|thema|vorhaben/i;

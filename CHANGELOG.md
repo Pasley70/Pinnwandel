@@ -6,6 +6,28 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 ## [Unveröffentlicht]
 
 ### Neu
+- Neue Rubrik „Ausrichten“ neben Retro und Schätzen. Wählbar beim Anlegen und in der Lobby. Sie läuft am selben
+  Tisch wie Planning Poker, die Karten sind aber Stufen mit Namen statt Story Points. Darin zwei Methoden als schmale
+  Karten: Wert-Check und Übergabe. Freie Plätze in der Reihe sind gestrichelt. Räume, in denen die Übergabe noch unter
+  Schätzen lief, wechseln beim Öffnen von selbst.
+- Wert-Check (Prototyp): Er fragt nicht „Wie groß ist das?“, sondern „Woher wissen wir, dass es gebraucht wird?“. Die
+  Karten sind Belegstufen: 0 Vermutung, 1 Gewünscht, 2 Beobachtet, 3 Erprobt, 4 Gemessen, dazu „✕ Lassen“. Aus der
+  Stufe folgt der nächste Schritt: lernen, probieren, bauen oder lassen. Im Zweifel gilt der schwächere Beleg. Liegt ein
+  ✕, heißt die Auswertung „Lassen?“. Je Item eine Wette: für wen, Signal, kleinster Versuch, nachschauen. „Nicht
+  bereit“ heißt hier „Bedarf unklar“. Am Strich („Darauf setzen wir jetzt“) steht, wie viel belegt ist, mit „erst
+  lernen“, „✕ Lassen“ und „ohne Signal“. Markdown und Confluence enthalten „Wetten zum Nachschauen“ fürs nächste
+  Review, die CSV den nächsten Schritt und die Wette. Der automatische Durchlauf spielt ihn mit durch.
+- Übergabe (Prototyp): eine neue Methode in der Rubrik „Ausrichten“. Sie fragt nicht „Wie groß ist das?“, sondern „Wie viel kann
+  unser Agent hier allein – mit dem, was er heute weiß?“. Zuerst hakt die Moderation fünf Leitplanken ab, die für alle
+  Items gelten (Sicherheit, Prüfungen, Integration, Rechte, Entscheidungen). Dann Ablauf wie Planning Poker; die Karten
+  sind Stufen von 0 (Selbst) bis 4 (Abgeben), dazu „⚠ Einbahnstraße“. Je Item gibt es einen Steckbrief: Ziel, Grenzen,
+  Prüfweg, „Frag, wenn …“. Im Zweifel schlägt sie die vorsichtigere Stufe vor, und höchstens Stufe 2, solange ⚠ liegt,
+  Leitplanken fehlen oder kein Prüfweg da ist. „Nicht bereit“ heißt hier „Kontext fehlt“. Der Strich heißt „Das können
+  wir verantworten“ und zählt, was an Agenten geht, mit ⚠ und „ohne Prüfweg“ – keine Summe. Zum Abschluss gibt es die
+  Übergabe-Liste als Markdown fürs Repo oder den Kontext eigener Agenten: „Gilt für alle“, dann Stufe und Steckbrief je
+  Item, am Ende Fragen zum Nachjustieren in der Retro. Der automatische Durchlauf spielt sie mit durch.
+- DoR-Vorlage für Agenten: Im DoR-Dialog der Vorbereitung lädt „Vorlage für Agenten“ eine zweite eingebaute Definition
+  of Ready für den Raum – Absicht und Erfolg, Prüfweg, Umkehrbarkeit, Grenzen, lesbarer Kontext, Rückfragepunkt.
 - Automatischer Durchlauf: `tools/check.py` spielt im Proberaum eine Retro (Start, Stop, Continue) und Planning Poker
   von Anfang bis Ende durch, Poker einmal mit Fibonacci und Namen, einmal mit T-Shirt-Größen und anonym. Geprüft werden
   der Stand, was jede Person sehen darf, und der Satz der Regie. Läuft ohne Browser in Node, auch in der CI.

@@ -1,13 +1,14 @@
 # Pinnwandel – Handbuch
 
-Retros und Schätzungen für 5–15 Leute. Direkt im Browser. Ohne Konto, ohne Server-Speicher.
+Retros, Schätzungen und Entscheidungen für 5–15 Leute. Direkt im Browser. Ohne Konto, ohne Server-Speicher.
 Eine eigene Instanz einrichten, konfigurieren und ausspielen: [Selbst betreiben](BETRIEB.md).
 
 Der Moderations-Browser ist der Raum. Alle anderen verbinden sich per Peer-to-Peer mit ihm.
 Zettel, Namen, Schätzungen und Actions liegen nur in den Browsern der Teilnehmenden.
 
-Beim Anlegen wählt die Moderation, was im Raum passiert: **Retro** oder **Schätzen**.
-In der Lobby lässt sich das bis zum Start noch umschalten.
+Beim Anlegen wählt die Moderation, was im Raum passiert: **Retro**, **Schätzen** oder **Ausrichten**.
+In der Lobby lässt sich das bis zum Start noch umschalten. Die Rubriken stehen an einer Stelle: `KINDS` in
+`public/js/flows.js`. Welche Methode wohin gehört, sagt `kind` am Eintrag in `METHODS`.
 
 Der Name steht an einer Stelle: `APP_NAME` in `public/js/config.js`, der Kurzname für interne Kennungen
 (Peer-ID, `localStorage`) daneben als `NS`. Browser-Daten unter den früheren Namen (`retromat:…`,
@@ -41,6 +42,7 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
   Leuten, rund fünf Minuten. Geübt wird, was oben in der Karte gewählt ist. Titel, Code und Name braucht es nicht.
   - *Retro:* Start, Stop, Continue – abstimmen lassen, Zettel stapeln, Bühne, Wortmeldung, Punkte, Actions.
   - *Schätzen:* Planning Poker mit drei Beispiel-Items – einmal einig, einmal weit auseinander, einmal nicht reif.
+  - *Ausrichten:* Wert-Check und Übergabe laufen am selben Tisch wie Planning Poker. Geübt wird deshalb dort.
   - Die Regie führt wie im echten Raum. Dazu kommt ein Satz „Probier mal“, der sich nach dem Stand richtet.
   - Kein Netz, kein Code, niemand kann hinein, und nichts wird gespeichert. Neu laden beginnt von vorn.
   - Direkter Link: `?practice=retro` oder `?practice=est`.
@@ -144,6 +146,7 @@ Keine Namen an Zetteln, auch nicht im Export.
 
 Vier Methoden. Post-its spielen hier kaum eine Rolle – dafür gibt es eigene Module:
 Kartentisch (Poker), Eimer-Board (Bucket/WSJF), Rangliste (WSJF) und Reife-Checkliste (DoR).
+Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für die Rubrik [Ausrichten](#ausrichten).
 
 | | Methode | Für | Tempo | Schritte |
 |---|---|---|---|---|
@@ -182,7 +185,8 @@ Kartentisch (Poker), Eimer-Board (Bucket/WSJF), Rangliste (WSJF) und Reife-Check
 - **Reife-Check:** Item für Item gegen die DoR prüfen – je Kriterium erfüllt / fehlt / trifft nicht zu,
   Fehlendes als Notiz.
 
-Reife und Notizen gibt es bei **jeder** Methode: Reiter „Reife“ und „Notizen“ am Item.
+Reife und Notizen gibt es bei **jeder** Methode: Reiter „Reife“ und „Notizen“ am Item. Bei Übergabe und Wert-Check
+kommt ein Reiter dazu: „Steckbrief“ bzw. „Wette“.
 
 ### Vorbereitung (Lobby)
 
@@ -199,7 +203,9 @@ Die Leiste mit dem Startknopf bleibt unten stehen.
 | Skala (WSJF) | Klassisch (SAFe 1–20) oder Einfach (T-Shirt XS–XL) |
 | Moderation schätzt mit | aus (Standard) / an – nur, wer selbst mitbaut |
 
-WSJF hat eigene Skalen (siehe oben), der Reife-Check nutzt die DoR.
+WSJF hat eigene Skalen (siehe oben), der Reife-Check nutzt die DoR. Übergabe und Wert-Check haben feste Stufen statt
+einer Skala; einstellbar sind Sonderkarten (?, ☕ und ⚠ bzw. ✕), Aufdecken, Timebox und „Moderation stuft mit ein“. Die
+Leitplanken der Übergabe hakt die Moderation erst im Schritt „Regeln“ ab, gemeinsam mit dem Team.
 
 ### Items laden
 
@@ -237,6 +243,13 @@ Ansehen und ersetzen kann sie nur die Moderation, in der Vorbereitung jeder Sch�
 „Ansehen oder ersetzen“. Dort gibt es auch die Vorlage zum Herunterladen und den Weg zurück zur Standard-Vorlage.
 Teilnehmende sehen die Kriterien am Item, Reiter „Reife“.
 
+**Vorlage für Agenten:** Im selben Dialog lädt „Vorlage für Agenten“ eine zweite eingebaute DoR für diesen Raum. Sie
+fragt, was ein Agent je Item braucht: Absicht und Erfolg, Prüfweg und Umkehrbarkeit (Pflicht), dazu Grenzen, lesbaren
+Kontext, Rückfragepunkt, Größe zum Prüfen am Stück und wo Urteil nötig ist. Was für alle Items gilt (Sicherheit,
+Prüfungen, Integration, Rechte, Entscheidungen), steht nicht in der DoR, sondern einmal im Repo – das sind die
+Leitplanken der Übergabe. „Zurück zu …“ stellt die vorige DoR wieder her. Wer die Vorlage anpassen will: „Als Vorlage
+laden (.md)“, ändern, hochladen.
+
 Reifegrad je Item: **Bereit** = alle Pflicht-Kriterien und mind. 80 % erfüllt ·
 **Fast bereit** = keine Pflicht offen, mind. 50 % · sonst **Nicht bereit** · „Trifft nicht zu“ zählt nicht mit.
 Die Moderation pflegt die Checkliste, alle sehen sie und können Notizen schreiben.
@@ -268,7 +281,7 @@ Stehen kurz im Regeln-Schritt jeder Methode, die Moderation bekommt zusätzlich 
 
 ### Ergebnis-Liste: sortieren und Strich ziehen
 
-Auf der Abschluss-Seite ist das Ergebnis eine Liste – bei allen vier Methoden.
+Auf der Abschluss-Seite ist das Ergebnis eine Liste – bei allen Methoden.
 
 - **Reihenfolge:** Startet wie importiert (Backlog-Reihenfolge), bei WSJF nach WSJF-Wert.
   Die Moderation zieht Zeilen an ihren Platz (Maus: ganze Zeile, Touch: am Griff ⠿,
@@ -284,8 +297,13 @@ Auf der Abschluss-Seite ist das Ergebnis eine Liste – bei allen vier Methoden.
   | Poker, Bucket (T-Shirt) | nur Anzahl |
   | WSJF | Anzahl · Σ Jobgröße (relativ, nur innerhalb dieser Runde vergleichbar) |
   | Reife-Check | Anzahl · davon bereit |
+  | Übergabe | Anzahl · davon an Agenten (Stufe 1–4) – keine Summe |
+  | Wert-Check | Anzahl · davon belegt (Stufe 2–4) – keine Summe |
 
-  Warnungen darüber: Items **ohne Punkte/Größe** (offen, zurückgestellt, „?“, „∞“) und **nicht bereite** Items.
+  Warnungen darüber: Items **ohne Punkte/Größe** (offen, zurückgestellt, „?“, „∞“) und **nicht bereite** Items,
+  bei der Übergabe außerdem **⚠ Einbahnstraße** und **ohne Prüfweg** (Stufe 3 oder 4 ohne Prüfweg im Steckbrief),
+  beim Wert-Check **erst lernen** (Stufe 0 oder 1), **✕ Lassen** und **ohne Signal** (eingestuft, aber kein Signal in
+  der Wette).
 - Alle sehen Reihenfolge und Strich live, ändern kann nur die Moderation.
   Nach dem Beenden ist die Liste fest. Die Exporte übernehmen beides
   (zwei Tabellen „Über dem Strich“ / „Unter dem Strich“, CSV mit Spalten „Rang“ und „Über dem Strich“).
@@ -295,6 +313,162 @@ Auf der Abschluss-Seite ist das Ergebnis eine Liste – bei allen vier Methoden.
 Wie bei der Retro – Confluence (Tabelle), Markdown, HTML-Datei – plus **CSV für Excel**
 (Semikolon, UTF-8 mit BOM). Inhalt: Rang, ggf. Strich, Schätzung bzw. WSJF-Werte und WSJF-Rang, Status,
 Jira-Schätzung, Reife, fehlende DoR-Kriterien, Notizen, Summe und Confidence.
+
+---
+
+## Ausrichten
+
+Schätzen fragt, wie groß etwas ist. Wenn Agenten einen Teil der Arbeit übernehmen, werden andere Fragen knapp:
+Lohnt sich das überhaupt? Und wer macht es – wir oder ein Agent? Dafür gibt es die Rubrik **Ausrichten**: die Arbeit
+auf das ausrichten, was gebraucht wird, und auf die, die es am besten machen. Sie nutzt denselben Tisch wie Planning
+Poker, nur die Karten sind andere: Stufen mit Namen statt Story Points.
+
+| | Methode | Frage | Für | Tempo |
+|---|---|---|---|---|
+| ●○○ | **Wert-Check** (neu) | Woher wissen wir, dass es gebraucht wird? | Ideen & Epics | ≈ 3 min pro Item |
+| ●●○ | **Übergabe** (neu) | Was geben wir an Agenten ab? | Stories & Epics | ≈ 4 min pro Item |
+
+Beide laufen in drei Schritten: Regeln · Einstufen (pro Item) · Abschluss. Gut hintereinander: erst der Wert-Check
+(Lohnt es sich?), dann die Übergabe (Wer macht es?).
+
+In der Vorbereitung liegen die zwei Karten in einer Reihe, die freien Plätze daneben sind gestrichelt. Dort kommt
+etwas dazu, wenn es aus der Nutzung einen Anlass gibt, nicht vorher.
+
+Die Übergabe ist mit Delegation Poker aus Management 3.0 verwandt. Dort klärt ein Team mit sieben Stufen, wie viel
+Entscheidung bei wem liegt. Die Übergabe stellt eine ähnliche Frage zwischen Team und Agent, mit fünf eigenen Stufen.
+
+### Übergabe: Was geben wir an Agenten ab?
+
+Neu und bewusst anders: Wenn Agenten Code in Stunden schreiben, lohnt es kaum noch, Aufwand zu schätzen. Knapp sind dann
+Kontext und die Menschen, die prüfen, entscheiden und verantworten. Die Übergabe fragt deshalb Item für Item:
+**Wie viel kann unser Agent hier allein – mit dem, was er heute weiß?** Bereit ist ein Item nie für sich, sondern nur
+für einen Empfänger mit seinem Kontext. Darum zwei Teile: Leitplanken für alle Items, ein Steckbrief je Item.
+
+**Leitplanken** (im Schritt „Regeln“, einmal je Sitzung): Stehen diese Dinge dort, wo euer Agent sie liest, etwa in
+einer `AGENTS.md` im Repo? Abhaken darf die Moderation, sehen können es alle.
+
+| Leitplanke | Gemeint |
+|---|---|
+| Sicherheit | Was der Agent nie tut: Zugangsdaten, echte Kundendaten, fremde Systeme. |
+| Prüfungen | Tests oder Prüfskripte laufen automatisch. Er kann sich selbst prüfen. |
+| Integration | Der Weg ins Produkt ist klar: Branch, Review, wer übernimmt. |
+| Rechte | Was er allein darf: committen, deployen, löschen? |
+| Entscheidungen | Konventionen und Geschmack stehen aufgeschrieben. |
+
+Fehlt eine, ist Aufschreiben die erste Aufgabe – nicht Abgeben. Bis dahin schlägt die Übergabe höchstens Stufe 2 vor.
+
+**Einstufen** wie beim Planning Poker: Absicht verstehen, geheim eine Karte wählen, gemeinsam aufdecken, Ausreißer
+erzählen zuerst. Die Karten sind Stufen:
+
+| Karte | Stufe | Bedeutet |
+|---|---|---|
+| 0 | Selbst | Wir machen es selbst. Hier zählen Urteil, Beziehung oder Verantwortung. |
+| 1 | Vorschlag | Der Agent entwirft. Wir entscheiden und bauen. |
+| 2 | Prüfen | Der Agent baut. Wir prüfen alles, bevor es live geht. |
+| 3 | Stichprobe | Der Agent baut, die Prüfungen laufen automatisch. Wir schauen in Stichproben. |
+| 4 | Abgeben | Der Agent macht es allein. Wir erfahren davon und können zurückdrehen. |
+| ⚠ | Einbahnstraße | Lässt sich nicht zurückdrehen. Dann höchstens Stufe 2. |
+
+Dazu „?“ (Absicht unklar oder Kontext fehlt) und „☕“ (Pause), beide abschaltbar, ebenso „⚠“. Für Ausreißer gibt es vier
+Fragen: Lässt es sich zurückdrehen? Billig prüfbar? Steht der Kontext dort, wo der Agent liest? Braucht es Urteil oder
+Geschmack?
+
+**Steckbrief** (Reiter am Item, nur bei der Übergabe): das, was einer klassischen Story für einen Agenten fehlt. Vier
+Felder, je höchstens 280 Zeichen, füllen dürfen alle, ohne Namen wie Notizen. Gespeichert wird beim Verlassen des
+Felds oder mit Enter.
+
+| Feld | Frage |
+|---|---|
+| Ziel | Was soll sich ändern? Woran merken wir es? |
+| Grenzen | Was bleibt unangetastet? |
+| Prüfweg | Wer oder was prüft das Ergebnis? |
+| Frag, wenn … | Wann soll er stoppen statt raten? |
+
+- **Vorschlag:** der häufigste Wert, sonst der *untere* Median – im Zweifel die vorsichtigere Stufe. Beim Planning
+  Poker ist es umgekehrt (oberer Median), denn dort ist der höhere Wert der vorsichtige.
+- **Deckel:** höchstens Stufe 2, solange ⚠ liegt, Leitplanken fehlen oder das Item keinen Prüfweg hat. Wäre ohne
+  Deckel mehr herausgekommen, heißt die Auswertung „Gedeckelt“ statt „Einig“ und sagt, was fehlt. Übernehmen lässt sich trotzdem jede Stufe; die Chips über
+  dem Deckel sind gestrichelt. Das Team entscheidet.
+- **⚠ Einbahnstraße:** Liegt ein „⚠“ auf dem Tisch, heißt die Auswertung „Einbahnstraße?“ statt „Einig“. Wer ⚠
+  gespielt hat, erzählt zuerst. Wird übernommen, während ein ⚠ liegt, trägt das Item das Zeichen ⚠ im Ergebnis. Wer
+  nach dem Gespräch umkehrbar sagt, wiederholt die Runde.
+- **Kontext fehlt** heißt bei der Übergabe, was sonst „Nicht bereit“ heißt: Das Item kommt zurück, wenn der Kontext
+  nachgeliefert ist.
+- **Übernehmen** geht nur mit einer Stufe, nicht mit einer Sonderkarte. Nach Runde 3 erinnert die Regie: vorsichtigere
+  Stufe nehmen oder Kontext nachliefern.
+- **Am Strich** („Das können wir verantworten“) steht keine Summe, sondern wie viele Items an Agenten gehen, dazu ⚠
+  und „ohne Prüfweg“. Eine Summe aus Gewichten täuschte Genauigkeit vor und übersähe den größten Aufwand: Kontext
+  nachliefern.
+- **Abschluss:** Verteilung nach Stufen, Stand der Leitplanken, Confidence Vote „Trauen wir uns diese Übergabe zu?“
+  und zusätzlich die **Übergabe-Liste** (Markdown), geschrieben für den Agenten als Leser: „Gilt für alle“ mit den
+  Leitplanken (vorhanden oder fehlt noch), die Stufen, dann je Item Stufe, Steckbrief, ⚠ und Notizen. Gibt es einen
+  Strich, stehen nur die Items darüber bei den Stufen, der Rest unter „Später“. Am Ende steht „Nachjustieren“ fürs
+  Team. Die übrigen Exporte zeigen die Stufe mit Namen („2 · Prüfen“), die CSV den Steckbrief in eigenen Spalten.
+- **Nachjustieren** in der Retro, nach ein paar Wochen: Wo haben wir zu viel abgegeben, wo zu wenig? Was mussten wir
+  zweimal erklären? Jede Antwort wird eine Zeile in den Leitplanken. Ein eigenes Retro-Format gibt es dafür bewusst
+  nicht – die Fragen passen in jede Retro.
+
+Prototyp: Die Leitplanken sind abgehakte Aussagen, Pinnwandel prüft das Repo nicht. Einen eigenen Proberaum gibt es
+für die Übergabe nicht; der automatische Durchlauf (`tools/durchlauf.mjs`) spielt sie trotzdem durch.
+
+### Wert-Check: Woher wissen wir, dass es gebraucht wird?
+
+Wenn Bauen billig wird, wird eine andere Frage teuer: Lohnt es sich überhaupt? Der Wert-Check schätzt nicht die Größe,
+sondern den Beleg. Er trennt, was Nutzer:innen sagen, von dem, was sie tun. Ein Wunsch ist ein Anfang, kein Beweis.
+
+**Einstufen** wie beim Planning Poker. Die Karten sind Belegstufen, aus jeder folgt ein nächster Schritt:
+
+| Karte | Stufe | Bedeutet | Nächster Schritt |
+|---|---|---|---|
+| 0 | Vermutung | Wir glauben, dass es hilft. Gesehen hat es niemand. | Lernen |
+| 1 | Gewünscht | Jemand hat danach gefragt. Ob es das Problem löst, wissen wir nicht. | Lernen |
+| 2 | Beobachtet | Wir haben das Problem bei echten Nutzer:innen gesehen. | Probieren |
+| 3 | Erprobt | Ein kleiner Versuch mit echten Nutzer:innen hat es bestätigt. | Bauen |
+| 4 | Gemessen | Zahlen aus echter Nutzung zeigen den Wert. | Bauen |
+| ✕ | Lassen | Würden wir heute nicht anfangen. | Lassen |
+
+- **Lernen:** erst herausfinden, ob es gebraucht wird – zuschauen, nachfragen, eine Attrappe zeigen.
+- **Probieren:** klein bauen, echten Nutzer:innen geben, das Signal messen.
+- **Bauen:** Der Bedarf ist belegt. Bauen und weiter messen.
+
+Dazu „?“ (unklar, wessen Problem das ist) und „☕“ (Pause), beide abschaltbar, ebenso „✕“.
+
+**Wette** (Reiter am Item, nur beim Wert-Check): vier Felder, je höchstens 280 Zeichen, füllen dürfen alle, ohne Namen.
+
+| Feld | Frage |
+|---|---|
+| Für wen | Wer hat das Problem? Wo haben wir es gesehen? |
+| Signal | Woran merken wir, dass es wirkt? Eine Zahl oder eine Beobachtung. |
+| Kleinster Versuch | Was lernen wir in ein paar Tagen, bevor wir groß bauen? |
+| Nachschauen | Wann und wo? Zum Beispiel im Review in vier Wochen. |
+
+- **Vorschlag:** der häufigste Wert, sonst der *untere* Median wie bei der Übergabe. Im Zweifel gilt der schwächere
+  Beleg. Wer mehr gesehen hat, erzählt es – dann neu wählen.
+- **✕ Lassen:** Liegt ein ✕ auf dem Tisch, heißt die Auswertung „Lassen?“ statt „Einig“. Wer ✕ gespielt hat, erzählt
+  zuerst. Übernehmen lässt sich auch ✕: Nicht zu bauen ist ein Ergebnis.
+- **Bedarf unklar** heißt beim Wert-Check, was sonst „Nicht bereit“ heißt.
+- **Am Strich** („Darauf setzen wir jetzt“) steht, wie viele Items belegt sind (Stufe 2–4), dazu „erst lernen“,
+  „✕ Lassen“ und „ohne Signal“.
+- **Abschluss:** Verteilung nach nächstem Schritt, Confidence Vote „Setzen wir auf die richtigen Dinge?“. Markdown und
+  Confluence enthalten zusätzlich **Wetten zum Nachschauen**: je Item Stufe, nächster Schritt und Wette, gedacht fürs
+  nächste Review. Gelassene Items stehen dort nicht. Die CSV hat „Nächster Schritt“ und die Wette in eigenen Spalten.
+- **Nachschauen** im Review: Hat sich das Signal gezeigt? Wenn nicht: lernen, ändern oder lassen. Pinnwandel misst
+  nichts selbst. Die Zahlen kommen aus euren eigenen Quellen.
+
+Die Stufen lehnen sich an Evidence-Based Management (Scrum.org) an: Wert zeigt sich an Ergebnissen bei Kund:innen,
+nicht an gelieferten Features. Und an eine alte Regel aus der Nutzungsforschung: Schau, was Leute tun, nicht nur, was
+sie sagen.
+
+### Was nicht dazukommt
+
+Pinnwandel bleibt klein: kostenlos, ohne Konto, ohne KI im Raum, Peer-to-Peer, selbst zu betreiben. Für die Rubrik
+Ausrichten heißt das:
+
+- **Keine Messwerte und Dashboards**, keine Anbindung an Analyse-Werkzeuge. Signale stehen als Text in der Wette,
+  gemessen wird woanders.
+- **Keine KI**, die Items schneidet, Stufen vorschlägt oder Wetten formuliert. Das Gespräch ist der Wert.
+- **Kein eigenes Kickoff-Modul** zum Schneiden von Epics, solange die Nutzung keinen Anlass gibt. Bis dahin geht es mit
+  dem, was da ist: Epic laden, im Wert-Check einstufen, den kleinsten Versuch als neues Item anlegen („+ Item“).
 
 ---
 
@@ -449,8 +623,8 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/net.js            PeerJS + „Nur in diesem Browser“, Etappen und Fristen beim Verbinden, STUN/TURN
   js/formats.js        Retro-Formate, Felder, Icons, Illustrationen
   js/estimate.js       Schätz-Methoden, Skalen, Poker-Auswertung, WSJF
-  js/flows.js          Retro-Formate und Schätz-Methoden unter einem Dach
-  js/dor.js            DoR lesen (MD/TXT/JSON), Reifegrad berechnen
+  js/flows.js          Rubriken (KINDS), Retro-Formate und Methoden unter einem Dach
+  js/dor.js            DoR lesen (MD/TXT/JSON), Reifegrad berechnen, Vorlage für Agenten
   js/importer.js       Jira-Import: CSV, XLSX, Jira-„Excel“, Einfügen, Spalten erkennen
   js/layout.js         Wachsende Felder: Größen, Verschiebung, Umrechnung Grundraster ↔ Board
   js/export.js         Retro-Ergebnis als Markdown, HTML (Confluence) und HTML-Datei
@@ -459,12 +633,12 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/ui/about.js       „Wie läuft das?“: Methode ansehen, bevor sie gewählt ist
   js/ui/prep.js        Schätzen: Vorbereitung (Methode, Einstellungen, Import, DoR)
   js/ui/range.js       Bereich einer Skala wählen (klicken oder ziehen)
-  js/ui/poker.js       Planning Poker und Reife-Check
+  js/ui/poker.js       Planning Poker, Reife-Check, Übergabe und Wert-Check
   js/ui/bucket.js      Eimer-Board (Bucket System, WSJF-Spalten)
   js/ui/rank.js        WSJF-Rangliste
   js/ui/erules.js      Regeln vor dem Schätzen
   js/ui/eclose.js      Abschluss mit Confidence Vote und Export
-  js/ui/estparts.js    Gemeinsame Teile: Item-Detail, Reife, Notizen, Dialoge
+  js/ui/estparts.js    Gemeinsame Teile: Item-Detail, Reife, Notizen, Steckbrief, Leitplanken, Dialoge
   js/ui/netui.js       Verbinden: Etappen, Fehler mit Tipps, Verbindungstest
   js/ui/sound.js       Timer-Ton: Ticken und Klingeln, im Browser erzeugt (Web Audio)
   js/vendor/           PeerJS 1.5.4, Herkunft, Prüfsumme und Lizenztexte

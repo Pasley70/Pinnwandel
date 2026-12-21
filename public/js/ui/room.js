@@ -2,7 +2,8 @@
 // Darin wechseln die Ansichten: Lobby → Board → Actions → Abschluss.
 
 import { icon, stageOrder } from '../formats.js';
-import { FLOWS } from '../flows.js';
+import { FLOWS, isEst, kindOf } from '../flows.js';
+import { METHODS } from '../estimate.js';
 import { esc, avatar, fmtTime, copyText } from '../util.js';
 import { REACTIONS } from '../host.js';
 import { toast, floatReaction, LOGO } from './common.js';
@@ -29,7 +30,7 @@ const SCREENS = {
 
 function screenOf(v) {
   const st = FLOWS[v.formatId]?.steps[v.stepIdx];
-  if (v.kind === 'est') {
+  if (isEst(v)) {
     if (v.phase === 'lobby') return 'prep';
     if (v.phase === 'ended' || st?.type === 'close') return 'eclose';
     return { intro: 'erules', poker: 'poker', bucket: 'bucket', rank: 'rank' }[st?.type] || 'erules';
@@ -40,7 +41,8 @@ function screenOf(v) {
   if (st?.type === 'close') return 'close';
   return 'board';
 }
-const isEst = (v) => v?.kind === 'est';
+/** Wird eingestuft (Methoden mit Karten wie Übergabe und Wert-Check) statt geschätzt? */
+const graded = (v) => !!METHODS[v?.est?.method]?.cards;
 
 /** Retro: Ist der Schritt erledigt? Das Besprechen hängt an der Bühne, das weiß nur die Regie. */
 function retroReady(v, st, parts, done) {
@@ -160,7 +162,7 @@ export class RoomUI {
       v.people.filter((p) => p.hand && !prev.people.find((x) => x.pid === p.pid)?.hand)
         .forEach((p) => toast(`${p.name} möchte etwas sagen.`));
     }
-    if (prev && v.phase === 'ended' && prev.phase !== 'ended' && !v.isMod) toast(isEst(v) ? 'Die Moderation hat die Schätzung beendet.' : 'Die Moderation hat die Retro beendet.');
+    if (prev && v.phase === 'ended' && prev.phase !== 'ended' && !v.isMod) toast(`Die Moderation hat ${kindOf(v.kind).run} beendet.`);
   }
 
   renderScreen(v, prev) {
@@ -273,7 +275,7 @@ export class RoomUI {
           <span class="rn">${i < v.stepIdx ? icon('check') : i + 1}</span><span class="rt">${esc(s.title)}</span>${v.isMod ? '</button>' : '</span>'}</li>`;
       }).join('');
     } else {
-      const label = v.phase === 'lobby' ? (isEst(v) ? (v.isMod ? 'Vorbereitung' : 'Lobby · Gleich wird geschätzt') : 'Lobby · Format wählen') : v.archive ? 'Ergebnis' : 'Beendet';
+      const label = v.phase === 'lobby' ? (isEst(v) ? (v.isMod ? 'Vorbereitung' : `Lobby · Gleich wird ${graded(v) ? 'eingestuft' : 'geschätzt'}`) : 'Lobby · Format wählen') : v.archive ? 'Ergebnis' : 'Beendet';
       rail = `<li class="now solo"><span class="rl"><span class="rt">${label}</span></span></li>`;
     }
     if (this.sig.rail !== rail) { this.sig.rail = rail; this.el.rail.innerHTML = rail; }
@@ -390,7 +392,7 @@ export class RoomUI {
     const i = v.stepIdx, st = f.steps[i], next = f.steps[i + 1];
     const parts = v.people.filter((p) => p.role === 'part' && p.online);
     const done = parts.filter((p) => p.done).length;
-    const endLabel = isEst(v) ? 'Schätzung beenden' : 'Retro beenden';
+    const endLabel = v.kind === 'decide' ? `${METHODS[v.est?.method]?.name || 'Runde'} beenden` : isEst(v) ? 'Schätzung beenden' : 'Retro beenden';
     const extra = isEst(v) && st.type === 'bucket' && st.mode === 'own'
       ? `<div class="rg-row"><button data-rg="deal" class="rg-btn wide">${icon('cards')} Offene Karten neu verteilen</button></div>` : '';
     // Die Statuszeile ist Beiwerk: Scheitert sie, bleiben Timer und Vor/Zurück trotzdem bedienbar.
@@ -473,7 +475,7 @@ export class RoomUI {
       case 'next': send({ t: 'goto', i: v.stepIdx + 1 }); break;
       case 'back': send({ t: 'goto', i: v.stepIdx - 1 }); break;
       case 'end':
-        if (confirm(`${isEst(v) ? 'Schätzung' : 'Retro'} beenden? Danach sehen alle nur noch Ergebnis und Export.\nWeitermachen geht noch, bis du den Raum schließt.`)) send({ t: 'end' });
+        if (confirm(`${v.kind === 'decide' ? METHODS[v.est?.method]?.name || 'Runde' : isEst(v) ? 'Schätzung' : 'Retro'} beenden? Danach sehen alle nur noch Ergebnis und Export.\nWeitermachen geht noch, bis du den Raum schließt.`)) send({ t: 'end' });
         break;
       case 'deal': send({ t: 'e:deal' }); toast('Offene Karten neu verteilt.'); break;
       case 'toggle': send({ t: 'timer', c: 'toggle' }); break;

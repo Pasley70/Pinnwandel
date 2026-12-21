@@ -1,8 +1,11 @@
 // Ergebnis einer Schätzung sichern: Markdown, HTML (Confluence), HTML-Datei, CSV (Excel).
 // Kein Rückspielen nach Jira – die CSV hat aber Key und Titel, falls ihr selbst übertragen wollt.
 // Reihenfolge wie auf der Ergebnis-Seite. Gibt es einen Strich, kommen zwei Tabellen: darüber und darunter.
+// Übergabe: zusätzlich die Übergabe-Liste (handoverMarkdown), gedacht fürs Repo oder den Kontext von Agenten.
+// Wert-Check: zusätzlich „Wetten zum Nachschauen“ – Signal und Termin je Item, gedacht fürs nächste Review.
+// Die CSV bekommt Steckbrief bzw. Wette als eigene Spalten.
 
-import { METHODS, scaleLabel, wsjfScale, wsjfLabel, wsjfRanking, sumOf, isNumericScale, CONFIDENCE, resultOrder, sliceStats, sliceText } from './estimate.js';
+import { METHODS, scaleLabel, wsjfScale, wsjfLabel, wsjfRanking, sumOf, isNumericScale, CONFIDENCE, resultOrder, sliceStats, sliceText, LEVELS, EXTRAS, ONEWAY_MAX, GUARDS, BRIEF, BET, cardOf, nextOf, briefOf, estText, guardCount, guardOk, needsCheck } from './estimate.js';
 import { maturity } from './dor.js';
 import { APP_NAME } from './config.js';
 
@@ -15,7 +18,7 @@ const FOOT = () => `Erstellt mit ${APP_NAME}. Peer-to-Peer, nichts auf einem Ser
 
 function digest(v) {
   const e = v.est, m = METHODS[v.formatId] || METHODS[e.method];
-  const isW = m?.id === 'wsjf', isD = m?.id === 'dor';
+  const isW = m?.id === 'wsjf', isD = m?.id === 'dor', isH = m?.id === 'handover', isV = m?.id === 'value', graded = !!m?.cards;
   const rank = isW ? new Map(wsjfRanking(e.items).map((r) => [r.it.id, r])) : null;
   const order = resultOrder(e.items, e.rank, isW);
   // Einfache Skala: „L (5)“ zum Lesen. Die CSV behält reine Zahlen, damit Excel rechnen kann.
@@ -27,7 +30,10 @@ function digest(v) {
     return {
       pos: i + 1, above: cut === null ? null : i < cut,
       key: it.key, title: it.title, type: it.type || (it.kind === 'epic' ? 'Epic' : 'Story'),
-      est: it.est || '', state: STATE[it.state] || '', jira: it.sp || '',
+      est: graded ? `${estText(e, it.est)}${it.oneway && it.est ? ' ⚠' : ''}` : it.est || '', lv: graded ? cardOf(m.id, it.est) : null, oneway: !!it.oneway,
+      next: graded ? nextOf(m.id, it.est) : null,
+      brief: { ...(it.brief || {}) }, noCheck: graded && needsCheck(it, m.id),
+      state: (it.state === 'notready' && m?.notReady ? m.notReady : STATE[it.state]) || '', jira: it.sp || '', itemState: it.state,
       mat: mt.level === 'unchecked' ? 'ungeprüft' : `${mt.label} (${mt.pct} %)`, missing: mt.missing, notes: it.notes.map((n) => n.text),
       wsjf: w ? { ...it.wsjf, cod: w.cod, score: w.score, rank: w.rank, show: Object.fromEntries(['bv', 'tc', 'rr', 'size'].map((k) => [k, shown(it.wsjf[k])])) } : null,
     };
@@ -39,7 +45,7 @@ function digest(v) {
   const parts = cut === null ? [{ title: null, stats: '', rows }]
     : [part('Über dem Strich', 0, cut), part('Unter dem Strich', cut, order.length)].filter((p) => p.rows.length);
   return {
-    title: v.title, isW, isD, rows, parts, cut, manual: !!e.rank?.length,
+    title: v.title, isW, isD, isH, isV, rows, parts, cut, manual: !!e.rank?.length, estHead: graded ? 'Stufe' : 'Schätzung', brief: briefOf(m?.id),
     date: new Date(v.createdAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
     method: m?.name || '–',
     scale: isW ? wsjfScale(e).label : isD ? e.dor.name : scaleLabel(e),
@@ -64,11 +70,12 @@ export function estMarkdown(v) {
       out += '| # | Key | Titel | Nutzen | Zeit | Risiko & Chancen | CoD | Größe | WSJF | WSJF-Rang |\n|---|---|---|---|---|---|---|---|---|---|\n';
       for (const r of p.rows) out += `| ${r.pos} | ${md(r.key)} | ${md(r.title)} | ${r.wsjf.show.bv} | ${r.wsjf.show.tc} | ${r.wsjf.show.rr} | ${num(r.wsjf.cod)} | ${r.wsjf.show.size} | ${num(r.wsjf.score)} | ${r.wsjf.rank ?? ''} |\n`;
     } else {
-      out += `| # | Key | Titel | ${d.isD ? 'Status' : 'Schätzung'} | Reife | Notizen |\n|---|---|---|---|---|---|\n`;
+      out += `| # | Key | Titel | ${d.isD ? 'Status' : d.estHead} | Reife | Notizen |\n|---|---|---|---|---|---|\n`;
       for (const r of p.rows) out += `| ${r.pos} | ${md(r.key)} | ${md(r.title)} | ${md(d.isD ? r.state : r.est || r.state)} | ${md(r.mat)} | ${r.notes.length} |\n`;
     }
   }
   if (d.sum !== null) out += `\nSumme gesamt: **${num(d.sum)}**\n`;
+  if (d.isV) out += betsMarkdown(d);
   const gaps = d.rows.filter((r) => r.missing.length || r.notes.length);
   if (gaps.length) {
     out += '\n## Offene Punkte\n';
@@ -80,6 +87,23 @@ export function estMarkdown(v) {
   }
   if (d.conf) out += `\n## Confidence\n\nØ ${d.conf.avg} von 5 (${d.conf.count} ${d.conf.count === 1 ? 'Stimme' : 'Stimmen'}) · ${d.conf.label}\n`;
   out += `\n---\n_${FOOT()} DoR: ${d.dor}._\n`;
+  return out;
+}
+
+/** Wert-Check: Wetten zum Nachschauen. Gelassene Items nicht – sie brauchen kein Signal mehr. */
+const bets = (d) => d.rows.filter((r) => r.lv && (r.above ?? true));
+function betsMarkdown(d) {
+  const list = bets(d);
+  if (!list.length) return '';
+  let out = `\n## Wetten zum Nachschauen\n\nFürs nächste Review: Hat sich das Signal gezeigt? Wenn nicht: lernen, ändern oder lassen.\n`;
+  for (const r of list) {
+    out += `\n### ${r.key ? `${md(r.key)} · ` : ''}${line(r.title)}\n\nStufe ${r.lv.v} · ${r.lv.name} → **${r.next.name}**\n\n`;
+    for (const b of BET) {
+      const t = line(r.brief[b.k]);
+      if (t) out += `- **${b.name}:** ${t}\n`;
+      else if (b.k === 'signal') out += `- **${b.name}:** fehlt noch\n`;
+    }
+  }
   return out;
 }
 
@@ -95,7 +119,7 @@ export function estHtml(v) {
       o.push('<table><thead><tr><th>#</th><th>Key</th><th>Titel</th><th>Nutzen</th><th>Zeit</th><th>Risiko &amp; Chancen</th><th>CoD</th><th>Größe</th><th>WSJF</th><th>WSJF-Rang</th></tr></thead><tbody>');
       for (const r of p.rows) o.push(`<tr><td>${r.pos}</td><td>${esc(r.key)}</td><td>${esc(r.title)}</td><td>${r.wsjf.show.bv}</td><td>${r.wsjf.show.tc}</td><td>${r.wsjf.show.rr}</td><td>${num(r.wsjf.cod)}</td><td>${r.wsjf.show.size}</td><td><strong>${num(r.wsjf.score)}</strong></td><td>${r.wsjf.rank ?? ''}</td></tr>`);
     } else {
-      o.push(`<table><thead><tr><th>#</th><th>Key</th><th>Titel</th><th>${d.isD ? 'Status' : 'Schätzung'}</th><th>Reife</th><th>Fehlt laut DoR</th><th>Notizen</th></tr></thead><tbody>`);
+      o.push(`<table><thead><tr><th>#</th><th>Key</th><th>Titel</th><th>${d.isD ? 'Status' : d.estHead}</th><th>Reife</th><th>Fehlt laut DoR</th><th>Notizen</th></tr></thead><tbody>`);
       for (const r of p.rows) {
         o.push(`<tr><td>${r.pos}</td><td>${esc(r.key)}</td><td>${esc(r.title)}</td><td><strong>${esc(d.isD ? r.state : r.est || r.state)}</strong></td><td>${esc(r.mat)}</td><td>${r.missing.map(esc).join('<br>')}</td><td>${r.notes.map((x) => esc(line(x))).join('<br>')}</td></tr>`);
       }
@@ -103,6 +127,12 @@ export function estHtml(v) {
     o.push('</tbody></table>');
   }
   if (d.sum !== null) o.push(`<p>Summe gesamt: <strong>${num(d.sum)}</strong></p>`);
+  if (d.isV && bets(d).length) {
+    o.push('<h2>Wetten zum Nachschauen</h2><p>Fürs nächste Review: Hat sich das Signal gezeigt? Wenn nicht: lernen, ändern oder lassen.</p>');
+    o.push(`<table><thead><tr><th>Key</th><th>Titel</th><th>Stufe</th><th>Nächster Schritt</th>${BET.map((b) => `<th>${esc(b.name)}</th>`).join('')}</tr></thead><tbody>`);
+    for (const r of bets(d)) o.push(`<tr><td>${esc(r.key)}</td><td>${esc(r.title)}</td><td>${esc(`${r.lv.v} · ${r.lv.name}`)}</td><td><strong>${esc(r.next.name)}</strong></td>${BET.map((b) => `<td>${esc(line(r.brief[b.k])) || (b.k === 'signal' ? '<em>fehlt noch</em>' : '')}</td>`).join('')}</tr>`);
+    o.push('</tbody></table>');
+  }
   if (d.isW) {
     const gaps = d.rows.filter((r) => r.notes.length);
     if (gaps.length) {
@@ -148,14 +178,62 @@ export function estCsv(v) {
   const d = digest(v);
   const c = (x) => { const s = String(x ?? ''); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const cut = d.cut !== null;
-  const headCols = ['Rang', ...(cut ? ['Über dem Strich'] : []), 'Key', 'Titel', 'Typ', ...(d.isW ? ['WSJF-Rang', 'Nutzen', 'Zeitkritikalität', 'Risiko & Chancen', 'Cost of Delay', 'Jobgröße', 'WSJF'] : ['Schätzung', 'Status']), 'Jira-Schätzung', 'Reife', 'Fehlt laut DoR', 'Notizen'];
+  const headCols = ['Rang', ...(cut ? ['Über dem Strich'] : []), 'Key', 'Titel', 'Typ', ...(d.isW ? ['WSJF-Rang', 'Nutzen', 'Zeitkritikalität', 'Risiko & Chancen', 'Cost of Delay', 'Jobgröße', 'WSJF'] : [d.estHead, ...(d.isV ? ['Nächster Schritt'] : []), 'Status']), ...(d.brief ? d.brief.fields.map((b) => b.name) : []), 'Jira-Schätzung', 'Reife', 'Fehlt laut DoR', 'Notizen'];
   const lines = [headCols.map(c).join(';')];
   for (const r of d.rows) {
     const w = r.wsjf;
-    lines.push([r.pos, ...(cut ? [r.above ? 'ja' : 'nein'] : []), r.key, r.title, r.type, ...(d.isW ? [w.rank ?? '', w.bv ?? '', w.tc ?? '', w.rr ?? '', num(w.cod), w.size ?? '', num(w.score)] : [r.est, r.state]), r.jira, r.mat, r.missing.join(' / '), r.notes.map(line).join(' / ')].map(c).join(';'));
+    lines.push([r.pos, ...(cut ? [r.above ? 'ja' : 'nein'] : []), r.key, r.title, r.type, ...(d.isW ? [w.rank ?? '', w.bv ?? '', w.tc ?? '', w.rr ?? '', num(w.cod), w.size ?? '', num(w.score)] : [r.est, ...(d.isV ? [r.next?.name || ''] : []), r.state]), ...(d.brief ? d.brief.fields.map((b) => line(r.brief[b.k])) : []), r.jira, r.mat, r.missing.join(' / '), r.notes.map(line).join(' / ')].map(c).join(';'));
   }
   return '﻿' + lines.join('\r\n') + '\r\n';
 }
 
 const isoDay = (t) => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 export const estFileName = (v, ext = 'md') => `schaetzung-${isoDay(v.createdAt)}-${String(v.title).toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'ergebnis'}.${ext}`;
+
+/* ---------- Übergabe-Liste (Markdown) ---------- */
+
+/**
+ * Was das Team abgibt, nach Stufen von 0 (selbst) bis 4 (abgeben). Gedacht zum Ablegen im Repo oder im Kontext
+ * der Agenten. Zwei Teile wie in der Sitzung: „Gilt für alle“ (Leitplanken) und je Item Stufe und Steckbrief.
+ * Gibt es einen Strich, gilt die Liste nur über dem Strich; der Rest steht unter „Später“.
+ */
+export function handoverMarkdown(v) {
+  const d = digest(v);
+  const e = v.est;
+  const now = d.cut === null ? d.rows : d.rows.filter((r) => r.above);
+  const later = d.cut === null ? [] : d.rows.filter((r) => !r.above);
+  const head = (r) => `${r.key ? `${md(r.key)} · ` : ''}${line(r.title)}`;
+  const item = (r) => {
+    let o = `\n### ${head(r)}${r.oneway ? ' ⚠ Einbahnstraße' : ''}\n\n`;
+    for (const b of BRIEF) {
+      const t = line(r.brief[b.k]);
+      // „Frag, wenn …“ liest sich als Satz weiter: kein Doppelpunkt, ein getipptes „wenn“ fällt weg.
+      const lbl = b.k === 'ask' ? '**Frag, wenn**' : `**${b.name}:**`;
+      if (t) o += `- ${lbl} ${b.k === 'ask' ? t.replace(/^(…|\.\.\.)?\s*wenn\s+/i, '') : t}\n`;
+      else if (b.k === 'check' && r.noCheck) o += `- ${lbl} fehlt noch. Melde nichts als fertig, was niemand prüfen kann – frag.\n`;
+    }
+    r.notes.forEach((x) => { o += `- Notiz: ${line(x)}\n`; });
+    return o;
+  };
+  let out = `# Übergabe: ${d.title}\n\n${d.date} · eingestuft von ${d.people} ${d.people === 1 ? 'Person' : 'Leuten'} mit ${APP_NAME}\n\n`;
+  out += 'Für Agenten, die an diesen Items arbeiten: wie viel ihr hier allein machen dürft. Das Team hat es festgelegt; es gilt, bis das Team neu einstuft. Für Items, die hier fehlen, ist nichts festgelegt. **Fehlt dir etwas: frag, statt zu raten.**\n';
+  const gc = guardCount(e);
+  out += `\n## Gilt für alle\n\nLeitplanken ${gc} von ${GUARDS.length}. Abgehakt heißt: Es steht dort, wo ihr lest (zum Beispiel AGENTS.md). Hier steht nur, ob es da ist.\n\n`;
+  out += GUARDS.map((g) => `- [${e.guard?.[g.k] ? 'x' : ' '}] **${g.name}** – ${g.long}${e.guard?.[g.k] ? '' : ' _Fehlt noch._'}`).join('\n') + '\n';
+  if (!guardOk(e)) out += `\n${GUARDS.length - gc === 1 ? 'Eine fehlt' : `${GUARDS.length - gc} fehlen`} noch. Verlass dich dort auf nichts, was du nicht nachlesen kannst: frag.\n`;
+  out += `\n## Die Stufen\n\n| Stufe | Bedeutet |\n|---|---|\n${LEVELS.map((l) => `| ${l.v} · ${l.name} | ${l.long} |`).join('\n')}\n| ${EXTRAS.oneway.v} ${EXTRAS.oneway.label} | Lässt sich nicht zurückdrehen. Höchstens Stufe ${ONEWAY_MAX}. |\n`;
+  for (const l of LEVELS) {
+    const rows = now.filter((r) => r.lv?.v === l.v);
+    if (rows.length) out += `\n## ${l.v} · ${l.name}\n\n${l.long}\n${rows.map(item).join('')}`;
+  }
+  const open = now.filter((r) => !r.lv);
+  if (open.length) out += `\n## Noch nicht eingestuft\n\nHier nichts allein anfangen.\n\n${open.map((r) => `- ${head(r)} (${r.state || 'offen'})\n`).join('')}`;
+  if (later.length) out += `\n## Später (unter dem Strich)\n\nDas nimmt sich das Team jetzt noch nicht vor.\n\n${later.map((r) => `- ${head(r)}${r.lv ? ` (Stufe ${r.lv.v} · ${r.lv.name})` : ''}\n`).join('')}`;
+  out += '\n## Nachjustieren\n\nFürs Team, in der Retro nach ein paar Wochen: Wo haben wir zu viel abgegeben, wo zu wenig? Was mussten wir zweimal erklären? Jede Antwort wird eine Zeile in den Leitplanken.\n';
+  const order = resultOrder(e.items, e.rank, false);
+  const st = sliceText(sliceStats(order.slice(0, d.cut ?? order.length), e, 'handover'));
+  out += `\n---\n_${d.cut === null ? 'Insgesamt' : 'Über dem Strich'}: ${[st.main, ...st.warns].join(' · ')}._\n`;
+  return out;
+}
+
+export const handoverFileName = (v) => estFileName(v).replace(/^schaetzung-/, 'uebergabe-');

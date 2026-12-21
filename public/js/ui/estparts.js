@@ -5,7 +5,7 @@
 import { icon } from '../formats.js';
 import { esc, field } from '../util.js';
 import { maturity, critsFor } from '../dor.js';
-import { typeTone, wsjfOf, wsjfScale, wsjfLabel } from '../estimate.js';
+import { typeTone, wsjfOf, wsjfScale, wsjfLabel, METHODS, EXTRAS, GUARDS, ONEWAY_MAX, guardCount, briefCount, briefOf, nextOf, CHECK_FROM } from '../estimate.js';
 
 export const itemsOf = (v) => v?.est?.items || [];
 export const itemById = (v, id) => itemsOf(v).find((i) => i.id === id) || null;
@@ -23,6 +23,8 @@ export function matBadge(it, dor, compact = false) {
 }
 
 export const STATE_LABEL = { open: 'offen', done: 'fertig', parked: 'später', notready: 'nicht bereit' };
+/** Status zum Lesen. Übergabe: „nicht bereit“ heißt dort „Kontext fehlt“. */
+export const stateLabel = (state, formatId) => (state === 'notready' && METHODS[formatId]?.notReady ? METHODS[formatId].notReady : STATE_LABEL[state]);
 
 /** Status-Zeile in der Regie. */
 export function estStatus(v, st) {
@@ -36,7 +38,7 @@ export function estStatus(v, st) {
       if (st.noVote) return `${done}/${n} geprüft`;
       const est = items.filter((i) => i.state === 'done').length;
       const back = done - est;
-      const sum = `${est}/${n} geschätzt${back ? ` · ${back} zurückgestellt` : ''}`;
+      const sum = `${est}/${n} ${METHODS[v.formatId]?.verb || 'geschätzt'}${back ? ` · ${back} zurückgestellt` : ''}`;
       return e.current ? `${e.voting.count}/${e.voting.of} haben gewählt · ${sum}` : sum;
     }
     case 'bucket': {
@@ -114,10 +116,12 @@ export function itemPanel(ctx, opts = {}) {
     <p class="idet-parent" hidden></p>
     <nav class="itabs" role="tablist">
       <button data-tab="text" role="tab">Beschreibung</button>
+      <button data-tab="brief" role="tab" hidden><span class="it-bname">Steckbrief</span> <span class="it-brief"></span></button>
       <button data-tab="dor" role="tab">Reife <span class="it-mat"></span></button>
       <button data-tab="notes" role="tab">Notizen <span class="it-cnt"></span></button>
     </nav>
     <div class="ipane" data-pane="text"></div>
+    <div class="ipane" data-pane="brief"></div>
     <div class="ipane" data-pane="dor"></div>
     <div class="ipane" data-pane="notes">
       <ul class="inotes"></ul>
@@ -159,13 +163,50 @@ export function itemPanel(ctx, opts = {}) {
     form.text.focus();
   });
   form.text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+  // Steckbrief bzw. Wette: gespeichert wird beim Verlassen des Felds oder mit Enter. Wer tippt, wird nicht überschrieben.
+  const saveBrief = (ta) => {
+    if (!it || ta.disabled) return;
+    const t = ta.value.trim();
+    if (t !== String(it.brief?.[ta.dataset.brief] || '')) ctx.send({ t: 'e:brief', id: it.id, k: ta.dataset.brief, text: t });
+  };
+  const isBrief = (t) => t?.dataset?.brief !== undefined;
+  el.addEventListener('change', (e) => { if (isBrief(e.target)) saveBrief(e.target); });
+  el.addEventListener('keydown', (e) => { if (isBrief(e.target) && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveBrief(e.target); e.target.blur(); } });
+  /** Felder je Methode: Übergabe = Steckbrief, Wert-Check = Wette. */
+  const briefPane = (b) => `<div class="ibrief">${b.fields.map((f) => `<label class="ib-row" data-bk="${f.k}"><span class="ib-l">${esc(f.name)}</span>
+      <textarea data-brief="${f.k}" rows="2" maxlength="280" placeholder="${esc(f.ph)}"></textarea></label>`).join('')}</div>
+    <p class="inote-foot">${icon(b.icon || 'note')} ${esc(b.foot)}</p>`;
 
   function update(nit, nv) {
     v = nv;
     if (!nit) { it = null; el.hidden = true; return; }
     el.hidden = false;
-    if (nit.id !== it?.id) { for (const k of Object.keys(sig)) delete sig[k]; form.reset(); setTab(opts.tab || tab); }
+    const newItem = nit.id !== it?.id;
+    // Springt die Runde weiter, während jemand im Steckbrief tippt: erst fürs alte Item speichern.
+    const typing = document.activeElement?.dataset?.brief !== undefined && el.contains(document.activeElement) ? document.activeElement : null;
+    if (newItem && typing) { saveBrief(typing); typing.blur(); }
+    if (newItem) { for (const k of Object.keys(sig)) delete sig[k]; form.reset(); }
+    // Übergabe: Steckbrief-Reiter, Wert-Check: Wette. Der gewählte Reiter bleibt beim nächsten Item.
+    const mid = v.est.method, bf = briefOf(mid);
+    q('[data-tab="brief"]').hidden = !bf;
+    if (bf && sig.bm !== mid) {
+      sig.bm = mid;
+      q('.it-bname').textContent = bf.name;
+      q('[data-pane="brief"]').innerHTML = briefPane(bf);
+    }
+    if (newItem) setTab(!bf && tab === 'brief' ? 'text' : opts.tab || tab);
     it = nit;
+    if (bf) {
+      const ro = v.phase === 'ended';
+      el.querySelectorAll('[data-brief]').forEach((ta) => {
+        const val = String(it.brief?.[ta.dataset.brief] || '');
+        if (document.activeElement !== ta && ta.value !== val) ta.value = val;
+        ta.disabled = ro;
+        ta.closest('.ib-row').classList.toggle('filled', !!val);
+      });
+      const bc = `${briefCount(it, mid)}/${bf.fields.length}`;
+      if (q('.it-brief').textContent !== bc) q('.it-brief').textContent = bc;
+    }
     const dor = v.est.dor;
     const canDor = opts.canDor ? opts.canDor(v, it) : true;
 
@@ -219,13 +260,47 @@ export function itemPanel(ctx, opts = {}) {
   return { el, update, setTab, get id() { return it?.id || null; } };
 }
 
-/** Sonderkarten-Hinweise nach dem Aufdecken. */
-export function specialHints(st) {
+/** Hinweise, wenn die Übergabe den Vorschlag deckelt (handoverCap): nur, wenn ohne Deckel mehr als 2 herausgekommen wäre. */
+export function capHints(st, cap, est) {
+  if (!cap || !st?.uncapped || +st.uncapped <= +cap.max) return [];
   const out = [];
-  if (st.special['☕']) out.push(`${icon('coffee')} ${st.special['☕'] === 1 ? 'Jemand wünscht' : `${st.special['☕']} wünschen`} sich eine Pause.`);
-  if (st.special['?']) out.push(`? ${st.special['?'] === 1 ? 'Jemand braucht' : `${st.special['?']} brauchen`} mehr Infos.`);
-  if (st.special['∞']) out.push(`∞ ${st.special['∞'] === 1 ? 'Jemand hält' : `${st.special['∞']} halten`} das für zu groß. Schneiden?`);
+  if (cap.why.includes('guard')) out.push(`${icon('lock')} Leitplanken fehlen noch (${guardCount(est)} von ${GUARDS.length}). Bis sie stehen, höchstens Stufe ${cap.max}.`);
+  if (cap.why.includes('check')) out.push(`${icon('hand')} Noch kein Prüfweg im Steckbrief. Ab Stufe ${CHECK_FROM} braucht es einen – sonst höchstens Stufe ${cap.max}.`);
   return out;
+}
+
+/** Sonderkarten-Hinweise nach dem Aufdecken. mid = Methode (Übergabe, Wert-Check: eigener Zusatz zu „?“). */
+export function specialHints(st, mid) {
+  const out = [];
+  const unsure = METHODS[mid]?.unsureHint;
+  if (st.special['☕']) out.push(`${icon('coffee')} ${st.special['☕'] === 1 ? 'Jemand wünscht' : `${st.special['☕']} wünschen`} sich eine Pause.`);
+  if (st.special['?']) out.push(`? ${st.special['?'] === 1 ? 'Jemand braucht' : `${st.special['?']} brauchen`} mehr Infos${unsure ? ` – ${esc(unsure)}` : ''}.`);
+  if (st.special['✕']) out.push(`✕ ${st.special['✕'] === 1 ? 'Jemand würde' : `${st.special['✕']} würden`} das lassen. Was wissen sie, was die anderen nicht wissen?`);
+  if (st.special['∞']) out.push(`∞ ${st.special['∞'] === 1 ? 'Jemand hält' : `${st.special['∞']} halten`} das für zu groß. Schneiden?`);
+  if (st.special['⚠']) out.push(`⚠ ${st.special['⚠'] === 1 ? 'Jemand hält' : `${st.special['⚠']} halten`} das für eine Einbahnstraße. Lässt es sich zurückdrehen? Sonst höchstens Stufe ${ONEWAY_MAX}.`);
+  return out;
+}
+
+/** Die Karten einer Methode mit Stufen zum Lesen (Lobby der Teilnehmenden, Regeln). Wert-Check: mit nächstem Schritt. */
+export function levelsHtml(mid) {
+  const m = METHODS[mid];
+  if (!m?.cards) return '';
+  const x = m.special && EXTRAS[m.special.k];
+  const nx = (v) => { const n = nextOf(mid, v); return n ? ` <em class="lv-next">→ ${esc(n.name)}</em>` : ''; };
+  return `<ol class="lv-list">${m.cards.map((l) => `<li><b>${l.v}</b><span><strong>${esc(l.name)}</strong> ${esc(l.long)}${nx(l.v)}</span></li>`).join('')}
+  ${x ? `<li class="lv-x"><b>${x.v}</b><span><strong>${esc(x.label)}</strong> ${esc(m.special.long)}</span></li>` : ''}</ol>`;
+}
+
+/** Leitplanken der Übergabe: abhaken darf nur die Moderation (edit). */
+export function guardsHtml(est, edit) {
+  const n = guardCount(est), all = n === GUARDS.length;
+  return `<p class="gd-state${all ? ' ok' : ''}">${all ? `${icon('check')} Alle ${GUARDS.length} stehen dort, wo euer Agent liest. Stufe 3 und 4 sind möglich.`
+    : `${n} von ${GUARDS.length} stehen dort, wo euer Agent liest. Solange etwas fehlt: höchstens Stufe 2.`}</p>
+  <ul class="gd-list">${GUARDS.map((g) => {
+    const on = !!est?.guard?.[g.k];
+    const inner = `<i class="gd-box">${on ? icon('check') : ''}</i><span><strong>${esc(g.name)}</strong> ${esc(g.long)}</span>`;
+    return `<li class="gd${on ? ' on' : ''}">${edit ? `<button data-guard="${g.k}" aria-pressed="${on}">${inner}</button>` : `<span class="gd-ro">${inner}</span>`}</li>`;
+  }).join('')}</ul>`;
 }
 
 /** Mini-Deck als Vorschau (Vorbereitung). */

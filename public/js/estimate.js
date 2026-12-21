@@ -19,11 +19,115 @@ export const SCALES = {
 export const SCALE_ORDER = ['fib', 'mfib', 'tshirt', 'pow2'];
 
 // Sonderkarten. Im Bucket-System werden „?“ und „∞“ zu eigenen Eimern.
+// „⚠“ gibt es nur bei der Übergabe: Wer sie spielt, hält das Item für nicht umkehrbar.
+// „✕“ gibt es nur beim Wert-Check: Wer sie spielt, würde das Item heute nicht anfangen.
 export const EXTRAS = {
   unsure: { v: '?', label: 'Unklar', long: 'Unklar – Fragen offen' },
   big: { v: '∞', label: 'Zu groß', long: 'Zu groß – schneiden' },
   coffee: { v: '☕', label: 'Pause', long: 'Ich brauche eine Pause' },
+  oneway: { v: '⚠', label: 'Einbahnstraße', long: 'Einbahnstraße – lässt sich nicht zurückdrehen' },
+  drop: { v: '✕', label: 'Lassen', long: 'Lassen – würden wir heute nicht anfangen' },
 };
+export const EXTRA_KEYS = Object.keys(EXTRAS);
+/** Welche Sonderkarten zu einer Methode gehören, in der Reihenfolge der Hand. Methoden mit Karten bringen ihre eigenen mit. */
+export const extrasOf = (method) => METHODS[method]?.extras || (method === 'bucket' ? ['unsure', 'big'] : ['unsure', 'big', 'coffee']);
+/** Ist eine Sonderkarte an? „⚠“ und „✕“ sind es auch in Räumen, die die Einstellung noch nicht kennen. */
+export const extraOn = (cfg, k) => (k === 'oneway' || k === 'drop' ? cfg?.extras?.[k] !== false : !!cfg?.extras?.[k]);
+
+// Übergabe: Wie viel kann unser Agent hier allein – mit dem, was er heute weiß? Statt Story Points fünf Stufen.
+// Bereit ist ein Item nie für sich, sondern nur für einen Empfänger mit seinem Kontext. Deshalb zwei Teile:
+//   GUARDS (Leitplanken) gelten für alle Items und werden einmal je Sitzung geprüft: Steht das, wo der Agent liest?
+//   BRIEF (Steckbrief) ist je Item: Ziel, Grenzen, Prüfweg, „Frag, wenn …“. Er geht mit in die Übergabe-Liste.
+// Höchstens Stufe 2 (Menschen prüfen alles), solange ⚠ liegt, Leitplanken fehlen oder kein Prüfweg da ist.
+export const LEVELS = [
+  { v: '0', name: 'Selbst', long: 'Wir machen es selbst. Hier zählen Urteil, Beziehung oder Verantwortung.' },
+  { v: '1', name: 'Vorschlag', long: 'Der Agent entwirft. Wir entscheiden und bauen.' },
+  { v: '2', name: 'Prüfen', long: 'Der Agent baut. Wir prüfen alles, bevor es live geht.' },
+  { v: '3', name: 'Stichprobe', long: 'Der Agent baut, die Prüfungen laufen automatisch. Wir schauen in Stichproben.' },
+  { v: '4', name: 'Abgeben', long: 'Der Agent macht es allein. Wir erfahren davon und können zurückdrehen.' },
+];
+/** Höchste Stufe, wenn jemand „⚠“ gespielt hat: Was sich nicht zurückdrehen lässt, prüfen Menschen ganz. */
+export const ONEWAY_MAX = '2';
+export const levelOf = (v) => LEVELS.find((l) => l.v === v) || null;
+
+/** Leitplanken: gelten für alle Items. Fehlt eine, ist das Aufschreiben die erste Aufgabe – bis dahin höchstens Stufe 2. */
+export const GUARDS = [
+  { k: 'sec', name: 'Sicherheit', long: 'Was der Agent nie tut: Zugangsdaten, echte Kundendaten, fremde Systeme.' },
+  { k: 'checks', name: 'Prüfungen', long: 'Tests oder Prüfskripte laufen automatisch. Er kann sich selbst prüfen.' },
+  { k: 'integ', name: 'Integration', long: 'Der Weg ins Produkt ist klar: Branch, Review, wer übernimmt.' },
+  { k: 'rights', name: 'Rechte', long: 'Was er allein darf: committen, deployen, löschen?' },
+  { k: 'decide', name: 'Entscheidungen', long: 'Konventionen und Geschmack stehen aufgeschrieben, zum Beispiel in einer AGENTS.md.' },
+];
+/** Steckbrief je Item: das, was einer klassischen Story für einen Agenten fehlt. */
+export const BRIEF = [
+  { k: 'goal', name: 'Ziel', ph: 'Was soll sich ändern? Woran merken wir es?' },
+  { k: 'bounds', name: 'Grenzen', ph: 'Was bleibt unangetastet?' },
+  { k: 'check', name: 'Prüfweg', ph: 'Wer oder was prüft das Ergebnis?' },
+  { k: 'ask', name: 'Frag, wenn …', ph: '… er das Datenmodell ändern müsste' },
+];
+/** Ab dieser Stufe prüfen keine Menschen mehr alles – dann braucht es einen Prüfweg. */
+export const CHECK_FROM = '3';
+export const guardCount = (est) => GUARDS.filter((g) => est?.guard?.[g.k]).length;
+export const guardOk = (est) => guardCount(est) === GUARDS.length;
+/** Steht das Pflichtfeld im Steckbrief bzw. in der Wette (Übergabe: Prüfweg, Wert-Check: Signal)? */
+export const hasCheck = (it, mid = 'handover') => { const k = briefOf(mid)?.need?.k; return !k || !!String(it?.brief?.[k] || '').trim(); };
+export const briefCount = (it, mid = 'handover') => (briefOf(mid)?.fields || []).filter((b) => String(it?.brief?.[b.k] || '').trim()).length;
+/** Übergabe: Stufe ab 3, aber kein Prüfweg. Wert-Check: eingestuft, aber kein Signal. */
+export function needsCheck(it, mid = 'handover') {
+  const need = briefOf(mid)?.need;
+  return !!need && !!cardOf(mid, it?.est) && +it.est >= +need.from && !hasCheck(it, mid);
+}
+/** Deckel für den Vorschlag der Übergabe: höchstens Stufe 2, solange Leitplanken oder Prüfweg fehlen. */
+export function handoverCap(it, est) {
+  const why = [];
+  if (!guardOk(est)) why.push('guard');
+  if (!hasCheck(it)) why.push('check');
+  return why.length ? { max: '2', why } : null;
+}
+
+// Wert-Check: Woher wissen wir, dass es gebraucht wird? Statt Story Points fünf Belegstufen.
+// Gesagt ist nicht gesehen: Ein Wunsch ist Stufe 1, beobachtetes Verhalten Stufe 2.
+// Aus der Stufe folgt der nächste Schritt (next): unter 2 erst lernen, ab 3 bauen. „✕“ heißt lassen.
+// Je Item eine kleine Wette (BET): für wen, woran merken wir es, kleinster Versuch, wann schauen wir nach.
+export const EVIDENCE = [
+  { v: '0', name: 'Vermutung', long: 'Wir glauben, dass es hilft. Gesehen hat es niemand.', next: 'learn' },
+  { v: '1', name: 'Gewünscht', long: 'Jemand hat danach gefragt. Ob es das Problem löst, wissen wir nicht.', next: 'learn' },
+  { v: '2', name: 'Beobachtet', long: 'Wir haben das Problem bei echten Nutzer:innen gesehen.', next: 'try' },
+  { v: '3', name: 'Erprobt', long: 'Ein kleiner Versuch mit echten Nutzer:innen hat es bestätigt.', next: 'build' },
+  { v: '4', name: 'Gemessen', long: 'Zahlen aus echter Nutzung zeigen den Wert.', next: 'build' },
+];
+export const NEXT = {
+  learn: { k: 'learn', name: 'Lernen', long: 'Erst herausfinden, ob es gebraucht wird: zuschauen, nachfragen, eine Attrappe zeigen.' },
+  try: { k: 'try', name: 'Probieren', long: 'Klein bauen, echten Nutzer:innen geben, das Signal messen.' },
+  build: { k: 'build', name: 'Bauen', long: 'Der Bedarf ist belegt. Bauen und weiter messen.' },
+  drop: { k: 'drop', name: 'Lassen', long: 'Würden wir heute nicht anfangen. Von der Liste nehmen.' },
+};
+export const NEXT_ORDER = ['build', 'try', 'learn', 'drop'];
+export const BET = [
+  { k: 'who', name: 'Für wen', ph: 'Wer hat das Problem? Wo haben wir es gesehen?' },
+  { k: 'signal', name: 'Signal', ph: 'Woran merken wir, dass es wirkt? Eine Zahl oder eine Beobachtung.' },
+  { k: 'probe', name: 'Kleinster Versuch', ph: 'Was lernen wir in ein paar Tagen, bevor wir groß bauen?' },
+  { k: 'when', name: 'Nachschauen', ph: 'Wann und wo? Zum Beispiel im Review in vier Wochen.' },
+];
+
+// Einstufen statt Schätzen: Methoden mit benannten Karten (cards) statt Zahlen-Skala – Übergabe und Wert-Check.
+// Die Werte sind Ziffern, aber keine Mengen: keine Summe, im Zweifel die vorsichtigere Karte (unterer Median).
+// brief = was je Item festgehalten wird; need = welches Feld ab welcher Stufe nicht fehlen darf.
+export const cardsOf = (mid) => METHODS[mid]?.cards || null;
+export const cardOf = (mid, v) => cardsOf(mid)?.find((c) => c.v === v) || null;
+export const briefOf = (mid) => METHODS[mid]?.brief || null;
+/** Nächster Schritt beim Wert-Check: aus der Stufe, „✕“ heißt lassen. */
+export const nextOf = (mid, v) => (!METHODS[mid]?.next ? null : v === EXTRAS.drop.v ? NEXT.drop : NEXT[cardOf(mid, v)?.next] || null);
+/** Welcher Rubrik eine Methode gehört (est = Schätzen, decide = Ausrichten). */
+export const methodKind = (id) => METHODS[id]?.kind || 'est';
+
+/** Ergebnis zum Lesen: „2 · Prüfen“, „2 · Beobachtet“, „✕ · Lassen“ – sonst der Wert. */
+export function estText(cfg, v) {
+  const c = cardOf(cfg?.method, v);
+  if (c) return `${v} · ${c.name}`;
+  if (v === EXTRAS.drop.v && METHODS[cfg?.method]?.next) return `${v} · ${EXTRAS.drop.label}`;
+  return v ?? '';
+}
 
 // WSJF: je Spalte relativ, das kleinste Item bekommt die kleinste Stufe. Zwei Skalen, gleiche Rechnung:
 //   safe   = modifizierte Fibonacci-Folge nach SAFe
@@ -53,10 +157,12 @@ export const WSJF_DIMS = [
 ];
 export const dimOf = (id) => WSJF_DIMS.find((d) => d.id === id) || null;
 
-export const DEFAULT_CFG = { method: 'poker', scale: 'fib', range: [0, 6], wsjfScale: 'safe', extras: { unsure: true, big: true, coffee: true }, named: true, modVotes: false, timebox: 3 };
+export const DEFAULT_CFG = { method: 'poker', scale: 'fib', range: [0, 6], wsjfScale: 'safe', extras: { unsure: true, big: true, coffee: true, oneway: true }, named: true, modVotes: false, timebox: 3 };
 
-/** Werte der Skala im gewählten Bereich. */
+/** Werte der Skala im gewählten Bereich. Die Übergabe hat feste Stufen statt einer Skala. */
 export function scaleValues(cfg) {
+  const cards = cardsOf(cfg.method);
+  if (cards) return cards.map((c) => c.v);
   const sc = SCALES[cfg.scale] || SCALES.fib;
   const [a, b] = cfg.range || sc.def;
   return sc.values.slice(Math.max(0, a), Math.min(sc.values.length - 1, b) + 1);
@@ -65,7 +171,7 @@ export function scaleValues(cfg) {
 /** Karten auf der Hand beim Planning Poker. */
 export function deckOf(cfg) {
   const d = scaleValues(cfg);
-  for (const k of ['unsure', 'big', 'coffee']) if (cfg.extras?.[k]) d.push(EXTRAS[k].v);
+  for (const k of extrasOf(cardsOf(cfg.method) ? cfg.method : 'poker')) if (extraOn(cfg, k)) d.push(EXTRAS[k].v);
   return d;
 }
 
@@ -83,13 +189,13 @@ export function bucketsOf(cfg, dim = 'est') {
 
 export const scaleLabel = (cfg) => {
   const vals = scaleValues(cfg);
-  return `${(SCALES[cfg.scale] || SCALES.fib).short} ${vals[0]}–${vals[vals.length - 1]}`;
+  return `${cardsOf(cfg.method) ? METHODS[cfg.method].cardsLabel || 'Stufen' : (SCALES[cfg.scale] || SCALES.fib).short} ${vals[0]}–${vals[vals.length - 1]}`;
 };
 
 const NUM = { '½': 0.5 };
 export const numOf = (v) => (v in NUM ? NUM[v] : /^\d+(\.\d+)?$/.test(String(v)) ? +v : null);
-export const isNumericScale = (cfg) => cfg.scale !== 'tshirt';
-
+/** Lassen sich die Werte addieren? Stufen (Übergabe, Wert-Check) sind Zahlen, aber keine Mengen. */
+export const isNumericScale = (cfg) => cfg.scale !== 'tshirt' && !cardsOf(cfg.method);
 /** Summe der Schätzungen (nur Zahlen-Skalen). */
 export function sumOf(values) {
   let s = 0, n = 0;
@@ -100,28 +206,38 @@ export function sumOf(values) {
 /**
  * Auswertung einer Poker-Runde. Kein Durchschnitt: Der läge oft zwischen den Karten
  * und ließe Ausreißer das Ergebnis verzerren. Stattdessen: häufigster Wert, sonst oberer Median.
+ * Methoden mit Stufen (Übergabe, Wert-Check): Im Zweifel die vorsichtigere Stufe, also der untere Median.
+ * Übergabe: Hat jemand „⚠“ gespielt, höchstens Stufe 2. cap (handoverCap) deckelt zusätzlich; uncapped ist der Vorschlag ohne Deckel.
+ * Wert-Check: Hat jemand „✕“ gespielt, heißt das Ergebnis „Lassen?“ – erst reden. Nur „✕“ auf dem Tisch: Vorschlag ✕.
  */
-export function pokerStats(values, cfg) {
+export function pokerStats(values, cfg, cap = null) {
   const scale = scaleValues(cfg);
   const idx = (v) => scale.indexOf(v);
   const cards = values.filter((v) => idx(v) >= 0).sort((a, b) => idx(a) - idx(b));
-  const special = { '?': 0, '∞': 0, '☕': 0 };
+  const special = { '?': 0, '∞': 0, '☕': 0, '⚠': 0, '✕': 0 };
   values.forEach((v) => { if (v in special) special[v]++; });
   const count = {};
   cards.forEach((v) => { count[v] = (count[v] || 0) + 1; });
-  if (!cards.length) return { n: 0, cards, count, special, verdict: values.length ? 'special' : 'none', suggest: special['∞'] ? '∞' : null, outliers: [] };
+  const careful = !!cardsOf(cfg.method);
+  if (!cards.length) return { n: 0, cards, count, special, verdict: !values.length ? 'none' : special['✕'] ? 'drop' : 'special', suggest: special['∞'] ? '∞' : special['✕'] ? '✕' : null, outliers: [], careful };
   const lo = idx(cards[0]), hi = idx(cards[cards.length - 1]);
   const spread = hi - lo;
   const top = Math.max(...Object.values(count));
   const modes = Object.keys(count).filter((v) => count[v] === top);
-  const suggest = modes.length === 1 && top > 1 ? modes[0] : cards[Math.floor(cards.length / 2)];
-  const verdict = spread === 0 ? 'same' : spread === 1 ? 'close' : 'apart';
+  let suggest = modes.length === 1 && top > 1 ? modes[0] : cards[careful ? Math.ceil(cards.length / 2) - 1 : Math.floor(cards.length / 2)];
+  const uncapped = suggest;
+  if (careful && special['⚠'] && idx(suggest) > idx(ONEWAY_MAX)) suggest = ONEWAY_MAX;
+  if (careful && cap?.max && idx(suggest) > idx(cap.max)) suggest = cap.max;
+  let verdict = spread === 0 ? 'same' : spread === 1 ? 'close' : 'apart';
+  if (careful && special['⚠'] && verdict !== 'apart') verdict = 'oneway'; // nicht „Einig“, solange jemand ⚠ sagt
+  else if (careful && special['✕'] && verdict !== 'apart') verdict = 'drop'; // nicht „Einig“, solange jemand lassen will
+  else if (careful && verdict !== 'apart' && suggest !== uncapped) verdict = 'capped'; // einig über 2, aber Leitplanken oder Prüfweg fehlen
   // Ausreißer: höchster und niedrigster Wert – außer, die Mehrheit liegt genau dort.
   const ends = [cards[0], cards[cards.length - 1]];
   // Ausreißer = Extreme in der Minderheit. Ist das Team gespalten (z. B. 3,3,13,13), erklären beide Lager.
   const minority = ends.filter((x) => count[x] < top || top === 1);
   const outliers = verdict === 'apart' ? (minority.length ? minority : ends) : [];
-  return { n: cards.length, cards, count, special, lo: cards[0], hi: cards[cards.length - 1], spread, suggest, verdict, outliers };
+  return { n: cards.length, cards, count, special, lo: cards[0], hi: cards[cards.length - 1], spread, suggest, uncapped, verdict, outliers, careful };
 }
 
 export const VERDICT = {
@@ -129,6 +245,9 @@ export const VERDICT = {
   close: { t: 'Nah beieinander', s: 'Kurz abgleichen, dann den Vorschlag übernehmen.' },
   apart: { t: 'Auseinander', s: 'Ausreißer erklären lassen. Dann Runde wiederholen.' },
   special: { t: 'Keine Zahl', s: 'Nur Sonderkarten. Erst klären, dann neu schätzen.' },
+  oneway: { t: 'Einbahnstraße?', s: 'Wer ⚠ gespielt hat, erzählt zuerst. Dann entscheiden: höchstens Stufe 2 – oder Runde wiederholen.' },
+  capped: { t: 'Gedeckelt', s: 'Mehr ginge, aber etwas fehlt. Erst nachliefern – oder bewusst höher übernehmen.' },
+  drop: { t: 'Lassen?', s: 'Wer ✕ gespielt hat, erzählt zuerst. Dann entscheiden: lassen – oder eine Stufe übernehmen.' },
   none: { t: 'Keine Karten', s: 'Niemand hat gewählt.' },
 };
 
@@ -164,31 +283,51 @@ export function resultOrder(items, rank, isW) {
 /**
  * Kennzahlen für einen Teil der Ergebnis-Liste (über bzw. unter dem Strich).
  * Zahlen-Skalen: Anzahl und Summe. T-Shirt: nur Anzahl. WSJF: Summe der Jobgrößen. Reife-Check: wie viele bereit.
+ * Übergabe: keine Summe – wie viele an Agenten gehen, mit ⚠ und ohne Prüfweg. Eine Summe aus Gewichten täuschte
+ * Genauigkeit vor und übersähe den größten Aufwand: Kontext nachliefern.
+ * Wert-Check: keine Summe – wie viele belegt sind (ab Stufe 2), was erst gelernt werden muss, was gelassen wird.
  */
 export function sliceStats(items, cfg, methodId) {
-  const isW = methodId === 'wsjf', isD = methodId === 'dor';
-  const numeric = isW || (!isD && isNumericScale(cfg));
+  const isW = methodId === 'wsjf', isD = methodId === 'dor', isH = methodId === 'handover', isV = methodId === 'value';
+  const graded = !!cardsOf(methodId);
+  const numeric = isW || (!isD && !graded && isNumericScale(cfg));
   const vals = isD ? [] : items.map((i) => (isW ? i.wsjf?.size : i.est) ?? null);
   const nums = vals.map(numOf).filter((x) => x !== null);
   const mats = items.map((i) => maturity(i, cfg.dor).level);
+  const card = (v) => cardOf(methodId, v);
   return {
-    n: items.length, isD,
-    sum: numeric && nums.length ? Math.round(nums.reduce((a, b) => a + b, 0) * 10) / 10 : null, // ohne eine einzige Zahl kein „Σ 0“
-    unit: isW ? 'Größe' : numeric ? 'SP' : '',
-    noNum: isD ? 0 : vals.filter((v) => (numeric ? numOf(v) === null : !v || v === '?' || v === '∞')).length,
+    n: items.length, isD, isH, isV,
+    // ohne eine einzige Zahl kein „Σ 0“
+    sum: numeric && nums.length ? Math.round(nums.reduce((a, b) => a + b, 0) * 10) / 10 : null,
+    unit: isW ? 'Größe' : graded ? 'Stufe' : numeric ? 'SP' : '',
+    agents: isH ? items.filter((i) => card(i.est) && i.est !== '0').length : 0,
+    oneway: isH ? items.filter((i) => i.oneway && card(i.est)).length : 0,
+    backed: isV ? items.filter((i) => card(i.est) && +i.est >= 2).length : 0,
+    learn: isV ? items.filter((i) => card(i.est)?.next === 'learn').length : 0,
+    drop: isV ? items.filter((i) => i.est === EXTRAS.drop.v).length : 0,
+    noCheck: graded ? items.filter((i) => needsCheck(i, methodId)).length : 0,
+    miss: briefOf(methodId)?.need?.miss || '',
+    noNum: isD ? 0 : vals.filter((v) => (graded ? !card(v) && !(isV && v === EXTRAS.drop.v) : numeric ? numOf(v) === null : !v || v === '?' || v === '∞')).length,
     ready: mats.filter((l) => l === 'ready').length,
     notReady: items.filter((it, k) => it.state === 'notready' || mats[k] === 'not').length,
+    nrLabel: METHODS[methodId]?.notReady || 'nicht bereit',
   };
 }
 
 /** Kurztext zu sliceStats: „7 Items · Σ 34“ plus Warnungen („1 ohne Punkte“). */
 export function sliceText(st) {
   const main = [`${st.n} ${st.n === 1 ? 'Item' : 'Items'}`];
-  if (st.sum !== null) main.push(`Σ ${st.unit === 'Größe' ? 'Größe ' : ''}${String(st.sum).replace('.', ',')}`);
+  if (st.sum !== null) main.push(`Σ ${st.unit === 'SP' || !st.unit ? '' : `${st.unit} `}${String(st.sum).replace('.', ',')}`);
   if (st.isD) main.push(`${st.ready} bereit`);
+  if (st.isH) main.push(`${st.agents} an Agenten`);
+  if (st.isV) main.push(`${st.backed} belegt`);
   const warns = [];
-  if (st.noNum) warns.push(`${st.noNum} ohne ${st.unit === 'SP' ? 'Punkte' : 'Größe'}`);
-  if (st.notReady) warns.push(`${st.notReady} nicht bereit`);
+  if (st.oneway) warns.push(`${st.oneway} ⚠ Einbahnstraße`);
+  if (st.learn) warns.push(`${st.learn} erst lernen`);
+  if (st.drop) warns.push(`${st.drop} ✕ Lassen`);
+  if (st.noCheck) warns.push(`${st.noCheck} ${st.miss}`);
+  if (st.noNum) warns.push(`${st.noNum} ohne ${{ SP: 'Punkte', Stufe: 'Stufe' }[st.unit] || 'Größe'}`);
+  if (st.notReady) warns.push(`${st.notReady} ${st.nrLabel}`);
   return { main: main.join(' · '), warns };
 }
 
@@ -239,6 +378,26 @@ const ART = {
     <path d="m56 40 4 4 8-8" style="stroke:var(--ok)" stroke-width="2.6"/><path d="M76 40h28"/>
     <path d="m56 60 4 4 8-8" style="stroke:var(--ok)" stroke-width="2.6"/><path d="M76 60h22"/>
     <path d="M57 77l9 9M66 77l-9 9" style="stroke:var(--accent)" stroke-width="2.6"/><path d="M76 82h26"/>`),
+  // Ein Mensch reicht einem Agenten eine Karte: Stufe 2.
+  handover: svg(`
+    <circle cx="32" cy="42" r="11" style="fill:var(--sand-note)" stroke="none"/>
+    <path d="M12 96c0-15 9-26 20-26s20 11 20 26z" style="fill:var(--sand-note)" stroke="none"/>
+    <rect x="109" y="32" width="34" height="28" rx="8" style="fill:var(--ink)" stroke="none"/>
+    <circle cx="120" cy="46" r="3" style="fill:var(--mint-note)" stroke="none"/><circle cx="132" cy="46" r="3" style="fill:var(--mint-note)" stroke="none"/>
+    <path d="M126 32v-8"/><circle cx="126" cy="21" r="3" style="fill:var(--accent);stroke:var(--accent)"/>
+    <path d="M107 96c0-15 8-26 19-26s19 11 19 26z" style="fill:var(--ink)" stroke="none"/>
+    <g transform="rotate(-8 80 62)"><rect x="64" y="40" width="32" height="44" rx="5" style="fill:var(--mint-note)" stroke="none"/>${txt(80, 69, '2')}</g>
+    <path d="M58 26c12-9 32-9 44 0" style="stroke:var(--accent)"/><path d="M96 21l6 5-7 3" style="stroke:var(--accent)"/>`),
+  // Gesagt ist nicht gesehen: links die Sprechblase, rechts das Auge, dazwischen die Karte: Stufe 2, beobachtet.
+  value: svg(`
+    <path d="M14 22a8 8 0 0 1 8-8h34a8 8 0 0 1 8 8v14a8 8 0 0 1-8 8H33l-10 9v-9a9 9 0 0 1-9-8z" style="fill:var(--lilac-note)" stroke="none"/>
+    <circle cx="29" cy="29" r="2.4" style="fill:var(--ink)" stroke="none"/><circle cx="39" cy="29" r="2.4" style="fill:var(--ink)" stroke="none"/><circle cx="49" cy="29" r="2.4" style="fill:var(--ink)" stroke="none"/>
+    <circle cx="32" cy="72" r="10" style="fill:var(--sand-note)" stroke="none"/>
+    <path d="M13 106c0-14 8-23 19-23s19 9 19 23z" style="fill:var(--sand-note)" stroke="none"/>
+    <path d="M98 38c8-11 17-15 26-15s18 4 26 15c-8 11-17 15-26 15s-18-4-26-15z" style="fill:var(--paper-note)"/>
+    <circle cx="124" cy="38" r="7" style="fill:var(--ink)" stroke="none"/><circle cx="126.5" cy="35.5" r="2" style="fill:var(--paper-note)" stroke="none"/>
+    <path d="M116 60c-3 7-8 11-14 13" style="stroke:var(--accent)"/><path d="M101 68l1 6 6-1" style="stroke:var(--accent)"/>
+    <g transform="rotate(8 84 82)"><rect x="68" y="60" width="32" height="44" rx="5" style="fill:var(--mint-note)" stroke="none"/>${txt(84, 89, '2')}</g>`),
 };
 
 /* ---------- Methoden ---------- */
@@ -274,6 +433,7 @@ export const METHODS = {
     about: 'Ein Item nach dem anderen. Erst verstehen, dann wählt jede:r still eine Karte. Gemeinsam aufdecken. Die Ausreißer erklären, dann Runde wiederholen – bis wir nah beieinander sind.',
     rules: ['Erst verstehen, dann schätzen. Fragen vor der ersten Runde.', 'Jede:r wählt geheim. Aufgedeckt wird gemeinsam.', 'Wir schätzen relativ: Größe im Vergleich, nicht Stunden.', 'Ausreißer zuerst: höchste und niedrigste Karte erklären.', 'Nie den Durchschnitt nehmen. Lieber Runde wiederholen.'],
     modTips: ['Items vorher sortieren: das Wichtigste zuerst.', 'Eine Referenz-Story nennen, die alle kennen („Das war eine 3“).', 'Du moderierst, du schätzt nicht – außer du baust mit.', 'Product Owner erklärt und beantwortet Fragen, schätzt aber nicht mit.', 'Nach 3 Runden ohne Einigung: höheren Wert nehmen oder zurückstellen.'],
+    stuck: 'Runde 3: Höheren Wert nehmen oder zurückstellen.',
     steps: [
       RULES({ cue: ['Ziel nennen: Welche Items schätzen wir heute?', 'Referenz-Story nennen, die alle kennen.', 'Regeln vorlesen. Fragen klären.'] }),
       { key: 'poker', type: 'poker', title: 'Schätzen', min: 3, perItem: true,
@@ -344,9 +504,79 @@ export const METHODS = {
     ],
     art: ART.dor,
   },
+
+  // Rubrik „Ausrichten“ (kind: 'decide'). Mechanik wie Planning Poker, Karten mit Namen (cards) statt Skala.
+  // Eigene Texte: notReady (+ Title), unsure (Zusatz zu „?“), verb, confQ, cutUp, cutHint. brief = Feldsatz je Item.
+
+  // Nicht „Wie groß?“, sondern „Wie viel trauen wir einem Agenten zu?“. Karten: LEVELS, dazu Leitplanken (GUARDS) und Steckbrief (BRIEF).
+  handover: {
+    id: 'handover', kind: 'decide', name: 'Übergabe', alias: 'Was geben wir an Agenten ab?', level: 2, levelLabel: 'Mittel', scope: 'Stories & Epics', pace: '≈ 4 min pro Item', fresh: true,
+    cards: LEVELS, cardsLabel: 'Stufen', extras: ['unsure', 'oneway', 'coffee'],
+    special: { k: 'oneway', long: `Lässt sich nicht zurückdrehen. Dann höchstens Stufe ${ONEWAY_MAX}.` },
+    brief: { name: 'Steckbrief', fields: BRIEF, icon: 'hand', need: { k: 'check', from: CHECK_FROM, miss: 'ohne Prüfweg' },
+      foot: `Geht mit in die Übergabe-Liste. Ohne Namen. Ab Stufe ${CHECK_FROM} braucht es einen Prüfweg.` },
+    tagline: 'Was geben wir an Agenten ab – und was behalten wir bewusst?',
+    about: 'Nicht „Wie groß ist das?“, sondern „Wie viel kann unser Agent hier allein – mit dem, was er heute weiß?“. Zuerst prüft das Team einmal die Leitplanken, die für alle Items gelten. Dann Item für Item: Jede:r wählt geheim eine Stufe, von 0 (machen wir selbst) bis 4 (der Agent macht es allein). Gemeinsam aufdecken, Ausreißer zuerst. Ein kurzer Steckbrief hält fest, was der Agent mitbekommt: Ziel, Grenzen, Prüfweg und wann er fragen soll.',
+    rules: ['Erst die Absicht: Was soll sich ändern, woran merken wir es?', 'Wir stufen für unseren Agenten ein, mit dem, was er heute weiß.', 'Ausreißer zuerst: Umkehrbar? Prüfbar? Kontext lesbar? Urteil nötig?', 'Höchstens Stufe 2, solange ⚠ liegt, Leitplanken fehlen oder kein Prüfweg da ist.', 'Steckbrief füllen. Fehlt Kontext: zurückstellen und nachliefern.'],
+    modTips: ['Für Teams, die mit Coding-Agenten arbeiten oder damit anfangen.', 'Wer baut und prüft, stuft ein. Product Owner erklärt die Absicht.', 'Verschiedene Karten sind der Wert dieser Runde: Dort liegen Vertrauen, Risiko und fehlendes Wissen.', 'Fehlen Leitplanken, ist Aufschreiben die erste Aufgabe – nicht Abgeben.', 'Nach ein paar Wochen in der Retro: Wo zu viel, wo zu wenig abgegeben? Was mussten wir zweimal erklären?'],
+    stuck: 'Runde 3: Vorsichtigere Stufe nehmen oder Kontext nachliefern.',
+    notReady: 'Kontext fehlt',
+    notReadyTitle: 'Dem Agenten fehlt Kontext. Erst nachliefern, dann einstufen.',
+    unsure: 'Absicht unklar oder Kontext fehlt',
+    unsureHint: 'oder es fehlt Kontext',
+    verb: 'eingestuft',
+    confQ: 'Trauen wir uns diese Übergabe zu?',
+    cutUp: 'Über dem Strich: Das können wir verantworten',
+    cutHint: 'Der Strich trennt, was ihr jetzt abgebt und verantworten könnt, vom Rest. Am Strich steht, wie viel davon an Agenten geht – und wo noch ein Prüfweg fehlt.',
+    steps: [
+      RULES({ cue: ['Leitplanken prüfen: Was steht, wo der Agent es liest?', 'Die fünf Stufen zeigen. ⚠ erklären.', 'Regeln vorlesen. Fragen klären.'] }),
+      { key: 'handover', type: 'poker', title: 'Einstufen', min: 4, perItem: true,
+        hint: 'Absicht verstehen. Stufe wählen. Steckbrief füllen.',
+        cue: ['PO erklärt die Absicht. Kontext fehlt? Zurückstellen.', 'Alle wählen still. Aufdecken, Ausreißer zuerst.', 'Steckbrief füllen, dann übernehmen.'] },
+      CLOSE({ hint: 'Ergebnis anschauen. Trauen wir uns das zu?',
+        cue: ['Was behalten wir, was geben wir ab?', 'Strich: Was können wir verantworten?', 'Übergabe-Liste sichern. In der Retro nachjustieren.'] }),
+    ],
+    art: ART.handover,
+  },
+
+  // Nicht „Wie groß?“, sondern „Woher wissen wir, dass es gebraucht wird?“. Karten: EVIDENCE, dazu „✕ Lassen“ und die Wette (BET).
+  value: {
+    id: 'value', kind: 'decide', name: 'Wert-Check', alias: 'Woher wissen wir, dass es gebraucht wird?', level: 1, levelLabel: 'Einfach', scope: 'Ideen & Epics', pace: '≈ 3 min pro Item', fresh: true,
+    cards: EVIDENCE, cardsLabel: 'Belege', extras: ['unsure', 'drop', 'coffee'], next: true,
+    special: { k: 'drop', long: NEXT.drop.long },
+    brief: { name: 'Wette', fields: BET, icon: 'eye', need: { k: 'signal', from: '0', miss: 'ohne Signal' },
+      foot: 'Geht mit ins Ergebnis. Ohne Namen. Jede Wette braucht ein Signal.' },
+    tagline: 'Woher wissen wir, dass das jemand braucht – und was lernen wir als Nächstes?',
+    about: 'Nicht „Wie groß ist das?“, sondern „Woher wissen wir, dass es gebraucht wird?“. Wenn Bauen billig wird, ist das die teure Frage. Jede:r wählt geheim eine Karte, von 0 (Vermutung) bis 4 (gemessen). Gemeinsam aufdecken, Ausreißer zuerst: Oft weiß jemand etwas, das die anderen nicht wissen. Dann eine kleine Wette: für wen, woran wir es merken, wann wir nachschauen.',
+    rules: ['Erst der Bedarf: Wessen Problem löst das?', 'Gesagt ist nicht gesehen. Ein Wunsch ist Stufe 1, beobachtetes Verhalten Stufe 2.', 'Ausreißer zuerst: Was hast du gesehen, das wir nicht kennen?', 'Unter Stufe 2 nicht bauen, sondern lernen: der kleinste Versuch.', 'Jede Wette bekommt ein Signal und einen Termin zum Nachschauen.'],
+    modTips: ['Für Refinement, Planung und Kickoffs: wenn mehr Ideen da sind als Zeit.', 'Wer nah an Nutzer:innen ist, gehört an den Tisch: Support, Vertrieb, UX.', 'Verschiedene Karten heißen meist: Jemand weiß etwas. Erst zuhören, dann neu wählen.', '„✕ Lassen“ ist ein gutes Ergebnis. Was nicht gebaut wird, kostet nichts.', 'Signal und Termin gehören ins Review. Dort zeigt sich, ob die Wette aufging.'],
+    stuck: 'Runde 3: Die niedrigere Stufe nehmen und den kleinsten Versuch planen.',
+    notReady: 'Bedarf unklar',
+    notReadyTitle: 'Unklar, wessen Problem das ist. Erst klären, dann einstufen.',
+    unsure: 'Unklar, wessen Problem das ist',
+    unsureHint: 'oder es ist unklar, wessen Problem das ist',
+    verb: 'eingestuft',
+    confQ: 'Setzen wir auf die richtigen Dinge?',
+    cutUp: 'Über dem Strich: Darauf setzen wir jetzt',
+    cutHint: 'Der Strich trennt, worauf ihr jetzt setzt, vom Rest. Am Strich steht, wie viel davon belegt ist – und was ihr erst lernen müsst.',
+    steps: [
+      RULES({ cue: ['Ziel nennen: Worauf setzen wir als Nächstes?', 'Die fünf Stufen zeigen. „Gesagt ist nicht gesehen“ betonen.', 'Regeln vorlesen. Fragen klären.'] }),
+      { key: 'value', type: 'poker', title: 'Einstufen', min: 3, perItem: true,
+        hint: 'Bedarf klären. Stufe wählen. Wette festhalten.',
+        cue: ['PO erzählt: Wessen Problem löst das?', 'Alle wählen still. Aufdecken, Ausreißer zuerst.', 'Wette füllen: Signal und Nachschauen. Dann übernehmen.'] },
+      CLOSE({ hint: 'Ergebnis anschauen. Setzen wir auf die richtigen Dinge?',
+        cue: ['Was bauen wir, was lernen wir erst, was lassen wir?', 'Strich: Worauf setzen wir jetzt?', 'Signale und Termine ins Review mitnehmen.'] }),
+    ],
+    art: ART.value,
+  },
 };
 
-export const METHOD_ORDER = ['poker', 'bucket', 'wsjf', 'dor'];
+// Ausrichten: erst der Wert-Check (Lohnt es sich?), dann die Übergabe (Wer macht es?).
+export const METHOD_ORDER = ['poker', 'bucket', 'wsjf', 'dor', 'value', 'handover'];
+/** Methoden einer Rubrik (est | decide), in der Reihenfolge der Karten. */
+export const methodsOf = (kind) => METHOD_ORDER.filter((id) => methodKind(id) === kind);
+/** Startmethode einer Rubrik. Für Retro-Räume bleibt Planning Poker voreingestellt. */
+export const firstMethod = (kind) => methodsOf(kind)[0] || METHOD_ORDER[0];
 export const methodLabel = (m) => (m?.alias && m.id === 'bucket' ? `${m.name} · ${m.alias}` : m?.name || '');
 
 /** Für die Abschluss-Bewertung beim Schätzen: Confidence Vote („Fist of Five“). */
@@ -358,4 +588,4 @@ export const CONFIDENCE = [
   [5, 'Felsenfest'],
 ];
 
-export const ICON_OF = { poker: 'cards', bucket: 'bucket', wsjf: 'scale', dor: 'clipboard' };
+export const ICON_OF = { poker: 'cards', bucket: 'bucket', wsjf: 'scale', dor: 'clipboard', handover: 'hand', value: 'eye' };

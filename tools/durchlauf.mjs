@@ -1,5 +1,5 @@
 // Automatischer Durchlauf: Im Proberaum (public/js/practice.js) wird eine Retro (Start, Stop, Continue) und eine
-// Schätzung (Planning Poker) von Anfang bis Ende durchgespielt, ohne Browser. Braucht Node ab Version 20, sonst nichts.
+// Schätzung (Planning Poker, Übergabe) von Anfang bis Ende durchgespielt, ohne Browser. Braucht Node ab Version 20, sonst nichts.
 //
 //   node tools/durchlauf.mjs                 prüft public/js
 //   node tools/durchlauf.mjs --js <ordner>   prüft einen anderen Ordner, z. B. eine absichtlich kaputte Kopie
@@ -108,7 +108,8 @@ const mod = (f) => import(pathToFileURL(join(tmp, 'js', f)).href);
 const { openPractice } = await mod('practice.js');
 const { project } = await mod('host.js');
 const { FLOWS } = await mod('flows.js');
-const { pokerStats } = await mod('estimate.js');
+const { pokerStats, deckOf, sliceStats, sliceText, resultOrder, handoverCap, guardCount, guardOk, needsCheck, nextOf } = await mod('estimate.js');
+const { handoverMarkdown, estMarkdown, estCsv } = await mod('export-est.js');
 
 /* ---------- Prüfhilfen ---------- */
 
@@ -396,12 +397,233 @@ async function poker({ scale, named }) {
   }
 }
 
+/* ---------- Ausrichten: Übergabe ---------- */
+
+// Der Proberaum kennt nur Planning Poker. Für diese Läufe macht der Test ihn zur Rubrik „Ausrichten“ und öffnet ihm
+// eine Methode daraus: gleicher Tisch, andere Karten. Das erfundene Team legt dieselben Plätze wie beim Poker,
+// hier sind es Stufen 0–4 (WEB-12: 2, 2, 2, 3 · WEB-17: erst 3, 3, 2, 4, dann 4, 4, 3, 4 · WEB-23: nur „?“).
+function ausrichten(flow) {
+  const r = proberaum('est');
+  Object.assign(r.s, { kind: 'decide' });
+  r.s.practice.flow = flow;
+  return r;
+}
+
+async function uebergabe() {
+  const r = ausrichten('handover');
+  const { s, send, als, team, wer, sicht } = r, e = s.est;
+  const item = (key) => Object.values(e.items).find((i) => i.key === key);
+  const schrittZu = (key) => send({ t: 'goto', i: FLOWS.handover.steps.findIndex((x) => x.key === key) });
+
+  async function runde(key, n, vorDemAufdecken) {
+    gleich([e.items[e.current]?.key, e.round], [key, n], 'Item und Runde');
+    await until(() => team().every((b) => e.votes[b.pid] != null), `Karten für ${key}`);
+    if (vorDemAufdecken) await vorDemAufdecken();
+    await send({ t: 'e:reveal' });
+    return pokerStats(Object.values(e.votes), e);
+  }
+
+  try {
+    await schritt('Vorbereitung: Übergabe wählen, Stufen statt Skala, ⚠ auf der Hand', async () => {
+      await send({ t: 'e:cfg', method: 'handover' });
+      gleich(e.method, 'handover', 'Methode');
+      await send({ t: 'e:cfg', method: 'wsjf' }); // Schätzen gehört nicht zur Rubrik „Ausrichten“
+      gleich(e.method, 'handover', 'Methode nach WSJF-Wunsch im Raum „Ausrichten“');
+      gleich(deckOf(e), ['0', '1', '2', '3', '4', '?', '⚠', '☕'], 'Karten auf der Hand');
+      // Im Zweifel die vorsichtigere Stufe: unterer Median statt oberer wie beim Poker
+      gleich([pokerStats(['1', '3'], e).suggest, pokerStats(['1', '3'], { method: 'poker', scale: 'fib', range: [0, 6] }).suggest], ['1', '3'], 'Vorschlag bei 1 und 3: Übergabe, Poker');
+      await until(() => team().length === 4 && team().every((b) => b.online), 'Team da');
+      await send({ t: 'start', f: 'handover' });
+      gleich([s.phase, s.formatId, r.h.step()?.type], ['retro', 'handover', 'intro'], 'Phase, Methode und Schritt nach dem Start');
+      // Leitplanken im Regel-Schritt: abhaken darf nur die Moderation
+      for (const k of ['sec', 'checks', 'integ', 'rights']) await send({ t: 'e:guard', k, v: true });
+      await als(wer('Tom').pid, { t: 'e:guard', k: 'decide', v: true });
+      await send({ t: 'e:guard', k: 'nix', v: true });
+      gleich([guardCount(e), guardOk(e), sicht(wer('Tom').pid).est.guard.sec], [4, false, true], 'Leitplanken (Anzahl, vollständig, Sicht von Tom)');
+      return '3 Items, 4 Leute, 4 von 5 Leitplanken';
+    });
+
+    await schritt('WEB-12: Steckbrief, Deckel aus Leitplanken und Prüfweg, nur Stufen lassen sich übernehmen', async () => {
+      await schrittZu('handover');
+      const st = await runde('WEB-12', 1);
+      gleich([st.verdict, st.suggest], ['close', '2'], 'Auswertung WEB-12');
+      const id = item('WEB-12').id, tom = wer('Tom').pid;
+      // Steckbrief: alle dürfen schreiben, ohne Namen, höchstens 280 Zeichen
+      await als(tom, { t: 'e:brief', id, k: 'goal', text: 'Login klappt auch mit Umlauten. ' + 'x'.repeat(400) });
+      await als(tom, { t: 'e:brief', id, k: 'wer', text: 'gibt es nicht' });
+      gleich([item('WEB-12').brief.goal.length, 'wer' in item('WEB-12').brief], [280, false], 'Steckbrief (Länge, fremdes Feld)');
+      ok(!JSON.stringify(sicht(wer('Mira').pid).est.items.find((i) => i.id === id).brief).includes(tom), 'Steckbrief verrät, wer schrieb');
+      // Deckel: Leitplanken fehlen, dann der Prüfweg. Ohne Deckel wäre 3 der Vorschlag.
+      const hoch = ['3', '3', '4'];
+      let cap = handoverCap(item('WEB-12'), e);
+      gleich([cap?.why, pokerStats(hoch, e, cap).suggest, pokerStats(hoch, e, cap).uncapped], [['guard', 'check'], '2', '3'], 'Deckel ohne Leitplanken und Prüfweg');
+      gleich([pokerStats(['4', '4'], e, cap).verdict, pokerStats(['4', '4'], e, null).verdict], ['capped', 'same'], 'Einig auf 4: mit und ohne Deckel');
+      await send({ t: 'e:guard', k: 'decide', v: true });
+      gleich(handoverCap(item('WEB-12'), e)?.why, ['check'], 'Deckel mit allen Leitplanken, ohne Prüfweg');
+      await send({ t: 'e:brief', id, k: 'check', text: 'Login-Test im Prüfskript' });
+      cap = handoverCap(item('WEB-12'), e);
+      gleich([cap, pokerStats(hoch, e, cap).suggest], [null, '3'], 'Ohne Deckel');
+      for (const v of ['⚠', '?', '☕', '5']) await send({ t: 'e:accept', id, v });
+      gleich([item('WEB-12').state, item('WEB-12').est], ['open', null], 'WEB-12 nach Sonderkarten statt Stufe');
+      // Das Team darf über dem Vorschlag übernehmen: Prüfweg steht, also 3
+      await send({ t: 'e:accept', id, v: '3' });
+      gleich([item('WEB-12').state, item('WEB-12').est, item('WEB-12').oneway, needsCheck(item('WEB-12'))], ['done', '3', false, false], 'WEB-12 nach dem Übernehmen');
+      return 'Deckel 2 → 3 mit Prüfweg, 3 · Stichprobe übernommen';
+    });
+
+    await schritt('WEB-17: Tom spielt ⚠, Vorschlag höchstens Stufe 2, Item merkt sich die Einbahnstraße', async () => {
+      let st = await runde('WEB-17', 1);
+      gleich(st.verdict, 'apart', 'Auswertung WEB-17, Runde 1');
+      await send({ t: 'e:revote' });
+      const tom = wer('Tom').pid;
+      st = await runde('WEB-17', 2, () => als(tom, { t: 'e:vote', v: '⚠' }));
+      gleich([st.verdict, st.special['⚠'], st.suggest], ['oneway', 1, '2'], 'Auswertung WEB-17, Runde 2');
+      await send({ t: 'e:accept', id: item('WEB-17').id, v: st.suggest });
+      gleich([item('WEB-17').est, item('WEB-17').oneway], ['2', true], 'WEB-17 (Stufe, Einbahnstraße)');
+      return 'Stufe 2 statt 4, ⚠ gemerkt';
+    });
+
+    await schritt('WEB-23: nur Fragezeichen, nicht bereit', async () => {
+      const st = await runde('WEB-23', 1);
+      gleich(st.verdict, 'special', 'Auswertung WEB-23');
+      await send({ t: 'e:park', id: item('WEB-23').id, why: 'notready' });
+      gleich(item('WEB-23').state, 'notready', 'WEB-23');
+      return 'zurückgestellt';
+    });
+
+    await schritt('Abschluss: Strich zählt statt zu summieren, Übergabe-Liste mit Leitplanken und Steckbrief', async () => {
+      await schrittZu('close');
+      await send({ t: 'e:rank', cut: 2 });
+      const v = sicht(s.modPid), order = resultOrder(v.est.items, v.est.rank, false);
+      const oben = sliceText(sliceStats(order.slice(0, 2), v.est, 'handover'));
+      gleich([oben.main, oben.warns], ['2 Items · 2 an Agenten', ['1 ⚠ Einbahnstraße']], 'Am Strich');
+      // Stufe 4 ohne Prüfweg fällt am Strich auf, Stufe 0 geht nicht an Agenten
+      const probe = sliceText(sliceStats([{ est: '4', brief: {} }, { est: '0', brief: {} }], v.est, 'handover'));
+      gleich([probe.main, probe.warns], ['2 Items · 1 an Agenten', ['1 ohne Prüfweg']], 'Strich mit Stufe 4 ohne Prüfweg');
+      const md = handoverMarkdown(v);
+      for (const t of ['# Übergabe: ', 'frag, statt zu raten', '## Gilt für alle', 'Leitplanken 5 von 5', '- [x] **Sicherheit**', '## 2 · Prüfen', '## 3 · Stichprobe', '### WEB-12 · ', '- **Prüfweg:** Login-Test im Prüfskript', '- **Ziel:** Login klappt', '⚠ Einbahnstraße', '## Später (unter dem Strich)', '## Nachjustieren', 'Was mussten wir zweimal erklären?', '_Über dem Strich: 2 Items · 2 an Agenten · 1 ⚠ Einbahnstraße._'])
+        ok(md.includes(t), `Übergabe-Liste ohne „${t}“`);
+      ok(!md.includes('## 4 · Abgeben') && !md.includes('Aufmerksamkeit'), 'Übergabe-Liste hat eine leere Stufe oder noch die Aufmerksamkeit');
+      const em = estMarkdown(v);
+      ok(em.includes('| Stufe |') && em.includes('2 · Prüfen ⚠') && em.includes('Kontext fehlt'), 'Markdown-Ergebnis ohne Stufe mit Namen oder ohne „Kontext fehlt“');
+      ok(estCsv(v).split('\r\n')[0].includes(';Ziel;Grenzen;Prüfweg;Frag, wenn …;'), 'CSV ohne Steckbrief-Spalten');
+      await send({ t: 'end' });
+      gleich(s.phase, 'ended', 'Phase nach „Beenden“');
+      return '2 an Agenten, 1 ⚠ über dem Strich, Liste mit Leitplanken';
+    });
+
+    await aufraeumen(r);
+  } catch (err) {
+    if (!(err instanceof Abbruch)) throw err;
+  } finally {
+    if (!r.s.sealed) await r.schliessen().catch(() => {});
+    clock.q.clear();
+  }
+}
+
+/* ---------- Ausrichten: Wert-Check ---------- */
+
+// Gleiche Plätze wie bei der Übergabe, hier Belegstufen: WEB-12 landet bei 2 (beobachtet → probieren),
+// bei WEB-17 spielt Tom „✕“ und das Team lässt es, WEB-23 ist unklar.
+async function wertcheck() {
+  const r = ausrichten('value');
+  const { s, send, als, team, wer, sicht } = r, e = s.est;
+  const item = (key) => Object.values(e.items).find((i) => i.key === key);
+  const schrittZu = (key) => send({ t: 'goto', i: FLOWS.value.steps.findIndex((x) => x.key === key) });
+
+  async function runde(key, n, vorDemAufdecken) {
+    gleich([e.items[e.current]?.key, e.round], [key, n], 'Item und Runde');
+    await until(() => team().every((b) => e.votes[b.pid] != null), `Karten für ${key}`);
+    if (vorDemAufdecken) await vorDemAufdecken();
+    await send({ t: 'e:reveal' });
+    return pokerStats(Object.values(e.votes), e);
+  }
+
+  try {
+    await schritt('Vorbereitung: Wert-Check wählen, Belege statt Skala, ✕ auf der Hand', async () => {
+      await send({ t: 'e:cfg', method: 'value' });
+      gleich(e.method, 'value', 'Methode');
+      gleich(deckOf(e), ['0', '1', '2', '3', '4', '?', '✕', '☕'], 'Karten auf der Hand');
+      gleich(['1', '2', '4', '✕'].map((x) => nextOf('value', x)?.name), ['Lernen', 'Probieren', 'Bauen', 'Lassen'], 'Nächster Schritt je Stufe');
+      await until(() => team().length === 4 && team().every((b) => b.online), 'Team da');
+      await send({ t: 'start', f: 'value' });
+      gleich([s.phase, s.formatId, r.h.step()?.type], ['retro', 'value', 'intro'], 'Phase, Methode und Schritt nach dem Start');
+      return '3 Items, 4 Leute';
+    });
+
+    await schritt('WEB-12: Wette ohne Namen, Signal fehlt erst, Stufe 2 heißt probieren', async () => {
+      await schrittZu('value');
+      const st = await runde('WEB-12', 1);
+      gleich([st.verdict, st.suggest], ['close', '2'], 'Auswertung WEB-12');
+      const id = item('WEB-12').id, tom = wer('Tom').pid;
+      await als(tom, { t: 'e:brief', id, k: 'who', text: 'Neue Kund:innen im Support gesehen. ' + 'x'.repeat(400) });
+      await als(tom, { t: 'e:brief', id, k: 'check', text: 'Feld der Übergabe' });
+      gleich([item('WEB-12').brief.who.length, 'check' in item('WEB-12').brief], [280, false], 'Wette (Länge, Feld der Übergabe)');
+      ok(!JSON.stringify(sicht(wer('Mira').pid).est.items.find((i) => i.id === id).brief).includes(tom), 'Wette verrät, wer schrieb');
+      for (const v of ['⚠', '?', '☕', '5']) await send({ t: 'e:accept', id, v });
+      gleich([item('WEB-12').state, item('WEB-12').est], ['open', null], 'WEB-12 nach fremden Karten');
+      await send({ t: 'e:accept', id, v: '2' });
+      gleich([item('WEB-12').est, needsCheck(item('WEB-12'), 'value')], ['2', true], 'WEB-12 übernommen, noch ohne Signal');
+      await send({ t: 'e:brief', id, k: 'signal', text: 'Weniger Rückfragen im Support' });
+      gleich(needsCheck(item('WEB-12'), 'value'), false, 'WEB-12 mit Signal');
+      return '2 · Beobachtet → Probieren, Signal steht';
+    });
+
+    await schritt('WEB-17: Tom spielt ✕, „Lassen?“ statt „Einig“, das Team lässt es', async () => {
+      let st = await runde('WEB-17', 1);
+      gleich(st.verdict, 'apart', 'Auswertung WEB-17, Runde 1');
+      await send({ t: 'e:revote' });
+      st = await runde('WEB-17', 2, () => als(wer('Tom').pid, { t: 'e:vote', v: '✕' }));
+      gleich([st.verdict, st.special['✕']], ['drop', 1], 'Auswertung WEB-17, Runde 2');
+      gleich([pokerStats(['✕', '✕'], e).verdict, pokerStats(['✕', '✕'], e).suggest], ['drop', '✕'], 'Nur ✕ auf dem Tisch');
+      await send({ t: 'e:accept', id: item('WEB-17').id, v: '✕' });
+      gleich([item('WEB-17').est, needsCheck(item('WEB-17'), 'value'), nextOf('value', item('WEB-17').est)?.k], ['✕', false, 'drop'], 'WEB-17 gelassen');
+      return 'Lassen, braucht kein Signal';
+    });
+
+    await schritt('WEB-23: nur Fragezeichen, Bedarf unklar', async () => {
+      const st = await runde('WEB-23', 1);
+      gleich(st.verdict, 'special', 'Auswertung WEB-23');
+      await send({ t: 'e:park', id: item('WEB-23').id, why: 'notready' });
+      gleich(item('WEB-23').state, 'notready', 'WEB-23');
+      return 'zurückgestellt';
+    });
+
+    await schritt('Abschluss: Strich zählt Belege, Wetten zum Nachschauen im Ergebnis', async () => {
+      await schrittZu('close');
+      await send({ t: 'e:rank', cut: 2 });
+      const v = sicht(s.modPid), order = resultOrder(v.est.items, v.est.rank, false);
+      const oben = sliceText(sliceStats(order.slice(0, 2), v.est, 'value'));
+      gleich([oben.main, oben.warns], ['2 Items · 1 belegt', ['1 ✕ Lassen']], 'Am Strich');
+      const probe = sliceText(sliceStats([{ est: '0', brief: {} }, { est: '3', brief: { signal: 'Umsatz' } }, { est: '4', brief: {} }], v.est, 'value'));
+      gleich([probe.main, probe.warns], ['3 Items · 2 belegt', ['1 erst lernen', '2 ohne Signal']], 'Strich mit Vermutung und fehlendem Signal');
+      const em = estMarkdown(v);
+      for (const t of ['| Stufe |', '2 · Beobachtet', '✕ · Lassen', 'Bedarf unklar', '## Wetten zum Nachschauen', 'Stufe 2 · Beobachtet → **Probieren**', '- **Signal:** Weniger Rückfragen im Support', '- **Für wen:** Neue Kund:innen'])
+        ok(em.includes(t), `Markdown-Ergebnis ohne „${t}“`);
+      ok(!em.includes('### WEB-17'), 'Gelassenes Item steht bei den Wetten');
+      ok(estCsv(v).split('\r\n')[0].includes(';Stufe;Nächster Schritt;Status;Für wen;Signal;Kleinster Versuch;Nachschauen;'), 'CSV ohne Wette oder nächsten Schritt');
+      await send({ t: 'end' });
+      gleich(s.phase, 'ended', 'Phase nach „Beenden“');
+      return '1 belegt, 1 gelassen über dem Strich, Wetten im Ergebnis';
+    });
+
+    await aufraeumen(r);
+  } catch (err) {
+    if (!(err instanceof Abbruch)) throw err;
+  } finally {
+    if (!r.s.sealed) await r.schliessen().catch(() => {});
+    clock.q.clear();
+  }
+}
+
 /* ---------- Los ---------- */
 
 const LAEUFE = [
   ['Retro · Start, Stop, Continue', () => retro()],
   ['Schätzen · Planning Poker · Fibonacci, Karten mit Namen', () => poker({ scale: 'fib', named: true })],
   ['Schätzen · Planning Poker · T-Shirt, anonym aufgedeckt', () => poker({ scale: 'tshirt', named: false })],
+  ['Ausrichten · Übergabe · Leitplanken, Steckbrief, Stufen 0–4 mit Einbahnstraße', () => uebergabe()],
+  ['Ausrichten · Wert-Check · Belege 0–4, Wette, Lassen', () => wertcheck()],
 ];
 const start = performance.now(), spiel0 = clock.now;
 console.log(`Durchlauf im Proberaum (${shown})`);

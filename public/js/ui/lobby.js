@@ -1,6 +1,7 @@
 // Lobby: Wer ist da? Welches Format? Geheime Wahl, gemeinsames Aufdecken.
 
 import { FORMATS, FORMAT_ORDER, icon, levelDots } from '../formats.js';
+import { KINDS, KIND_ORDER } from '../flows.js';
 import { esc, avatar, copyText } from '../util.js';
 import { toast } from './common.js';
 import { howButton, openAbout } from './about.js';
@@ -129,10 +130,9 @@ export function lobbyScreen(el, ctx) {
 
 /* ---------- Teile, die auch die Vorbereitung beim Schätzen nutzt ---------- */
 
-/** Umschalter Retro ↔ Schätzen (nur Moderation, nur in der Lobby). */
-export const kindSwitch = (kind) => `<span class="seg kind-sw" role="group" aria-label="Was machen wir?">
-  <button data-room-kind="retro" class="${kind !== 'est' ? 'on' : ''}">${icon('continue')} Retro</button>
-  <button data-room-kind="est" class="${kind === 'est' ? 'on' : ''}">${icon('cards')} Schätzen</button></span>`;
+/** Umschalter zwischen den Rubriken (nur Moderation, nur in der Lobby). */
+export const kindSwitch = (kind) => `<span class="seg kind-sw" role="group" aria-label="Was machen wir?">${KIND_ORDER.map((id) =>
+  `<button data-room-kind="${id}" class="${id === kind ? 'on' : ''}" aria-pressed="${id === kind}">${icon(KINDS[id].icon)} ${KINDS[id].name}</button>`).join('')}</span>`;
 
 /** „Im Raum“: Wer ist da? tag(p, v) liefert den Zusatz rechts. */
 export function whoRenderer(q, tag = () => '') {

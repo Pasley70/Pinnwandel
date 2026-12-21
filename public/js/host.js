@@ -3,8 +3,8 @@
 // So bleiben fremde Zettel in der Fokus-Phase wirklich privat – nicht nur per CSS versteckt.
 
 import { FORMATS, NOTE_W, zoneAt } from './formats.js';
-import { METHODS } from './estimate.js';
-import { FLOWS } from './flows.js';
+import { METHODS, methodKind, firstMethod } from './estimate.js';
+import { FLOWS, KINDS, estKind } from './flows.js';
 import { overlapZone } from './layout.js';
 import { uid, clamp, debounce, hash } from './util.js';
 import { freshEst, applyEst, enterStep, startEst, estDone, projectEst } from './host-est.js';
@@ -27,10 +27,10 @@ const alias = (pid, key) => 'a' + hash(pid + '|' + key).toString(36);
 
 function fresh(code, title, modName, kind, practice) {
   const modPid = 'm' + uid(8);
-  kind = kind === 'est' ? 'est' : 'retro';
+  kind = KINDS[kind] ? kind : 'retro';
   return {
-    v: 1, code, rid: newRoomId(), title: clean(title, 60) || (kind === 'est' ? 'Schätzen' : 'Retro'), createdAt: Date.now(), touchedAt: Date.now(), modPid,
-    kind, // retro | est (Schätzen)
+    v: 1, code, rid: newRoomId(), title: clean(title, 60) || KINDS[kind].name, createdAt: Date.now(), touchedAt: Date.now(), modPid,
+    kind, // retro | est (Schätzen) | decide (Ausrichten)
     practice: practice ? { flow: practice, say: '' } : null, // Proberaum (practice.js): festes Format, wird nie gespeichert
     phase: 'lobby', // lobby | retro (= läuft, bei Retro wie beim Schätzen) | ended
     people: {
@@ -42,7 +42,7 @@ function fresh(code, title, modName, kind, practice) {
     timer: { dur: 0, left: 0, endsAt: null, running: false, rang: 0 },
     notes: {}, spotlight: null, actions: [], roti: {},
     zTop: 0, siTop: 0,
-    est: freshEst(roomDor()),
+    est: freshEst(roomDor(), kind),
   };
 }
 
@@ -56,11 +56,13 @@ export class Host {
     st.kind ??= 'retro';
     st.rid ??= newRoomId();
     st.touchedAt ??= Date.now();
-    st.est ??= freshEst(roomDor());
+    st.est ??= freshEst(roomDor(), st.kind);
     st.est.peek = {};
+    // Räume von vor der Rubrik „Ausrichten“: Übergabe lief unter Schätzen.
+    if (st.kind === 'est' && methodKind(st.est.method) === 'decide') st.kind = 'decide';
     // Format gibt es nicht mehr (z. B. Sailboat)? Zurück in die Lobby statt kaputtem Raum.
     for (const [p, f] of Object.entries(st.votes || {})) if (!FORMATS[f]) delete st.votes[p];
-    const known = st.kind === 'est' ? METHODS : FORMATS;
+    const known = estKind(st.kind) ? METHODS : FORMATS;
     if (st.formatId && !known[st.formatId]) Object.assign(st, { phase: 'lobby', formatId: null, stepIdx: 0, revealed: false, notes: {}, spotlight: null });
     // Räume von vor den wachsenden Spalten: Anker aus der Lage bestimmen (Grundraster = bisherige Welt).
     const f0 = FORMATS[st.formatId];
@@ -300,14 +302,17 @@ export class Host {
     if (!me || typeof m.t !== 'string') return;
     const mod = me.role === 'mod';
     if (m.t.startsWith('e:')) return applyEst(this, pid, m);
-    if (s.kind === 'est' && !EST_OK.has(m.t)) return;
+    if (estKind(s.kind) && !EST_OK.has(m.t)) return;
     const fmt = FLOWS[s.formatId];
     const step = this.step();
     const inRetro = s.phase === 'retro' && !!step;
 
     switch (m.t) {
       case 'kind':
-        if (mod && s.phase === 'lobby' && !s.practice && (m.k === 'est' || m.k === 'retro')) { s.kind = m.k; s.votes = {}; s.revealed = false; }
+        if (mod && s.phase === 'lobby' && !s.practice && KINDS[m.k] && m.k !== s.kind) {
+          Object.assign(s, { kind: m.k, votes: {}, revealed: false });
+          if (estKind(m.k) && methodKind(s.est.method) !== m.k) s.est.method = firstMethod(m.k); // Methode passt zur Rubrik
+        }
         break;
       case 'vote':
         if (s.phase === 'lobby' && !s.revealed && !mod) {
@@ -317,9 +322,9 @@ export class Host {
       case 'reveal': if (mod && s.phase === 'lobby') s.revealed = true; break;
       case 'revote': if (mod && s.phase === 'lobby') { s.revealed = false; s.votes = {}; } break;
       case 'start':
-        if (mod && s.phase === 'lobby' && (s.kind === 'est' ? METHODS[m.f] : FORMATS[m.f]) && (!s.practice || s.practice.flow === m.f)) {
+        if (mod && s.phase === 'lobby' && (estKind(s.kind) ? METHODS[m.f] && methodKind(m.f) === s.kind : FORMATS[m.f]) && (!s.practice || s.practice.flow === m.f)) {
           Object.assign(s, { phase: 'retro', formatId: m.f, notes: {}, actions: [], roti: {} });
-          if (s.kind === 'est') { s.est.method = m.f; startEst(s); }
+          if (estKind(s.kind)) { s.est.method = m.f; startEst(s); }
           // Wer zum Start nicht (mehr) da ist, verschwindet aus der Liste – kommt er zurück, ist er einfach neu.
           for (const p of Object.values(s.people)) if (p.role === 'part' && !p.online) delete s.people[p.pid];
           this.goto(0);
@@ -433,7 +438,7 @@ export class Host {
     s.spotlight = null;
     for (const p of Object.values(s.people)) p.done = false;
     this.setTimer(this.stepMin(step) * 60000, !['intro', 'close'].includes(step.type));
-    if (s.kind === 'est') enterStep(this, step); // Poker: Timebox läuft pro Item
+    if (estKind(s.kind)) enterStep(this, step); // Poker: Timebox läuft pro Item
   }
 
   // Beim Poker gilt die Timebox pro Item aus der Vorbereitung.
@@ -493,7 +498,7 @@ export function project(s, viewer, ack) {
   const me = s.people[viewer];
   const isMod = me?.role === 'mod';
   const fmt = FLOWS[s.formatId];
-  const est = s.kind === 'est';
+  const est = estKind(s.kind);
   const step = s.phase === 'retro' ? fmt?.steps[s.stepIdx] : null;
   const voteIdx = fmt ? fmt.steps.findIndex((x) => x.type === 'vote') : -1;
   const showTotals = isMod || s.phase === 'ended' || (voteIdx >= 0 && s.stepIdx > voteIdx);
