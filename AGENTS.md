@@ -69,6 +69,19 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
   Die Rubriken (Retro, Schätzen, Ausrichten) stehen in `KINDS` in `public/js/flows.js`.
 - Mehr in `docs/HANDBUCH.md`.
 
+### Modular in kleinen Schritten
+
+Technische Schuld bleibt klein, ohne Umbau auf Vorrat. Wer eine Stelle ohnehin anfasst, lässt sie etwas modularer
+zurück. Der Plan dahinter steht im Handbuch unter „Ausblick“ (Vorgemerkt: Modular).
+
+- Was eine Methode besonders macht, gehört als Feld in ihre Definition (wie `cards`, `brief`, `next`). Kein neues
+  `if (id === …)` irgendwo im Code.
+- Keine Standardwerte, die eine bestimmte Methode annehmen.
+- Methoden, Formate und Rubriken über eine Nachschlage-Funktion holen (wie `flowOf` in `flows.js`), nicht mit neuen
+  direkten Zugriffen auf `METHODS[…]`, `FORMATS[…]` oder `FLOWS[…]`.
+- Neue Konfig-Schlüssel in `config.js` lesen, prüfen und als Konstante exportieren (Muster: `FOOTER_LINKS`).
+- Der Aufwand dafür bleibt klein. Wird ein Schritt groß, erst fragen.
+
 ## Texte
 
 Deutsch, mit „du“. Kurze Sätze, ein Gedanke pro Satz. Gendern mit Doppelpunkt (Jede:r) oder neutral (Teilnehmende).

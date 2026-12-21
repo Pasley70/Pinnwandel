@@ -719,6 +719,32 @@ Vorgemerkt (Ergebnis-Liste):
   „Das schaffen wir diesen Sprint“. Lohnt erst bei mehr als 3 Actions – die Regel bleibt „höchstens 3“,
   deshalb nicht standardmäßig.
 
+Vorgemerkt (Modular): Methoden ein- und ausschalten, eigene Methoden. Stand Dezember 2026, Aufwand grob in
+Personentagen (PT).
+
+- **Ausblenden per `config.json`** (1–2,5 PT), z. B. `"hide": { "kinds": [], "formats": [], "methods": ["value"] }`.
+  Gefiltert wird nur das Angebot: Lobby, Vorbereitung, Proberaum. `METHODS`, `FORMATS` und `KINDS` bleiben, damit
+  gespeicherte Räume, Ergebnisse und Exporte heil bleiben. Ein gespeicherter Raum mit ausgeblendeter Methode fällt in
+  die Lobby zurück, wie heute bei einem gestrichenen Format. Der Host lehnt Start, Abstimmung und Rubrikwechsel dafür
+  ab. Offen: Ausschluss-Liste (Neues erscheint nach einem Update von selbst) oder Liste der erlaubten Einträge.
+- **Eigene Varianten als Daten, ohne Code** (6–10 PT, in Teilen ab 1 PT): eigene Skalen, Retro-Formate und
+  Einstufungs-Methoden aus der Konfiguration oder aus einer Datei in `config/public/`. Vorher nötig:
+  - ein Prüfer für fremde Daten: kein SVG oder HTML, Töne und Icons nur aus festen Listen, eigene IDs mit Präfix;
+  - eine Kopie der Definition im Raumzustand, damit später kommende Gäste und Archive sie kennen.
+  Nur mit Anlass aus der Nutzung.
+- **Plugins mit eigenem Code** (16–25 PT, dazu ein Aufschlag auf jede spätere Arbeit an Methoden): bewusst nicht.
+  Gut die Hälfte wäre Umbau, weil die Sonderlogik von WSJF, Übergabe und Wert-Check über rund zehn Dateien verteilt
+  ist. Projektion, anonyme Notizen und „kein Tracking“ lassen sich für fremden Code nicht durchsetzen.
+
+Kleine Vorarbeiten, die sich auch allein lohnen:
+
+- Versionsabgleich bei `join` und `welcome`. Wird mitten in einer Sitzung ausgespielt, passen Moderation und Gäste
+  heute unbemerkt nicht zusammen (0,5 PT).
+- Zugriffe auf `METHODS[…]`, `FORMATS[…]` und `FLOWS[…]` (rund 70 in 21 Dateien) nach und nach über eine
+  Nachschlage-Funktion führen (1 PT). Das ist das Fundament für Ausblenden und eigene Varianten.
+- Durchlauf für Bucket, WSJF, Reife-Check, wwj und triz (2–3 PT). Ohne dieses Netz ist jeder Umbau blind.
+- Die Standardwerte `mid = 'handover'` in `estimate.js` (`hasCheck`, `briefCount`, `needsCheck`) entfernen.
+
 Vorgemerkt (Verbindung):
 
 - **WebSocket-Relay als Rückfallebene:** Scheitert WebRTC, laufen die Nachrichten über einen eigenen
