@@ -5,6 +5,11 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.15.0] – 2026-12-22
+
+Planning Poker ohne Punkte: die Skala „#NoEstimates“. Dazu ein kürzerer Weg zum eigenen Raum und eigene Seiten für alle,
+die Pinnwandel selbst betreiben.
+
 ### Neu
 - Planning Poker: neue Skala „#NoEstimates“ für Teams, die keine Story Points mehr schätzen wollen. Die einzige Frage
   ist: Ist das Item klein genug? Karten: 1 (passt), ∞ (zu groß), ? (unklar). Bei ∞ wird geredet und geschnitten. Am
@@ -212,7 +217,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.14.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.11.0...v0.12.0
