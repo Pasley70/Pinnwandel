@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.15.2] – 2026-12-22
+
+Mehr Ruhe am Retro-Board: weniger zu lesen, weniger, was wie ein Knopf aussieht.
+
 ### Geändert
 - Retro-Board: weniger Text über den Feldern. Teilnehmende sehen eine Zeile mit ihrer Aufgabe, beim Schreiben mit dem
   Zusatz „Nur die Moderation liest mit.“ Bei der Moderation entfällt die Zeile, „Fokus: Nur du siehst alle Zettel.“
@@ -243,7 +247,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.1...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.2...HEAD
+[0.15.2]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.13.0...v0.14.0
