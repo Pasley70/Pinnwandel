@@ -83,7 +83,8 @@ export function boardScreen(el, ctx) {
   function safeArea() {
     const r = rect();
     const right = v?.isMod && !ctx.ui.regieMin && r.width > 900 ? 352 : 32;
-    return { l: 32, t: 92, r: right, b: 96, w: r.width, h: r.height };
+    const top = hintEl.hidden ? 32 : hintEl.offsetTop + hintEl.offsetHeight + 20;
+    return { l: 32, t: top, r: right, b: 96, w: r.width, h: r.height };
   }
 
   const narrow = () => rect().width < 720;
@@ -162,9 +163,8 @@ export function boardScreen(el, ctx) {
     lZones.innerHTML = fmt.zones.map((z) => `
       <section class="zone tone-${z.tone}" data-zone="${z.id}" style="left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px">
         <header>
-          <span class="z-ic">${icon(z.icon)}</span>
           <div class="z-tx"><h3>${esc(z.label)}</h3><p>${esc(z.hint)}</p></div>
-          <button class="z-add" data-add="${z.id}" title="Neue Notiz in „${esc(z.label)}“">${icon('plus')}<span>Notiz</span></button>
+          <button class="z-add" data-add="${z.id}" title="Neue Notiz in „${esc(z.label)}“ · oder Doppelklick ins Feld">${icon('plus')}<span>Notiz</span></button>
         </header>
       </section>`).join('');
     lDeco.innerHTML = fmt.deco || '';
@@ -845,13 +845,10 @@ export function boardScreen(el, ctx) {
 
   function renderHint() {
     if (!step) return;
-    // Beim Besprechen steht für die Moderation alles schon da: der Schritt in der Kopfleiste, das Stapeln in der Regie.
-    hintEl.hidden = v.isMod && step.type === 'discuss';
-    const focusTxt = step.focus ? (v.isMod ? 'Fokus: Nur du siehst alle Zettel.' : 'Fokus: Deine Zettel sieht nur die Moderation.') : '';
-    const how = { write: 'Doppelklick ins Feld oder „+ Notiz“', discuss: 'Zettel auf Zettel ziehen = stapeln', vote: 'Klick auf Zettel = 1 Punkt' }[step.type] || '';
+    // Nur die Aufgabe, nur für Teilnehmende. Die Moderation hat die Regie, die Phase steht in der Kopfleiste (am Handy fehlt sie dort: .h-n).
+    hintEl.hidden = v.isMod;
     const html = `
-      <div class="h-main"><span class="h-n">${v.stepIdx + 1}/${fmt.steps.length}</span><b>${esc(step.title)}</b><span class="h-t">${esc(step.hint || '')}</span></div>
-      ${focusTxt || how ? `<div class="h-sub">${focusTxt ? `<span class="h-focus">${icon('eyeoff')}${esc(focusTxt)}</span>` : ''}${how ? `<span class="h-how">${esc(how)}</span>` : ''}</div>` : ''}`;
+      <div class="h-main"><span class="h-n">${v.stepIdx + 1}/${fmt.steps.length} ${esc(step.title)}</span><span class="h-t">${esc(step.hint || '')}</span>${step.focus ? `<span class="h-focus">${icon('eyeoff')}Nur die Moderation liest mit.</span>` : ''}</div>`;
     if (sig.hint === html) return;
     const newStep = sig.hintStep !== undefined && sig.hintStep !== v.stepIdx;
     sig.hint = html;
@@ -866,7 +863,7 @@ export function boardScreen(el, ctx) {
   function renderTools() {
     if (!step) return;
     const parts = [];
-    if (inStep('write', 'discuss')) parts.push(`<button class="tb-btn tb-add" data-act="add" title="Neue Notiz (N)">${icon('plus')}<span>Notiz</span></button>`);
+    if (inStep('write', 'discuss')) parts.push(`<button class="tb-btn tb-add" data-act="add" title="Neue Notiz (N) · oder Doppelklick ins Feld">${icon('plus')}<span>Notiz</span></button>`);
     if (step.type === 'write' && !v.isMod) {
       const done = !!v.people.find((p) => p.pid === v.me)?.done;
       parts.push(`<button class="tb-btn tb-done${done ? ' on' : ''}" data-act="done" aria-pressed="${done}">${icon('check')}<span>${done ? 'Fertig!' : 'Ich bin fertig'}</span></button>`);

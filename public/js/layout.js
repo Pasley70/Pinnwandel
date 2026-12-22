@@ -15,7 +15,7 @@
 import { NOTE_W, NOTE_H } from './formats.js';
 
 export const PAD = 20;   // Luft zwischen Zettel und Feldrand
-export const HEAD = 100; // Kopf des Felds (Symbol, Titel, Frage): Zettel darüber schieben das Feld nach oben
+export const HEAD = 100; // Kopf des Felds (Titel, Frage): Zettel darüber schieben das Feld nach oben
 
 const area = (a, b) =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *

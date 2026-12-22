@@ -439,7 +439,7 @@ export class RoomUI {
         ${dock}<button class="rg-x" data-rg="min" title="Einklappen" aria-label="Regie einklappen">${icon('min')}</button></div>
       <h4>${esc(st.title)}</h4>
       ${v.practice?.say ? `<p class="rg-say"><b>Probier mal</b>${esc(v.practice.say)}</p>` : ''}
-      <ul class="rg-cues">${(st.cue || []).map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+      <ul class="rg-cues">${[...(st.focus ? ['Fokus: Nur du siehst alle Zettel.'] : []), ...(st.cue || [])].map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
       <p class="rg-status"><i></i>${esc(status)}</p>
       ${st.type !== 'close' ? `<div class="rg-row rg-timer">
         <button data-rg="toggle" class="rg-btn wide">${run ? `${icon('pause')} Pause` : `${icon('play')} ${v.timer.left < v.timer.dur && v.timer.left > 0 ? 'Weiter' : 'Start'}`}</button>

@@ -66,7 +66,7 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
 | **Abschluss** | Retro beenden, Ergebnis sichern | ROTI 1–5, Ergebnis sichern |
 
 Die **Regie** (dunkle Karte unten rechts) sagt der Moderation pro Schritt, was zu tun ist:
-höchstens drei Stichworte, Status („3/5 fertig“), Timer, Weiter. Hell ist immer nur der nächste sinnvolle Griff:
+höchstens drei Stichworte (beim Schreiben dazu der Fokus-Hinweis), Status („3/5 fertig“), Timer, Weiter. Hell ist immer nur der nächste sinnvolle Griff:
 „Weiter“ wird hell, wenn der Schritt erledigt oder die Zeit um ist, klicken geht jederzeit. Verdeckt sie etwas, lässt sie sich einklappen oder
 oben rechts andocken (Knöpfe oben in der Karte).
 
@@ -501,7 +501,8 @@ Ausrichten heißt das:
 - **Jede Stimme zählt gleich:** Zettel und Notizen sind anonym, Wahl, Punkte und Karten geheim bis zum Aufdecken.
 - **Fokus statt Ablenkung:** Beim Schreiben sieht man, *dass* andere schreiben, nicht *was*.
 - Leichte Animationen, respektiert `prefers-reduced-motion`.
-- Schrittwechsel ohne Overlay: Die Leiste oben rückt weiter, der Hinweis zum Schritt gleitet herein
+- Über dem Board steht nur die Aufgabe, und nur für Teilnehmende. Die Moderation hat die Regie.
+- Schrittwechsel ohne Overlay: Die Leiste oben rückt weiter, die Aufgabe gleitet herein
   und bekommt kurz einen Akzent-Ring. Text liegt nie über dem Board.
 
 ---

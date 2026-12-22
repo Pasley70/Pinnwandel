@@ -5,6 +5,13 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Retro-Board: weniger Text über den Feldern. Teilnehmende sehen eine Zeile mit ihrer Aufgabe, beim Schreiben mit dem
+  Zusatz „Nur die Moderation liest mit.“ Bei der Moderation entfällt die Zeile, „Fokus: Nur du siehst alle Zettel.“
+  steht jetzt als Stichpunkt in der Regie. Der Doppelklick steht im Tooltip von „+ Notiz“. Das Board nutzt den gewonnenen Platz.
+- Am Handy steht jetzt die Aufgabe über dem Board. Vorher war dort nur die Phase zu lesen.
+- Felder: Die Symbole vor den Titeln sind weg, sie sahen aus wie Knöpfe. „+ Notiz“ hat jetzt die Form eines Zettels.
+
 ### Behoben
 - Confidence Vote: Der Hinweis „Unsicher? Kurz nachfragen, was fehlt.“ steht jetzt in einer eigenen Zeile und rückt dem
   Balkendiagramm nicht mehr zu nahe.
