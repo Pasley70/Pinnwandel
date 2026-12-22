@@ -844,6 +844,7 @@ svg.deco { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .55
   .fcards.revealed .fcard { grid-template-columns: 1fr; grid-template-areas: 'top' 'name' 'res'; row-gap: 6px; } /* ohne Bild keine leere Spalte */
   .rules-cols { grid-template-columns: 1fr; }
   .h-t { display: none; }
+  .h-focus + .h-how { display: none; } /* sonst verdeckt der Hinweis den Titel des Felds; „+ Notiz“ steht unten in der Leiste */
   .regie { left: 10px; right: 10px; width: auto !important; top: auto; bottom: 136px; }
   .rg-x[data-rg=dock] { display: none; } /* am Handy liegt sie immer unten */
   .rg-x + .rg-x { margin-left: auto; }

@@ -11,6 +11,9 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 - Werkzeuge an Notizen (Löschen, Aus dem Stapel lösen, Auf die Bühne) stehen jetzt klein in der untersten Zeile neben
   „du“, statt als weiße Kästchen am Rand. Sie erscheinen beim Überfahren mit der Maus, am Touchscreen beim Antippen.
 
+### Behoben
+- Am Handy verdeckte beim Sammeln der Hinweis „Doppelklick ins Feld“ den Titel des Felds.
+
 ## [0.15.0] – 2026-12-22
 
 Planning Poker ohne Punkte: die Skala „#NoEstimates“. Dazu ein kürzerer Weg zum eigenen Raum und eigene Seiten für alle,
