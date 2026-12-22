@@ -6,6 +6,9 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 ## [Unveröffentlicht]
 
 ### Neu
+- Planning Poker: neue Skala „#NoEstimates“ für Teams, die keine Story Points mehr schätzen wollen. Die einzige Frage
+  ist: Ist das Item klein genug? Karten: 1 (passt), ∞ (zu groß), ? (unklar). Bei ∞ wird geredet und geschnitten. Am
+  Ende zählt Pinnwandel die passenden Items, statt Punkte zu summieren. Regeln, Tipps und Regie-Stichworte passen dazu.
 - Eigene Seiten: Was in `config/public/` liegt, kommt beim Ausspielen zusätzlich in den Webordner, z. B. eine Seite
   „Über uns“. Der Ordner ist nicht im Git. Er ergänzt nur: Überschreibt eine Datei etwas aus `public/` oder etwas
   Erzeugtes, bricht der Build ab. `tools/devserver.py` liefert die Seiten mit aus, `tools/check.py` prüft sie auf

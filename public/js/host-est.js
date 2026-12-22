@@ -6,7 +6,7 @@
 // Lag beim Übernehmen ein „⚠“ auf dem Tisch, merkt sich das Item: Einbahnstraße (oneway). Die Moderation hakt
 // Leitplanken ab (guard, gilt für alle Items); Steckbrief bzw. Wette je Item (brief) füllen alle – ohne Namen, wie Notizen.
 
-import { METHODS, SCALES, DEFAULT_CFG, deckOf, bucketsOf, WSJF_SCALE_ORDER, wsjfScale, EPIC_TYPES, GUARDS, EXTRAS, EXTRA_KEYS, cardOf, cardsOf, briefOf, methodKind, firstMethod } from './estimate.js';
+import { METHODS, SCALES, scaleFits, scaleOf, DEFAULT_CFG, deckOf, bucketsOf, WSJF_SCALE_ORDER, wsjfScale, EPIC_TYPES, GUARDS, EXTRAS, EXTRA_KEYS, cardOf, cardsOf, briefOf, methodKind, firstMethod } from './estimate.js';
 import { estKind } from './flows.js';
 import { sanitizeDor, critsFor } from './dor.js';
 import { uid, clamp } from './util.js';
@@ -116,9 +116,11 @@ export function applyEst(h, pid, m) {
     case 'e:cfg': {
       if (!mod || !lobby) break;
       if (METHODS[m.method] && methodKind(m.method) === s.kind) e.method = m.method;
-      if (SCALES[m.scale] && m.scale !== e.scale) { e.scale = m.scale; e.range = [...SCALES[m.scale].def]; }
+      if (scaleFits(m.scale, e.method) && m.scale !== e.scale) { e.scale = m.scale; e.range = [...SCALES[m.scale].def]; }
       if (WSJF_SCALE_ORDER.includes(m.wsjfScale)) e.wsjfScale = m.wsjfScale;
-      if (Array.isArray(m.range)) {
+      if (Array.isArray(m.range) && !scaleOf(e).fixed) {
+        // Gilt gerade eine andere Skala als die gewählte (siehe scaleOf), gehört der Bereich zu ihr.
+        if (scaleOf(e).id !== e.scale) { e.scale = scaleOf(e).id; e.range = [...scaleOf(e).def]; }
         const n = SCALES[e.scale].values.length - 1;
         const a = clamp(m.range[0] | 0, 0, n), b = clamp(m.range[1] | 0, 0, n);
         if (b - a >= 2) e.range = [a, b];

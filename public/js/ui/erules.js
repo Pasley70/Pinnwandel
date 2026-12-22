@@ -1,7 +1,7 @@
 // Regeln vor dem Schätzen (Onboarding): Worum geht's, Spielregeln, Ablauf, Tipps nur für die Moderation.
 // Übergabe: dazu die Leitplanken. Abhaken darf die Moderation, sehen alle.
 
-import { METHODS, scaleLabel, deckOf, wsjfScale } from '../estimate.js';
+import { methodFor, scaleName, scaleLabel, deckOf, wsjfScale } from '../estimate.js';
 import { levelsHtml, guardsHtml } from './estparts.js';
 import { icon, levelDots } from '../formats.js';
 import { esc } from '../util.js';
@@ -19,7 +19,7 @@ export function erulesScreen(el, ctx) {
 
   return {
     update(v) {
-      const m = METHODS[v.formatId];
+      const m = methodFor(v.est, v.formatId);
       const e = v.est;
       const cards = m.id === 'poker' || !!m.cards;
       const n = e.items.length;
@@ -30,7 +30,7 @@ export function erulesScreen(el, ctx) {
         cards ? `${icon('eye')} ${e.named ? 'Aufdecken mit Namen' : 'Anonym aufdecken'}` : '',
       ].filter(Boolean);
       // Übergabe, Wert-Check: „⚠“ bzw. „✕“ steht schon bei den Stufen.
-      const extras = cards ? deckOf(e).filter((x) => ['?', '∞', '☕'].includes(x)) : [];
+      const extras = cards ? deckOf(e).filter((x) => ['?', '∞', '☕'].includes(x) && !scaleName(e, x)) : [];
       const extraTxt = { '?': `? = ${m.unsure || 'Ich verstehe es nicht'}`, '∞': '∞ = Zu groß, bitte schneiden', '☕': '☕ = Ich brauche eine Pause' };
       const html = `
       <div class="rules-card">

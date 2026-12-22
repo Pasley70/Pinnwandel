@@ -18,7 +18,8 @@ ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in 
 - **Fokus beim Schreiben:** Man sieht, *dass* andere schreiben, nicht *was*. Zettel bleiben anonym.
 
 **Schätzen**
-- **Planning Poker** mit Auswertung (Spanne, Ausreißer, Vorschlag – nie der Durchschnitt)
+- **Planning Poker** mit Auswertung (Spanne, Ausreißer, Vorschlag – nie der Durchschnitt), auf Wunsch
+  ohne Punkte: Skala „#NoEstimates“
 - **Bucket System / Magic Estimation** für viele Items
 - **WSJF** mit Eimer-Board je Kriterium und Rangliste
 - **Reife-Check** gegen die eigene Definition of Ready

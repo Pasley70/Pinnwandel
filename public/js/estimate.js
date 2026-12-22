@@ -10,13 +10,45 @@ import { maturity } from './dor.js';
 
 /* ---------- Skalen ---------- */
 
+// Optional je Skala:
+//   numeric: false = Werte sind keine Mengen, es gibt keine Summe
+//   only    = nur für diese Methoden (ohne Angabe: für alle mit Skala)
+//   fixed   = Werte stehen fest, kein Bereich zum Einstellen
+//   names   = Namen der Karten
+//   fit     = Zählen statt Schätzen: Diese Karte heißt „passt“. Jede andere ist ein Grund zu reden.
+//   texts   = ersetzt Texte der Methode (siehe methodFor), cues je Schritt
 export const SCALES = {
   fib: { id: 'fib', name: 'Fibonacci', short: 'Fibonacci', values: ['1', '2', '3', '5', '8', '13', '21', '34', '55', '89'], def: [0, 6] },
   mfib: { id: 'mfib', name: 'Fibonacci, modifiziert', short: 'Mod. Fibonacci', values: ['0', '½', '1', '2', '3', '5', '8', '13', '20', '40', '100'], def: [2, 8] },
-  tshirt: { id: 'tshirt', name: 'T-Shirt-Größen', short: 'T-Shirt', values: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], def: [0, 4] },
+  tshirt: { id: 'tshirt', name: 'T-Shirt-Größen', short: 'T-Shirt', values: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], def: [0, 4], numeric: false },
   pow2: { id: 'pow2', name: 'Zweierpotenzen', short: 'Zweierpotenzen', values: ['1', '2', '4', '8', '16', '32', '64'], def: [0, 5] },
+  // #NoEstimates: keine Punkte. Items klein und ähnlich groß schneiden, dann zählen, was fertig wird (Durchsatz).
+  noest: { id: 'noest', name: '#NoEstimates', short: '#NoEstimates', values: ['1', '∞'], def: [0, 1], numeric: false, only: ['poker'], fixed: true,
+    names: { 1: 'Passt', '∞': 'Zu groß' }, fit: '1',
+    info: 'Keine Punkte. Eine Frage: Ist das Item klein genug? Geplant wird mit der Anzahl der Items, die ihr sonst pro Sprint schafft.',
+    texts: {
+      about: 'Ein Item nach dem anderen, aber ohne Punkte. Die einzige Frage: Ist es klein genug? Jede:r wählt still: passt, zu groß oder unklar. Gemeinsam aufdecken. Was zu groß ist, schneiden wir. Geplant wird mit der Anzahl der Items, die wir sonst schaffen.',
+      rules: ['Erst verstehen, dann wählen. Fragen vor der ersten Runde.', '1 heißt: klein genug. Faustregel: höchstens ein halber Sprint.', '∞ heißt: zu groß. Dann schneiden wir das Item.', 'Uneinig? Wer ∞ gelegt hat, erzählt zuerst.', 'Wir zählen Items, keine Punkte.'],
+      modTips: ['Vorher nachsehen: Wie viele Items wurden in den letzten Sprints fertig? Damit plant ihr am Ende.', 'Die Items müssen nicht gleich groß sein, nur ähnlich klein.', 'Teile gleich anlegen: links unter der Liste „+ Item hinzufügen“.', 'Neues Team, noch keine Zahlen? Ein paar Sprints zählen. Bis dahin hilft eine andere Skala.', 'Du moderierst, du wählst nicht mit – außer du baust mit.'],
+      stuck: 'Runde 3: Im Zweifel schneiden oder zurückstellen.',
+      verb: 'besprochen', doneTitle: 'Besprochen.', estHead: 'Zuschnitt', watch: 'Ich wähle nicht mit', nextItem: 'Übernehmen und nächstes Item:',
+      verdicts: { special: { t: 'Unklar', s: 'Niemand kann es einordnen. Erst klären, dann neu wählen.' } },
+      confQ: 'Sind die Items klein genug, können wir damit planen?',
+      cutHint: 'Der Strich trennt, was ihr euch vornehmt, vom Rest. Setzt ihn nach so vielen Items, wie ihr sonst pro Sprint schafft.',
+      cues: {
+        rules: ['Ziel nennen: Welche Items besprechen wir heute?', 'Die Karten erklären: 1 passt, ∞ zu groß, ? unklar.', 'Regeln vorlesen. Fragen klären.'],
+        poker: ['PO stellt das Item vor. Unreif? „Nicht bereit“.', 'Alle wählen still. Dann aufdecken.', 'Zu groß? Schneiden, Teile als neue Items anlegen.'],
+        close: ['Zusammenfassen: passt, zu groß, offen.', 'Wie viele Items schaffen wir sonst? Dort den Strich setzen.', 'Was ist noch zu schneiden: wer macht es bis wann?'],
+      },
+    } },
 };
-export const SCALE_ORDER = ['fib', 'mfib', 'tshirt', 'pow2'];
+export const SCALE_ORDER = ['fib', 'mfib', 'tshirt', 'pow2', 'noest'];
+export const scaleFits = (id, method) => !!SCALES[id] && (!SCALES[id].only || SCALES[id].only.includes(method));
+export const scalesFor = (method) => SCALE_ORDER.filter((id) => scaleFits(id, method));
+/** Skala, die gerade gilt. Passt die gewählte nicht zur Methode (z. B. #NoEstimates im Bucket System): Fibonacci. */
+export const scaleOf = (cfg) => (scaleFits(cfg?.scale, cfg?.method) ? SCALES[cfg.scale] : SCALES.fib);
+/** Gewählter Bereich der geltenden Skala. */
+export const rangeOf = (cfg) => { const sc = scaleOf(cfg); return sc.fixed || sc.id !== cfg.scale || !cfg.range ? sc.def : cfg.range; };
 
 // Sonderkarten. Im Bucket-System werden „?“ und „∞“ zu eigenen Eimern.
 // „⚠“ gibt es nur bei der Übergabe: Wer sie spielt, hält das Item für nicht umkehrbar.
@@ -30,7 +62,9 @@ export const EXTRAS = {
 };
 export const EXTRA_KEYS = Object.keys(EXTRAS);
 /** Welche Sonderkarten zu einer Methode gehören, in der Reihenfolge der Hand. Methoden mit Karten bringen ihre eigenen mit. */
-export const extrasOf = (method) => METHODS[method]?.extras || (method === 'bucket' ? ['unsure', 'big'] : ['unsure', 'big', 'coffee']);
+const baseExtras = (method) => METHODS[method]?.extras || (method === 'bucket' ? ['unsure', 'big'] : ['unsure', 'big', 'coffee']);
+/** … ohne die, die schon als Karte auf der Skala stehen („∞“ bei #NoEstimates). */
+export const extrasOf = (cfg) => { const vals = scaleValues(cfg); return baseExtras(cfg.method).filter((k) => !vals.includes(EXTRAS[k].v)); };
 /** Ist eine Sonderkarte an? „⚠“ und „✕“ sind es auch in Räumen, die die Einstellung noch nicht kennen. */
 export const extraOn = (cfg, k) => (k === 'oneway' || k === 'drop' ? cfg?.extras?.[k] !== false : !!cfg?.extras?.[k]);
 
@@ -121,12 +155,24 @@ export const nextOf = (mid, v) => (!METHODS[mid]?.next ? null : v === EXTRAS.dro
 /** Welcher Rubrik eine Methode gehört (est = Schätzen, decide = Ausrichten). */
 export const methodKind = (id) => METHODS[id]?.kind || 'est';
 
-/** Ergebnis zum Lesen: „2 · Prüfen“, „2 · Beobachtet“, „✕ · Lassen“ – sonst der Wert. */
+/** Name einer Karte der Skala („Passt“, „Zu groß“) – leer bei Skalen ohne Namen und bei Methoden mit Stufen. */
+export const scaleName = (cfg, v) => (cardsOf(cfg?.method) ? '' : scaleOf(cfg).names?.[v] || '');
+/** Skala zum Zählen statt Schätzen (fit)? Dann die Skala, sonst null. */
+export const fitScale = (cfg) => { const sc = cardsOf(cfg?.method) || !USES_SCALE.includes(cfg?.method) ? null : scaleOf(cfg); return sc?.fit ? sc : null; };
+/** Methode mit den Texten der gewählten Skala. cfg = Einstellungen des Raums (v.est). */
+export function methodFor(cfg, id = cfg?.method) {
+  const m = METHODS[id], t = m && fitScale({ ...cfg, method: id })?.texts;
+  if (!t) return m;
+  return { ...m, ...t, steps: m.steps.map((s) => (t.cues?.[s.key] ? { ...s, cue: t.cues[s.key] } : s)) };
+}
+
+/** Ergebnis zum Lesen: „2 · Prüfen“, „2 · Beobachtet“, „✕ · Lassen“, „1 · Passt“ – sonst der Wert. */
 export function estText(cfg, v) {
   const c = cardOf(cfg?.method, v);
   if (c) return `${v} · ${c.name}`;
   if (v === EXTRAS.drop.v && METHODS[cfg?.method]?.next) return `${v} · ${EXTRAS.drop.label}`;
-  return v ?? '';
+  const n = scaleName(cfg, v);
+  return n ? `${v} · ${n}` : v ?? '';
 }
 
 // WSJF: je Spalte relativ, das kleinste Item bekommt die kleinste Stufe. Zwei Skalen, gleiche Rechnung:
@@ -163,15 +209,15 @@ export const DEFAULT_CFG = { method: 'poker', scale: 'fib', range: [0, 6], wsjfS
 export function scaleValues(cfg) {
   const cards = cardsOf(cfg.method);
   if (cards) return cards.map((c) => c.v);
-  const sc = SCALES[cfg.scale] || SCALES.fib;
-  const [a, b] = cfg.range || sc.def;
+  const sc = scaleOf(cfg);
+  const [a, b] = rangeOf(cfg);
   return sc.values.slice(Math.max(0, a), Math.min(sc.values.length - 1, b) + 1);
 }
 
 /** Karten auf der Hand beim Planning Poker. */
 export function deckOf(cfg) {
   const d = scaleValues(cfg);
-  for (const k of extrasOf(cardsOf(cfg.method) ? cfg.method : 'poker')) if (extraOn(cfg, k)) d.push(EXTRAS[k].v);
+  for (const k of extrasOf(cardsOf(cfg.method) ? cfg : { ...cfg, method: 'poker' })) if (extraOn(cfg, k)) d.push(EXTRAS[k].v);
   return d;
 }
 
@@ -188,14 +234,15 @@ export function bucketsOf(cfg, dim = 'est') {
 }
 
 export const scaleLabel = (cfg) => {
-  const vals = scaleValues(cfg);
-  return `${cardsOf(cfg.method) ? METHODS[cfg.method].cardsLabel || 'Stufen' : (SCALES[cfg.scale] || SCALES.fib).short} ${vals[0]}–${vals[vals.length - 1]}`;
+  const vals = scaleValues(cfg), graded = cardsOf(cfg.method);
+  if (!graded && scaleOf(cfg).fixed) return scaleOf(cfg).short;
+  return `${graded ? METHODS[cfg.method].cardsLabel || 'Stufen' : scaleOf(cfg).short} ${vals[0]}–${vals[vals.length - 1]}`;
 };
 
 const NUM = { '½': 0.5 };
 export const numOf = (v) => (v in NUM ? NUM[v] : /^\d+(\.\d+)?$/.test(String(v)) ? +v : null);
 /** Lassen sich die Werte addieren? Stufen (Übergabe, Wert-Check) sind Zahlen, aber keine Mengen. */
-export const isNumericScale = (cfg) => cfg.scale !== 'tshirt' && !cardsOf(cfg.method);
+export const isNumericScale = (cfg) => scaleOf(cfg).numeric !== false && !cardsOf(cfg.method);
 /** Summe der Schätzungen (nur Zahlen-Skalen). */
 export function sumOf(values) {
   let s = 0, n = 0;
@@ -208,6 +255,7 @@ export function sumOf(values) {
  * und ließe Ausreißer das Ergebnis verzerren. Stattdessen: häufigster Wert, sonst oberer Median.
  * Methoden mit Stufen (Übergabe, Wert-Check): Im Zweifel die vorsichtigere Stufe, also der untere Median.
  * Übergabe: Hat jemand „⚠“ gespielt, höchstens Stufe 2. cap (handoverCap) deckelt zusätzlich; uncapped ist der Vorschlag ohne Deckel.
+ * Zählen statt Schätzen (fit): Schon eine abweichende Karte heißt reden. Sagen alle „zu groß“, heißt das Urteil „schneiden“.
  * Wert-Check: Hat jemand „✕“ gespielt, heißt das Ergebnis „Lassen?“ – erst reden. Nur „✕“ auf dem Tisch: Vorschlag ✕.
  */
 export function pokerStats(values, cfg, cap = null) {
@@ -229,6 +277,8 @@ export function pokerStats(values, cfg, cap = null) {
   if (careful && special['⚠'] && idx(suggest) > idx(ONEWAY_MAX)) suggest = ONEWAY_MAX;
   if (careful && cap?.max && idx(suggest) > idx(cap.max)) suggest = cap.max;
   let verdict = spread === 0 ? 'same' : spread === 1 ? 'close' : 'apart';
+  const fit = fitScale(cfg)?.fit;
+  if (fit) verdict = spread ? 'unlike' : cards[0] === fit ? 'same' : 'split';
   if (careful && special['⚠'] && verdict !== 'apart') verdict = 'oneway'; // nicht „Einig“, solange jemand ⚠ sagt
   else if (careful && special['✕'] && verdict !== 'apart') verdict = 'drop'; // nicht „Einig“, solange jemand lassen will
   else if (careful && verdict !== 'apart' && suggest !== uncapped) verdict = 'capped'; // einig über 2, aber Leitplanken oder Prüfweg fehlen
@@ -236,7 +286,7 @@ export function pokerStats(values, cfg, cap = null) {
   const ends = [cards[0], cards[cards.length - 1]];
   // Ausreißer = Extreme in der Minderheit. Ist das Team gespalten (z. B. 3,3,13,13), erklären beide Lager.
   const minority = ends.filter((x) => count[x] < top || top === 1);
-  const outliers = verdict === 'apart' ? (minority.length ? minority : ends) : [];
+  const outliers = ['apart', 'unlike'].includes(verdict) ? (minority.length ? minority : ends) : [];
   return { n: cards.length, cards, count, special, lo: cards[0], hi: cards[cards.length - 1], spread, suggest, uncapped, verdict, outliers, careful };
 }
 
@@ -244,6 +294,8 @@ export const VERDICT = {
   same: { t: 'Einig', s: 'Alle haben dieselbe Karte. Übernehmen und weiter.' },
   close: { t: 'Nah beieinander', s: 'Kurz abgleichen, dann den Vorschlag übernehmen.' },
   apart: { t: 'Auseinander', s: 'Ausreißer erklären lassen. Dann Runde wiederholen.' },
+  unlike: { t: 'Uneinig', s: 'Wer ∞ gelegt hat, erzählt zuerst. Dann schneiden – oder Runde wiederholen.' },
+  split: { t: 'Zu groß', s: 'Alle sagen: zu groß. Jetzt schneiden und die Teile als neue Items anlegen. Dann ∞ übernehmen.' },
   special: { t: 'Keine Zahl', s: 'Nur Sonderkarten. Erst klären, dann neu schätzen.' },
   oneway: { t: 'Einbahnstraße?', s: 'Wer ⚠ gespielt hat, erzählt zuerst. Dann entscheiden: höchstens Stufe 2 – oder Runde wiederholen.' },
   capped: { t: 'Gedeckelt', s: 'Mehr ginge, aber etwas fehlt. Erst nachliefern – oder bewusst höher übernehmen.' },
@@ -283,6 +335,7 @@ export function resultOrder(items, rank, isW) {
 /**
  * Kennzahlen für einen Teil der Ergebnis-Liste (über bzw. unter dem Strich).
  * Zahlen-Skalen: Anzahl und Summe. T-Shirt: nur Anzahl. WSJF: Summe der Jobgrößen. Reife-Check: wie viele bereit.
+ * #NoEstimates: keine Summe – wie viele passen, wie viele zu groß sind.
  * Übergabe: keine Summe – wie viele an Agenten gehen, mit ⚠ und ohne Prüfweg. Eine Summe aus Gewichten täuschte
  * Genauigkeit vor und übersähe den größten Aufwand: Kontext nachliefern.
  * Wert-Check: keine Summe – wie viele belegt sind (ab Stufe 2), was erst gelernt werden muss, was gelassen wird.
@@ -290,13 +343,16 @@ export function resultOrder(items, rank, isW) {
 export function sliceStats(items, cfg, methodId) {
   const isW = methodId === 'wsjf', isD = methodId === 'dor', isH = methodId === 'handover', isV = methodId === 'value';
   const graded = !!cardsOf(methodId);
+  const fit = fitScale({ ...cfg, method: methodId })?.fit || null;
   const numeric = isW || (!isD && !graded && isNumericScale(cfg));
   const vals = isD ? [] : items.map((i) => (isW ? i.wsjf?.size : i.est) ?? null);
   const nums = vals.map(numOf).filter((x) => x !== null);
   const mats = items.map((i) => maturity(i, cfg.dor).level);
   const card = (v) => cardOf(methodId, v);
   return {
-    n: items.length, isD, isH, isV,
+    n: items.length, isD, isH, isV, isFit: !!fit,
+    fits: fit ? vals.filter((v) => v === fit).length : 0,
+    tooBig: fit ? vals.filter((v) => v === EXTRAS.big.v).length : 0,
     // ohne eine einzige Zahl kein „Σ 0“
     sum: numeric && nums.length ? Math.round(nums.reduce((a, b) => a + b, 0) * 10) / 10 : null,
     unit: isW ? 'Größe' : graded ? 'Stufe' : numeric ? 'SP' : '',
@@ -307,7 +363,7 @@ export function sliceStats(items, cfg, methodId) {
     drop: isV ? items.filter((i) => i.est === EXTRAS.drop.v).length : 0,
     noCheck: graded ? items.filter((i) => needsCheck(i, methodId)).length : 0,
     miss: briefOf(methodId)?.need?.miss || '',
-    noNum: isD ? 0 : vals.filter((v) => (graded ? !card(v) && !(isV && v === EXTRAS.drop.v) : numeric ? numOf(v) === null : !v || v === '?' || v === '∞')).length,
+    noNum: isD ? 0 : fit ? vals.filter((v) => !v || v === '?').length : vals.filter((v) => (graded ? !card(v) && !(isV && v === EXTRAS.drop.v) : numeric ? numOf(v) === null : !v || v === '?' || v === '∞')).length,
     ready: mats.filter((l) => l === 'ready').length,
     notReady: items.filter((it, k) => it.state === 'notready' || mats[k] === 'not').length,
     nrLabel: METHODS[methodId]?.notReady || 'nicht bereit',
@@ -321,12 +377,14 @@ export function sliceText(st) {
   if (st.isD) main.push(`${st.ready} bereit`);
   if (st.isH) main.push(`${st.agents} an Agenten`);
   if (st.isV) main.push(`${st.backed} belegt`);
+  if (st.isFit) main.push(`${st.fits} ${st.fits === 1 ? 'passt' : 'passen'}`);
   const warns = [];
+  if (st.tooBig) warns.push(`${st.tooBig} zu groß`);
   if (st.oneway) warns.push(`${st.oneway} ⚠ Einbahnstraße`);
   if (st.learn) warns.push(`${st.learn} erst lernen`);
   if (st.drop) warns.push(`${st.drop} ✕ Lassen`);
   if (st.noCheck) warns.push(`${st.noCheck} ${st.miss}`);
-  if (st.noNum) warns.push(`${st.noNum} ohne ${{ SP: 'Punkte', Stufe: 'Stufe' }[st.unit] || 'Größe'}`);
+  if (st.noNum) warns.push(st.isFit ? `${st.noNum} offen` : `${st.noNum} ohne ${{ SP: 'Punkte', Stufe: 'Stufe' }[st.unit] || 'Größe'}`);
   if (st.notReady) warns.push(`${st.notReady} ${st.nrLabel}`);
   return { main: main.join(' · '), warns };
 }
@@ -425,6 +483,9 @@ const DIM = (id, min) => {
       : ['Nur diese Spalte. Andere Werte ausblenden.', 'Alle dürfen schieben. Dann gemeinsam prüfen.', id === 'bv' ? 'Business Owner und PM haben hier das letzte Wort.' : 'Uneinig? Kurz begründen, dann entscheiden.'],
   });
 };
+
+/** Methoden, die eine Skala aus SCALES nutzen. */
+const USES_SCALE = ['poker', 'bucket'];
 
 export const METHODS = {
   poker: {

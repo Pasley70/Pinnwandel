@@ -5,7 +5,7 @@
 // Wert-Check: zusätzlich „Wetten zum Nachschauen“ – Signal und Termin je Item, gedacht fürs nächste Review.
 // Die CSV bekommt Steckbrief bzw. Wette als eigene Spalten.
 
-import { METHODS, scaleLabel, wsjfScale, wsjfLabel, wsjfRanking, sumOf, isNumericScale, CONFIDENCE, resultOrder, sliceStats, sliceText, LEVELS, EXTRAS, ONEWAY_MAX, GUARDS, BRIEF, BET, cardOf, nextOf, briefOf, estText, guardCount, guardOk, needsCheck } from './estimate.js';
+import { METHODS, methodFor, fitScale, scaleLabel, wsjfScale, wsjfLabel, wsjfRanking, sumOf, isNumericScale, CONFIDENCE, resultOrder, sliceStats, sliceText, LEVELS, EXTRAS, ONEWAY_MAX, GUARDS, BRIEF, BET, cardOf, nextOf, briefOf, estText, guardCount, guardOk, needsCheck } from './estimate.js';
 import { maturity } from './dor.js';
 import { APP_NAME } from './config.js';
 
@@ -17,7 +17,7 @@ const STATE = { open: 'offen', done: 'erledigt', parked: 'zurückgestellt', notr
 const FOOT = () => `Erstellt mit ${APP_NAME}. Peer-to-Peer, nichts auf einem Server gespeichert. Jira wurde nicht verändert.`;
 
 function digest(v) {
-  const e = v.est, m = METHODS[v.formatId] || METHODS[e.method];
+  const e = v.est, m = methodFor(e, METHODS[v.formatId] ? v.formatId : e.method);
   const isW = m?.id === 'wsjf', isD = m?.id === 'dor', isH = m?.id === 'handover', isV = m?.id === 'value', graded = !!m?.cards;
   const rank = isW ? new Map(wsjfRanking(e.items).map((r) => [r.it.id, r])) : null;
   const order = resultOrder(e.items, e.rank, isW);
@@ -30,7 +30,7 @@ function digest(v) {
     return {
       pos: i + 1, above: cut === null ? null : i < cut,
       key: it.key, title: it.title, type: it.type || (it.kind === 'epic' ? 'Epic' : 'Story'),
-      est: graded ? `${estText(e, it.est)}${it.oneway && it.est ? ' ⚠' : ''}` : it.est || '', lv: graded ? cardOf(m.id, it.est) : null, oneway: !!it.oneway,
+      est: graded ? `${estText(e, it.est)}${it.oneway && it.est ? ' ⚠' : ''}` : estText(e, it.est), lv: graded ? cardOf(m.id, it.est) : null, oneway: !!it.oneway,
       next: graded ? nextOf(m.id, it.est) : null,
       brief: { ...(it.brief || {}) }, noCheck: graded && needsCheck(it, m.id),
       state: (it.state === 'notready' && m?.notReady ? m.notReady : STATE[it.state]) || '', jira: it.sp || '', itemState: it.state,
@@ -45,12 +45,13 @@ function digest(v) {
   const parts = cut === null ? [{ title: null, stats: '', rows }]
     : [part('Über dem Strich', 0, cut), part('Unter dem Strich', cut, order.length)].filter((p) => p.rows.length);
   return {
-    title: v.title, isW, isD, isH, isV, rows, parts, cut, manual: !!e.rank?.length, estHead: graded ? 'Stufe' : 'Schätzung', brief: briefOf(m?.id),
+    title: v.title, isW, isD, isH, isV, rows, parts, cut, manual: !!e.rank?.length, estHead: graded ? 'Stufe' : m?.estHead || 'Schätzung', brief: briefOf(m?.id),
     date: new Date(v.createdAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
     method: m?.name || '–',
     scale: isW ? wsjfScale(e).label : isD ? e.dor.name : scaleLabel(e),
     people: v.people.filter((p) => p.role === 'part').length,
     sum: !isW && !isD && isNumericScale(e) ? sumOf(e.items.map((i) => i.est).filter(Boolean)) : null,
+    tally: !isW && !isD && fitScale(e) ? part('', 0, order.length).stats : null, // #NoEstimates: gezählt statt summiert
     conf: v.roti.count ? { avg: v.roti.avg.toFixed(1).replace('.', ','), count: v.roti.count, label: CONFIDENCE[Math.round(v.roti.avg) - 1]?.[1] || '' } : null,
     dor: e.dor.name,
   };
@@ -75,6 +76,7 @@ export function estMarkdown(v) {
     }
   }
   if (d.sum !== null) out += `\nSumme gesamt: **${num(d.sum)}**\n`;
+  if (d.tally) out += `\nGesamt: **${d.tally}**\n`;
   if (d.isV) out += betsMarkdown(d);
   const gaps = d.rows.filter((r) => r.missing.length || r.notes.length);
   if (gaps.length) {
@@ -127,6 +129,7 @@ export function estHtml(v) {
     o.push('</tbody></table>');
   }
   if (d.sum !== null) o.push(`<p>Summe gesamt: <strong>${num(d.sum)}</strong></p>`);
+  if (d.tally) o.push(`<p>Gesamt: <strong>${esc(d.tally)}</strong></p>`);
   if (d.isV && bets(d).length) {
     o.push('<h2>Wetten zum Nachschauen</h2><p>Fürs nächste Review: Hat sich das Signal gezeigt? Wenn nicht: lernen, ändern oder lassen.</p>');
     o.push(`<table><thead><tr><th>Key</th><th>Titel</th><th>Stufe</th><th>Nächster Schritt</th>${BET.map((b) => `<th>${esc(b.name)}</th>`).join('')}</tr></thead><tbody>`);

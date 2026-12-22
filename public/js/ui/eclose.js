@@ -7,7 +7,7 @@
 
 import { icon } from '../formats.js';
 import { esc, copyText, copyRich, download } from '../util.js';
-import { METHODS, CONFIDENCE, LEVELS, GUARDS, EXTRAS, NEXT, NEXT_ORDER, cardOf, nextOf, briefOf, guardCount, guardOk, needsCheck, wsjfRanking, sumOf, scaleLabel, isNumericScale, resultOrder, sliceStats, sliceText } from '../estimate.js';
+import { METHODS, methodFor, scaleName, CONFIDENCE, LEVELS, GUARDS, EXTRAS, NEXT, NEXT_ORDER, cardOf, nextOf, briefOf, guardCount, guardOk, needsCheck, wsjfRanking, sumOf, scaleLabel, isNumericScale, resultOrder, sliceStats, sliceText } from '../estimate.js';
 import { maturity } from '../dor.js';
 import { estMarkdown, estHtml, estHtmlFile, estCsv, estFileName, handoverMarkdown, handoverFileName } from '../export-est.js';
 import { itemPanel, itemById, keyTag, typeBadge, typeName, matBadge, modal, stateLabel } from './estparts.js';
@@ -229,7 +229,8 @@ export function ecloseScreen(el, ctx) {
       const nc = needsCheck(it, mid), miss = briefOf(mid)?.need?.miss || '';
       const name = c ? c.name : EXTRAS.drop.label;
       right = `<span class="ef-lvl${nc ? ' nochk' : ''}" title="Stufe ${esc(it.est)} · ${esc(name)}${c && nx ? ` → ${esc(nx.name)}` : ''}${it.oneway ? ' · Einbahnstraße' : ''}${nc ? ` · ${esc(miss)}` : ''}">${nc ? `<span class="ef-nochk">${esc(miss)}</span>` : ''}${it.oneway ? '<span class="ef-ow" title="Einbahnstraße: lässt sich nicht zurückdrehen">⚠</span>' : ''}<em>${esc(nx ? nx.name : name)}</em><b class="q-est">${esc(it.est)}</b></span>`;
-    } else if (it.est) right = `<b class="q-est">${esc(it.est)}</b>`;
+    } else if (scaleName(e, it.est)) right = `<span class="ef-lvl" title="${esc(it.est)} · ${esc(scaleName(e, it.est))}"><em>${esc(scaleName(e, it.est))}</em><b class="q-est">${esc(it.est)}</b></span>`;
+    else if (it.est) right = `<b class="q-est">${esc(it.est)}</b>`;
     else { right = `<span class="q-st ${it.state}">${stateLabel(it.state, v.formatId) || 'offen'}</span>`; stateShown = true; }
     const n = it.notes.length;
     return {
@@ -296,7 +297,7 @@ export function ecloseScreen(el, ctx) {
   return {
     update(nv) {
       v = nv;
-      const m = METHODS[v.formatId];
+      const m = methodFor(v.est, v.formatId);
       const e = v.est;
       const ended = v.phase === 'ended';
       const items = e.items;
@@ -308,7 +309,7 @@ export function ecloseScreen(el, ctx) {
       const notReady = items.filter((i) => i.state === 'notready' || maturity(i, e.dor).level === 'not').length;
       const later = items.filter((i) => i.state === 'parked').length;
       q('.fin-eyebrow').textContent = v.archive ? 'Gespeichertes Ergebnis' : ended ? (v.kind === 'decide' ? `${m.name} beendet` : 'Schätzung beendet') : `${v.stepIdx + 1}/${m.steps.length} · Abschluss`;
-      q('.fin-title').textContent = v.archive ? 'Das kam raus.' : ended ? 'Danke fürs Mitmachen.' : isD ? 'Geprüft.' : isW ? 'Reihenfolge steht.' : graded ? 'Eingestuft.' : 'Geschätzt.';
+      q('.fin-title').textContent = v.archive ? 'Das kam raus.' : ended ? 'Danke fürs Mitmachen.' : isD ? 'Geprüft.' : isW ? 'Reihenfolge steht.' : graded ? 'Eingestuft.' : m?.doneTitle || 'Geschätzt.';
       const sum = !isW && !isD && isNumericScale(e) ? sumOf(items.map((i) => i.est).filter(Boolean)) : null;
       q('.fin-stats').textContent = [
         `${items.length} ${items.length === 1 ? 'Item' : 'Items'}`, isD ? `${done} geprüft` : isW ? `${wsjfRanking(items).filter((r) => r.score !== null).length} mit WSJF` : `${done} ${m?.verb || 'geschätzt'}`,
@@ -345,7 +346,7 @@ export function ecloseScreen(el, ctx) {
         sumHtml += mats;
       }
       q('.fin-hand').hidden = !isH;
-      q('.fn-what').textContent = isV ? 'Stufe, nächstem Schritt, Wette' : graded ? 'Stufe' : 'Schätzung';
+      q('.fn-what').textContent = isV ? 'Stufe, nächstem Schritt, Wette' : graded ? 'Stufe' : m?.estHead || 'Schätzung';
       q('.ef-conf-q').textContent = `Confidence Vote: ${m?.confQ || 'Passen die Ergebnisse, können wir damit planen?'}`;
       if (sig.sum !== sumHtml) { sig.sum = sumHtml; q('.ef-sum').innerHTML = sumHtml; }
 

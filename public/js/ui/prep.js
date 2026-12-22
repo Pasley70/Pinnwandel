@@ -3,7 +3,7 @@
 
 import { icon, levelDots } from '../formats.js';
 import { esc, field, download } from '../util.js';
-import { METHODS, SCALES, SCALE_ORDER, EXTRAS, extrasOf, extraOn, WSJF_SCALES, WSJF_SCALE_ORDER, wsjfScale, scaleLabel, EPIC_TYPES, methodsOf, nextOf } from '../estimate.js';
+import { METHODS, SCALES, scalesFor, scaleOf, rangeOf, methodFor, EXTRAS, extrasOf, extraOn, WSJF_SCALES, WSJF_SCALE_ORDER, wsjfScale, scaleLabel, EPIC_TYPES, methodsOf, nextOf } from '../estimate.js';
 import { KINDS } from '../flows.js';
 import { FIELDS, readFile, readPaste, readList, analyze, toItems } from '../importer.js';
 import { parseDor, activeDor, saveOwnDor, resetOwnDor, roomDor, dorToMd, agentDor, DOR_NAME } from '../dor.js';
@@ -325,7 +325,7 @@ export function prepScreen(el, ctx) {
         </button>${howButton(id)}</div>`;
       }).join('') + Array.from({ length: free }, (_, k) => `<div class="mc mc-free" style="--i:${ids.length + k}" title="Eine neue Methode kommt, wenn es aus der Nutzung einen Anlass gibt."><span>Hier kommt noch etwas.</span></div>`).join('');
     } else {
-      const m = METHODS[e.method];
+      const m = methodFor(e);
       html = `<div class="card msolo">
         <div class="ms-art">${m.art}</div>
         <div class="ms-body"><span class="eyebrow">${levelDots(m)} · ${esc(m.scope)} · ${esc(m.pace)}</span>
@@ -348,7 +348,7 @@ export function prepScreen(el, ctx) {
     box.hidden = !v.isMod;
     if (!v.isMod) return;
     const e = v.est, m = e.method;
-    const sc = SCALES[e.scale];
+    const sc = scaleOf(e);
     const graded = !!METHODS[m].cards; // Übergabe, Wert-Check: Stufen mit Namen statt Skala
     const folds = ['poker', 'bucket'].includes(m) || graded; // WSJF und Reife-Check haben nur eine Einstellung
     const cards = m === 'poker' || graded; // Karten auf der Hand: Aufdecken, Timebox, Pause
@@ -356,7 +356,7 @@ export function prepScreen(el, ctx) {
     box.classList.toggle('folded', folds && !setOpen);
     if (folds && !setOpen) {
       // Sonderkarten und „schätzt mit“ stehen nur da, wenn sie vom Üblichen abweichen.
-      const off = extrasOf(m).filter((k) => !extraOn(e, k)).map((k) => EXTRAS[k].v);
+      const off = extrasOf(e).filter((k) => !extraOn(e, k)).map((k) => EXTRAS[k].v);
       const sum = [scaleLabel(e), ...(cards ? [e.named ? 'mit Namen' : 'anonym', `${e.timebox} min pro Item`] : []),
         off.length ? `ohne ${off.join(' ')}` : '', e.modVotes ? (graded ? 'du stufst mit ein' : 'du schätzt mit') : ''].filter(Boolean).join(' · ');
       const line = `<div class="panel-head"><h2>Einstellungen</h2><span class="muted set-sum">${esc(sum)}</span>${toggle}</div>`;
@@ -365,8 +365,10 @@ export function prepScreen(el, ctx) {
     }
     const seg = (items, cur, attr) => `<span class="seg">${items.map(([val, label]) => `<button data-${attr}="${val}" class="${String(cur) === String(val) ? 'on' : ''}">${label}</button>`).join('')}</span>`;
     const scaleRows = ['poker', 'bucket'].includes(m) ? `
-      <div class="set-row"><span class="set-l">Skala</span>${seg(SCALE_ORDER.map((id) => [id, SCALES[id].short]), e.scale, 'scale')}</div>
-      <div class="set-row"><span class="set-l">Bereich</span><span class="rg-slot"></span></div>
+      <div class="set-row"><span class="set-l">Skala</span>${seg(scalesFor(m).map((id) => [id, SCALES[id].short]), sc.id, 'scale')}</div>
+      ${sc.info ? `<p class="set-info">${icon('cards')} ${esc(sc.info)}</p>` : ''}
+      ${sc.fixed ? `<div class="set-row"><span class="set-l">Karten</span><span class="mini-deck lv">${sc.values.map((x) => `<i>${esc(x)}<small>${esc(sc.names?.[x] || '')}</small></i>`).join('')}</span></div>`
+        : '<div class="set-row"><span class="set-l">Bereich</span><span class="rg-slot"></span></div>'}
       <div class="set-row"><span class="set-l">Sonderkarten</span>${extraChips()}</div>` : '';
     const levelRows = graded ? `
       <div class="set-row"><span class="set-l">${esc(METHODS[m].cardsLabel)}</span><span class="mini-deck lv">${METHODS[m].cards.map((l) => `<i title="${esc(l.long)}${nextOf(m, l.v) ? ` → ${esc(nextOf(m, l.v).name)}` : ''}">${l.v}<small>${esc(l.name)}</small></i>`).join('')}</span></div>
@@ -385,13 +387,13 @@ export function prepScreen(el, ctx) {
       : m === 'dor' ? `<p class="set-info">${icon('clipboard')} Geprüft wird gegen <b>${esc(e.dor.name)}</b> (${esc(e.dor.source || '')}). <button class="link" data-dor>Ansehen oder ersetzen</button></p>` : '';
     const html = `<div class="panel-head"><h2>Einstellungen</h2>${toggle}</div>${m === 'wsjf' ? wsjfRows + info : info}${scaleRows}${levelRows}${pokerRows}${tbRows}${modRow}`;
     if (sig.set !== html) { sig.set = html; box.innerHTML = html; box.querySelector('.rg-slot')?.append(strip.el); }
-    strip.update(sc.values, e.range);
+    if (!sc.fixed) strip.update(sc.values, rangeOf(e));
   }
 
   /** Sonderkarten der gewählten Methode zum An- und Abschalten. */
   function extraChips() {
     const e = v.est;
-    return `<span class="tchips">${extrasOf(e.method).map((k) => { const x = EXTRAS[k], on = extraOn(e, k); return `<button class="tchip${on ? ' on' : ''}" data-extra="${k}" title="${esc(x.long)}" aria-pressed="${on}"><b>${x.v}</b> ${esc(x.label)}</button>`; }).join('')}</span>`;
+    return `<span class="tchips">${extrasOf(e).map((k) => { const x = EXTRAS[k], on = extraOn(e, k); return `<button class="tchip${on ? ' on' : ''}" data-extra="${k}" title="${esc(x.long)}" aria-pressed="${on}"><b>${x.v}</b> ${esc(x.label)}</button>`; }).join('')}</span>`;
   }
 
   function renderItems() {

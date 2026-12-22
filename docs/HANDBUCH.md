@@ -189,6 +189,26 @@ Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für 
 Reife und Notizen gibt es bei **jeder** Methode: Reiter „Reife“ und „Notizen“ am Item. Bei Übergabe und Wert-Check
 kommt ein Reiter dazu: „Steckbrief“ bzw. „Wette“.
 
+### #NoEstimates
+
+Eine Skala für Planning Poker, die ohne Punkte auskommt. Die Idee: Items klein und ähnlich groß schneiden und mit der
+Anzahl planen, die das Team sonst pro Sprint fertig bekommt (Durchsatz). Mehr dazu bei
+[it-agile](https://www.it-agile.de/agiles-wissen/agile-entwicklung/was-bedeutet-no-estimates/).
+
+| Karte | Heißt | Dann |
+|---|---|---|
+| **1** | Passt: klein genug. Faustregel: höchstens ein halber Sprint | übernehmen |
+| **∞** | Zu groß | schneiden, Teile als neue Items anlegen |
+| **?** | Unklar | klären |
+
+- **Urteil:** Schon eine Karte ∞ neben einer 1 heißt „Uneinig“: Wer ∞ gelegt hat, erzählt zuerst. Bei Gleichstand ist
+  ∞ der Vorschlag. Legen alle ∞, heißt es „Zu groß“.
+- **Ergebnis:** gezählt statt summiert, auch im Export („7 Items · 5 passen · 2 zu groß“).
+- **Strich:** nach so vielen Items setzen, wie sonst pro Sprint fertig werden. Diese Zahl bringt das Team mit,
+  Pinnwandel kennt sie nicht. Neue Teams haben sie noch nicht und schätzen besser erst klassisch.
+- Regeln, Tipps und Regie-Stichworte wechseln mit der Skala (`texts` in `SCALES`, geholt über `methodFor`).
+- Im Bucket System gibt es die Skala nicht. War sie gewählt, gilt dort Fibonacci.
+
 ### Vorbereitung (Lobby)
 
 Bei Planning Poker und Bucket System stehen die Einstellungen in einer Zeile, „Anpassen“ klappt sie auf.
@@ -196,8 +216,8 @@ Die Leiste mit dem Startknopf bleibt unten stehen.
 
 | Einstellung | Werte |
 |---|---|
-| Skala | Fibonacci (1–89), Fibonacci modifiziert (0, ½, 1 … 100), T-Shirt (XS–XXL), Zweierpotenzen |
-| Bereich | von–bis innerhalb der Skala, mind. 3 Karten (z. B. Fibonacci 1–21). In der Leiste klicken oder ziehen: außerhalb erweitert, innerhalb rückt das nähere Ende heran, ein Klick auf ein Ende nimmt es weg |
+| Skala | Fibonacci (1–89), Fibonacci modifiziert (0, ½, 1 … 100), T-Shirt (XS–XXL), Zweierpotenzen, [#NoEstimates](#noestimates) (nur Planning Poker) |
+| Bereich | von–bis innerhalb der Skala, mind. 3 Karten (z. B. Fibonacci 1–21). In der Leiste klicken oder ziehen: außerhalb erweitert, innerhalb rückt das nähere Ende heran, ein Klick auf ein Ende nimmt es weg. Bei #NoEstimates stehen die Karten fest |
 | Sonderkarten | ? (unklar), ∞ (zu groß), ☕ (Pause) – einzeln abschaltbar |
 | Aufdecken | mit Namen oder anonym (nur Werte, sortiert – keine Zuordnung möglich) |
 | Timebox | 2, 3, 5 oder 8 min pro Item |
@@ -296,12 +316,13 @@ Auf der Abschluss-Seite ist das Ergebnis eine Liste – bei allen Methoden.
   |---|---|
   | Poker, Bucket (Zahlen-Skala) | Anzahl · Σ Story Points |
   | Poker, Bucket (T-Shirt) | nur Anzahl |
+  | Poker (#NoEstimates) | Anzahl · wie viele passen – keine Summe |
   | WSJF | Anzahl · Σ Jobgröße (relativ, nur innerhalb dieser Runde vergleichbar) |
   | Reife-Check | Anzahl · davon bereit |
   | Übergabe | Anzahl · davon an Agenten (Stufe 1–4) – keine Summe |
   | Wert-Check | Anzahl · davon belegt (Stufe 2–4) – keine Summe |
 
-  Warnungen darüber: Items **ohne Punkte/Größe** (offen, zurückgestellt, „?“, „∞“) und **nicht bereite** Items,
+  Warnungen darüber: bei #NoEstimates **zu groß** und **offen**, sonst Items **ohne Punkte/Größe** (offen, zurückgestellt, „?“, „∞“) und **nicht bereite** Items,
   bei der Übergabe außerdem **⚠ Einbahnstraße** und **ohne Prüfweg** (Stufe 3 oder 4 ohne Prüfweg im Steckbrief),
   beim Wert-Check **erst lernen** (Stufe 0 oder 1), **✕ Lassen** und **ohne Signal** (eingestuft, aber kein Signal in
   der Wette).

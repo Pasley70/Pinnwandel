@@ -107,8 +107,8 @@ const mod = (f) => import(pathToFileURL(join(tmp, 'js', f)).href);
 
 const { openPractice } = await mod('practice.js');
 const { project } = await mod('host.js');
-const { FLOWS } = await mod('flows.js');
-const { pokerStats, deckOf, sliceStats, sliceText, resultOrder, handoverCap, guardCount, guardOk, needsCheck, nextOf } = await mod('estimate.js');
+const { FLOWS, flowOf } = await mod('flows.js');
+const { pokerStats, deckOf, scaleValues, scalesFor, sliceStats, sliceText, resultOrder, handoverCap, guardCount, guardOk, needsCheck, nextOf } = await mod('estimate.js');
 const { handoverMarkdown, estMarkdown, estCsv } = await mod('export-est.js');
 
 /* ---------- Prüfhilfen ---------- */
@@ -298,13 +298,15 @@ async function retro() {
 /* ---------- Schätzen: Planning Poker ---------- */
 
 // Was das erfundene Team je Skala am Ende schätzt (Plätze auf der Skala stehen in practice.js).
-const SOLL = { fib: { 'WEB-12': '3', 'WEB-17': '8' }, tshirt: { 'WEB-12': 'M', 'WEB-17': 'XL' } };
+const SOLL = { fib: { 'WEB-12': '3', 'WEB-17': '8' }, tshirt: { 'WEB-12': 'M', 'WEB-17': 'XL' }, noest: { 'WEB-12': '1', 'WEB-17': '1' } };
+// #NoEstimates kennt kein „nah beieinander“: Passt das Item für alle, sind sie einig. Sonst reden.
+const URTEIL = { noest: ['same', 'unlike'] };
 
 async function poker({ scale, named }) {
   const r = proberaum('est');
   const { s, send, als, gehe, team, wer, sicht } = r, e = s.est;
   const item = (key) => Object.values(e.items).find((i) => i.key === key);
-  const soll = SOLL[scale];
+  const soll = SOLL[scale], [einig, uneinig] = URTEIL[scale] || ['close', 'apart'];
 
   /** Eine Runde: alle wählen verdeckt, die Moderation deckt auf. Liefert die Auswertung. */
   async function runde(key, n) {
@@ -345,21 +347,21 @@ async function poker({ scale, named }) {
       await gehe('poker');
       sagt(s, 'wählt verdeckt');
       const st = await runde('WEB-12', 1);
-      gleich([st.verdict, st.suggest], ['close', soll['WEB-12']], 'Auswertung WEB-12');
+      gleich([st.verdict, st.suggest], [einig, soll['WEB-12']], 'Auswertung WEB-12');
       sagt(s, `Übernimm den Vorschlag ${st.suggest}`);
       await send({ t: 'e:accept', id: item('WEB-12').id, v: st.suggest });
       gleich([item('WEB-12').state, item('WEB-12').est], ['done', soll['WEB-12']], 'WEB-12 nach dem Übernehmen');
-      return `nah beieinander, ${st.suggest} übernommen`;
+      return `${einig === 'same' ? 'einig' : 'nah beieinander'}, ${st.suggest} übernommen`;
     });
 
     await schritt('WEB-17: weit auseinander, Runde wiederholen, übernehmen', async () => {
       let st = await runde('WEB-17', 1);
-      gleich(st.verdict, 'apart', 'Auswertung WEB-17, Runde 1');
+      gleich(st.verdict, uneinig, 'Auswertung WEB-17, Runde 1');
       sagt(s, named ? `Mira (${e.votes[wer('Mira').pid]})` : 'Weit auseinander');
       await send({ t: 'e:revote' });
       sagt(s, 'Runde 2');
       st = await runde('WEB-17', 2);
-      gleich([st.verdict, st.suggest], ['close', soll['WEB-17']], 'Auswertung WEB-17, Runde 2');
+      gleich([st.verdict, st.suggest], [einig, soll['WEB-17']], 'Auswertung WEB-17, Runde 2');
       await send({ t: 'e:accept', id: item('WEB-17').id, v: st.suggest });
       gleich([item('WEB-17').est, item('WEB-17').rounds], [soll['WEB-17'], 2], 'WEB-17 (Schätzung, Runden)');
       return `2 Runden, ${st.suggest} übernommen`;
@@ -373,6 +375,23 @@ async function poker({ scale, named }) {
       gleich([item('WEB-23').state, e.current], ['notready', null], 'WEB-23 und aktuelles Item');
       sagt(s, 'Alle Items sind durch');
       return 'zurückgestellt';
+    });
+
+    if (scale === 'noest') await schritt('#NoEstimates: Karten, Urteile, Zählen statt Summe', async () => {
+      gleich(deckOf(e), ['1', '∞', '?', '☕'], 'Karten auf der Hand');
+      const st = (...x) => { const p = pokerStats(x, e); return [p.verdict, p.suggest, p.outliers]; };
+      gleich(st('∞', '∞', '∞'), ['split', '∞', []], 'Alle: zu groß');
+      gleich(st('1', '1', '∞'), ['unlike', '1', ['∞']], 'Eine Karte ∞');
+      gleich(st('1', '∞'), ['unlike', '∞', ['1', '∞']], 'Gleichstand: im Zweifel zu groß');
+      const t = sliceText(sliceStats([{ est: '1' }, { est: '1' }, { est: '∞' }, { est: null }], e, 'poker'));
+      gleich([t.main, ...t.warns], ['4 Items · 2 passen', '1 zu groß', '1 offen'], 'Zählung');
+      ok(flowOf(sicht(s.modPid)).steps[2].cue[1].includes('Wie viele Items'), 'Regie-Stichworte zum Abschluss passen nicht zur Skala');
+      // Im Bucket System gibt es die Skala nicht. Dort gilt Fibonacci.
+      gleich(scaleValues({ ...e, method: 'bucket' }), ['1', '2', '3', '5', '8', '13', '21'], 'Eimer trotz #NoEstimates');
+      gleich([scalesFor('poker').includes('noest'), scalesFor('bucket').includes('noest')], [true, false], 'Angebot der Skala');
+      const text = estMarkdown(sicht(s.modPid));
+      ok(text.includes('1 · Passt') && text.includes('Gesamt: **3 Items · 2 passen') && !text.includes('Summe'), 'Export zählt nicht richtig');
+      return '2 passen, 1 offen, keine Summe';
     });
 
     await schritt('Abschluss: Zuversicht, Strich, beenden', async () => {
@@ -622,6 +641,7 @@ const LAEUFE = [
   ['Retro · Start, Stop, Continue', () => retro()],
   ['Schätzen · Planning Poker · Fibonacci, Karten mit Namen', () => poker({ scale: 'fib', named: true })],
   ['Schätzen · Planning Poker · T-Shirt, anonym aufgedeckt', () => poker({ scale: 'tshirt', named: false })],
+  ['Schätzen · Planning Poker · #NoEstimates, passt oder zu groß', () => poker({ scale: 'noest', named: true })],
   ['Ausrichten · Übergabe · Leitplanken, Steckbrief, Stufen 0–4 mit Einbahnstraße', () => uebergabe()],
   ['Ausrichten · Wert-Check · Belege 0–4, Wette, Lassen', () => wertcheck()],
 ];

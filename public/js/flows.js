@@ -2,10 +2,11 @@
 // Beide haben dieselbe Form: Schritte, Regeln, Regie-Stichworte. Die IDs sind verschieden.
 
 import { FORMATS } from './formats.js';
-import { METHODS } from './estimate.js';
+import { METHODS, methodFor } from './estimate.js';
 
 export const FLOWS = { ...FORMATS, ...METHODS };
-export const flowOf = (v) => FLOWS[v?.formatId] || null;
+/** Ablauf des Raums. Manche Skalen bringen eigene Texte mit (methodFor). */
+export const flowOf = (v) => (METHODS[v?.formatId] ? methodFor(v.est, v.formatId) : FLOWS[v?.formatId]) || null;
 export const stepNow = (v) => (v?.phase === 'retro' ? flowOf(v)?.steps[v.stepIdx] || null : null);
 
 // Rubriken: Was machen wir? Schätzen und Ausrichten teilen sich den Ablauf (host-est.js), nur die Methoden sind andere.

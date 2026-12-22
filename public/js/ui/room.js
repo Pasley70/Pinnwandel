@@ -2,7 +2,7 @@
 // Darin wechseln die Ansichten: Lobby → Board → Actions → Abschluss.
 
 import { icon, stageOrder } from '../formats.js';
-import { FLOWS, isEst, kindOf } from '../flows.js';
+import { FLOWS, flowOf, isEst, kindOf } from '../flows.js';
 import { METHODS } from '../estimate.js';
 import { esc, avatar, fmtTime, copyText } from '../util.js';
 import { REACTIONS } from '../host.js';
@@ -388,7 +388,7 @@ export class RoomUI {
     el.hidden = !show;
     el.closest('.room')?.classList.toggle('regie-on', show && !this.regieMin);
     if (!show) return;
-    const f = FLOWS[v.formatId];
+    const f = flowOf(v);
     const i = v.stepIdx, st = f.steps[i], next = f.steps[i + 1];
     const parts = v.people.filter((p) => p.role === 'part' && p.online);
     const done = parts.filter((p) => p.done).length;

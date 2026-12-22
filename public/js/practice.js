@@ -8,7 +8,7 @@
 import { Host } from './host.js';
 import { LocalSession } from './session.js';
 import { FORMATS, NOTE_W, NOTE_H } from './formats.js';
-import { pokerStats, scaleValues, deckOf } from './estimate.js';
+import { pokerStats, scaleValues, deckOf, fitScale } from './estimate.js';
 import { uid } from './util.js';
 
 const TEAM = ['Aylin', 'Ben', 'Mira', 'Tom'];
@@ -214,10 +214,13 @@ const ITEMS = [
 // Je Item und Runde: Platz der Karte auf der Skala (0 = kleinste) oder „?“. So passt es zu jeder gewählten Skala.
 // WEB-12: nah beieinander · WEB-17: erst weit auseinander, dann nah · WEB-23: nicht reif
 const CARDS = { 'WEB-12': [[2, 2, 2, 3]], 'WEB-17': [[3, 3, 2, 5], [4, 4, 3, 4]], 'WEB-23': [['?', '?', '?', '?']] };
+// Skalen zum Zählen (#NoEstimates) haben nur „passt“ und „zu groß“. WEB-17: erst hält Tom es für zu groß, dann einig.
+const CARDS_FIT = { 'WEB-12': [[0, 0, 0, 0]], 'WEB-17': [[0, 0, 0, 1], [0, 0, 0, 0]], 'WEB-23': CARDS['WEB-23'] };
 const CONFIDENCE = [4, 4, 3, 5];
 
 function cardOf(e, i) {
-  const rounds = CARDS[e.items[e.current].key] || [[3, 3, 4, 3]];
+  const fit = fitScale(e);
+  const rounds = (fit ? CARDS_FIT : CARDS)[e.items[e.current].key] || (fit ? [[0, 0, 0, 0]] : [[3, 3, 4, 3]]);
   const x = rounds[Math.min(e.round, rounds.length) - 1][i];
   const vals = scaleValues(e), top = vals[vals.length - 1];
   return x === '?' ? (deckOf(e).includes('?') ? '?' : top) : vals[x] ?? top;
@@ -248,8 +251,9 @@ const POKER = {
     }
     const st = pokerStats(Object.values(e.votes), e);
     if (st.verdict === 'special') return 'Nur Fragezeichen: Das Item ist noch nicht reif. Drück „Nicht bereit“.';
-    if (st.verdict === 'apart') {
-      if (it.key !== 'WEB-17' || !e.named) return 'Weit auseinander. In echt erklären jetzt die höchste und die niedrigste Karte. Dann „Runde wiederholen“.';
+    if (st.verdict === 'split') return 'Alle sagen: zu groß. In echt schneidet ihr jetzt. Übernimm ∞, dann geht es weiter.';
+    if (st.verdict === 'apart' || st.verdict === 'unlike') {
+      if (it.key !== 'WEB-17' || !e.named) return st.verdict === 'unlike' ? 'Uneinig. In echt erzählt jetzt zuerst, wer ∞ gelegt hat. Dann „Runde wiederholen“.' : 'Weit auseinander. In echt erklären jetzt die höchste und die niedrigste Karte. Dann „Runde wiederholen“.';
       const card = (i) => e.votes[r.bot(i).pid];
       return `Mira (${card(MIRA)}): „Die Vorlage gibt es doch schon.“ Tom (${card(TOM)}): „Aber die Signatur fehlt.“ Jetzt „Runde wiederholen“.`;
     }

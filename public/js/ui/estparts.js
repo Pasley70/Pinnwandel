@@ -5,7 +5,7 @@
 import { icon } from '../formats.js';
 import { esc, field } from '../util.js';
 import { maturity, critsFor } from '../dor.js';
-import { typeTone, wsjfOf, wsjfScale, wsjfLabel, METHODS, EXTRAS, GUARDS, ONEWAY_MAX, guardCount, briefCount, briefOf, nextOf, CHECK_FROM } from '../estimate.js';
+import { typeTone, wsjfOf, wsjfScale, wsjfLabel, METHODS, methodFor, EXTRAS, GUARDS, ONEWAY_MAX, guardCount, briefCount, briefOf, nextOf, CHECK_FROM } from '../estimate.js';
 
 export const itemsOf = (v) => v?.est?.items || [];
 export const itemById = (v, id) => itemsOf(v).find((i) => i.id === id) || null;
@@ -38,7 +38,7 @@ export function estStatus(v, st) {
       if (st.noVote) return `${done}/${n} geprüft`;
       const est = items.filter((i) => i.state === 'done').length;
       const back = done - est;
-      const sum = `${est}/${n} ${METHODS[v.formatId]?.verb || 'geschätzt'}${back ? ` · ${back} zurückgestellt` : ''}`;
+      const sum = `${est}/${n} ${methodFor(v.est, v.formatId)?.verb || 'geschätzt'}${back ? ` · ${back} zurückgestellt` : ''}`;
       return e.current ? `${e.voting.count}/${e.voting.of} haben gewählt · ${sum}` : sum;
     }
     case 'bucket': {
