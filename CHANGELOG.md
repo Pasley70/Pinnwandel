@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.15.1] – 2026-12-22
+
+Notizen lassen sich besser lesen, und ihre Werkzeuge drängen sich nicht mehr vor.
+
 ### Geändert
 - Größere Schrift auf Notizen und auf den Karten im Bucket System und bei WSJF. Lange Wörter auf Notizen werden mit
   Trennstrich umbrochen.
@@ -226,7 +230,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.12.0...v0.13.0
