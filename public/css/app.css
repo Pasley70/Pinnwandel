@@ -527,46 +527,42 @@ svg.deco { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .55
 .n-items { display: flex; flex-direction: column; flex: 1; }
 .n-item { position: relative; display: flex; flex-direction: column; }
 .n-item + .n-item { margin-top: 9px; padding-top: 9px; border-top: 1.5px dashed rgba(28, 31, 38, .2); }
-.n-body { flex: 1; font-size: 14.5px; line-height: 1.36; font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+.n-body { flex: 1; font-size: 15.5px; line-height: 1.35; font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 10 4 4; color: var(--ink); }
 .n-item.empty .n-body::before { content: '…'; color: var(--ink-3); }
 .n-item.ghost { opacity: .62; }
 .note.ghost .n-item.ghost { opacity: 1; }
 .n-body textarea { display: block; width: 100%; min-height: 56px; resize: none; border: 0; padding: 0; margin: 0; background: transparent; font: inherit; line-height: inherit; color: inherit; overflow: hidden; }
 .n-body textarea:focus { box-shadow: none; }
 .note.editing .n-card { --ring: 0 0 0 2.5px var(--accent); --drop: 0 14px 28px -8px rgba(28, 31, 38, .25); cursor: text; }
-.n-idu { display: none; align-self: flex-start; margin-top: 4px; text-transform: uppercase; letter-spacing: .08em; font-size: 10px; font-weight: 700; color: rgba(28, 31, 38, .45); }
+.n-idu { display: none; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; font-weight: 700; color: rgba(28, 31, 38, .45); }
 .note.stacked .n-item.mine .n-idu { display: block; }
-/* Werkzeuge je Zettel im Stapel: rechts außen, sichtbar wenn der Stapel markiert ist */
-.n-iact { position: absolute; top: -4px; right: -46px; display: none; flex-direction: column; gap: 2px; padding: 3px; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px rgba(28, 31, 38, .08), 0 6px 14px -4px rgba(28, 31, 38, .22); }
-.n-item + .n-item .n-iact { top: 5px; }
-.note.sel.stacked .n-iact:has(button:not([hidden])) { display: flex; animation: pop-in .2s var(--ease) both; }
-.n-iact button { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; color: var(--ink-2); }
-.n-iact button[hidden] { display: none; }
-.n-iact button:hover { color: var(--ink); background: var(--bg); }
-.n-iact .ic { width: 14px; height: 14px; }
-.n-item.editing .n-iact { display: none !important; }
+/* Zeile unter dem Text im Stapel: „du“ links, Werkzeuge rechts. Sie behält ihre Höhe, damit beim Überfahren nichts springt. */
+.n-irow { display: none; align-items: center; min-height: 18px; margin-top: 4px; }
+.note.stacked .n-item:is(.mine, .can-act) .n-irow { display: flex; }
+/* Werkzeuge am Zettel: in der Zeile mit „du“, sichtbar beim Überfahren, Antippen (Auswahl) und per Tastatur */
+.n-iact, .n-tools { display: flex; gap: 2px; margin: -4px -5px -4px auto; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.n-iact button, .n-tools button { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; color: rgba(28, 31, 38, .55); transition: background .15s, color .15s; }
+.n-iact button:hover, .n-tools button:hover { color: var(--ink); background: rgba(255, 255, 255, .7); }
+.n-iact button[hidden], .note:not(.can-del) .n-del, .note:not(.can-spot) .n-spot, .note.votable .n-tools button { display: none; }
+.n-iact .ic, .n-tools .ic { width: 15px; height: 15px; }
+.note.sel :is(.n-iact, .n-tools), :is(.n-iact, .n-tools):focus-within { opacity: 1; pointer-events: auto; }
+@media (hover: hover) {
+  .n-item:hover .n-iact, .note:hover .n-tools { opacity: 1; pointer-events: auto; }
+}
+.note:is(.editing, .dragging, .remote) :is(.n-iact, .n-tools) { opacity: 0; pointer-events: none; }
 
 .n-foot { display: flex; align-items: center; gap: 6px; min-height: 18px; margin-top: 6px; font-size: 12px; font-weight: 700; color: rgba(28, 31, 38, .45); }
-.n-mine { display: none; text-transform: uppercase; letter-spacing: .08em; font-size: 10px; }
+.n-mine { display: none; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
 .note.mine:not(.stacked) .n-mine { display: inline; }
 .n-count { display: none; align-items: center; gap: 4px; font-size: 12px; }
 .n-count .ic { width: 14px; height: 14px; }
 .note.stacked .n-count { display: inline-flex; }
-.n-total { margin-left: auto; color: var(--ink); font-size: 13px; background: rgba(255, 255, 255, .7); padding: 1px 8px; border-radius: 99px; }
+.n-total { color: var(--ink); font-size: 13px; background: rgba(255, 255, 255, .7); padding: 1px 8px; border-radius: 99px; }
 .n-total::first-letter { color: var(--dot); }
-.n-minus { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, .75); color: var(--ink); margin-left: auto; }
+.n-minus { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, .75); color: var(--ink); }
 .n-minus .ic { width: 14px; height: 14px; stroke-width: 2.4; }
-.n-total:not([hidden]) + .n-minus { margin-left: 0; }
 .n-stickers { position: absolute; top: -9px; right: 10px; display: flex; gap: 2px; z-index: 1; }
 .n-stickers i { width: 18px; height: 18px; border-radius: 50%; background: var(--dot); border: 2px solid #fff; box-shadow: 0 2px 4px rgba(28, 31, 38, .2); animation: sticker .35s var(--spring) both; }
-.n-tools { position: absolute; top: -17px; right: 8px; z-index: 2; display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: #fff; box-shadow: 0 0 0 1px rgba(28, 31, 38, .08), 0 6px 14px -4px rgba(28, 31, 38, .22); opacity: 0; transform: translateY(4px) scale(.96); pointer-events: none; transition: opacity .15s, transform .2s var(--spring); }
-.note.sel:is(.can-del, .can-spot) .n-tools { opacity: 1; transform: none; pointer-events: auto; }
-.note.votable .n-tools { display: none; }
-.n-tools button { display: none; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--ink-2); }
-.n-tools button:hover { color: var(--ink); background: var(--bg); }
-.n-tools .ic { width: 15px; height: 15px; }
-.note.can-del .n-del, .note.can-spot .n-spot { display: grid; }
-.note.editing .n-tools { display: none; }
 
 .note.ghost .n-card { opacity: .62; --drop: 0 1px 1px rgba(28, 31, 38, .04); cursor: default; }
 .g-lines { display: grid; gap: 9px; padding-top: 4px; filter: blur(1.6px); }
@@ -1311,7 +1307,7 @@ select.pick:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4
 .bk.dragging, .bk.dragging * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
 .bc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; min-height: 16px; }
 .bc-top .ikey { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
-.bc-t { font-size: 13.5px; font-weight: 550; line-height: 1.32; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.bc-t { font-size: 14px; font-weight: 550; line-height: 1.32; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .bc-foot { display: flex; align-items: center; gap: 6px; min-height: 14px; font-size: 11px; font-weight: 700; color: var(--ink-3); }
 .bc-foot:empty { display: none; }
 /* Symbole oben rechts: ⚑ zu besprechen · Notizen · ⚓ Anker */
@@ -1329,7 +1325,7 @@ select.pick:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4
 @container (max-width: 112px) {
   .bk-cards { padding: 0 4px 14px; }
   .bc { padding: 8px 5px 8px 7px; border-left-width: 3px; }
-  .bc-t { font-size: 12.5px; -webkit-line-clamp: 5; hyphenate-limit-chars: 8 4 3; }
+  .bc-t { font-size: 13px; -webkit-line-clamp: 6; hyphenate-limit-chars: 8 4 3; }
   .bc-ic { gap: 5px; }
 }
 .av.xs { width: 16px; height: 16px; font-size: 7px; letter-spacing: 0; box-shadow: none; }

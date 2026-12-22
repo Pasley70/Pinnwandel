@@ -103,10 +103,10 @@ Formate sind reine Daten in `public/js/formats.js`: Felder, Schritte, Spielregel
 | Notiz anlegen | Doppelklick ins Feld, „+ Notiz“ – liegt immer obenauf | `N` |
 | Bearbeiten | Eigene Notiz anklicken | `Enter` |
 | Fertig | Klick daneben | `Enter`, `Esc` |
-| Löschen | × an der Notiz | `Entf` |
+| Löschen | Notiz überfahren oder antippen, × unten rechts | `Entf` |
 | Verschieben | Ziehen – auch neben die Felder | |
 | Stapeln | Zettel deutlich über einen anderen ziehen | |
-| Aus Stapel lösen | Stapel anklicken, ↗ neben dem Zettel | |
+| Aus Stapel lösen | Zettel im Stapel überfahren oder Stapel antippen, ↗ unter dem Text | |
 | Zoomen | Mausrad, Pinch | `+` `−` `0` |
 | Ansicht schieben | Leere Fläche ziehen, Shift + Mausrad | |
 | Bühne (Moderation) | ‹ › in der Regie | `←` `→` |

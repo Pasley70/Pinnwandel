@@ -13,6 +13,7 @@ import { toast } from './common.js';
 
 const MINZ = 0.2, MAXZ = 2.5;
 const STACK_HIT = 0.45; // Anteil Überdeckung, ab dem zwei Zettel verschmelzen
+const LINE_CHARS = 20;  // so viele Zeichen passen etwa in eine Zeile: für die grauen Linien verdeckter Zettel
 
 export function boardScreen(el, ctx) {
   el.innerHTML = `
@@ -215,7 +216,7 @@ export function boardScreen(el, ctx) {
 
   function ghostLines(id, len) {
     if (!len) return '<div class="g-dots"><i></i><i></i><i></i></div>';
-    const lines = clamp(Math.ceil(len / 22), 1, 5);
+    const lines = clamp(Math.ceil(len / LINE_CHARS), 1, 5);
     let h = hash(id), out = '';
     for (let i = 0; i < lines; i++) {
       h = (h * 9301 + 49297) % 233280;
@@ -235,12 +236,12 @@ export function boardScreen(el, ctx) {
         <div class="n-foot">
           <span class="n-mine">du</span>
           <span class="n-count">${icon('stack')}<b></b></span>
+          <span class="n-tools">
+            <button class="n-spot" data-spot title="Auf die Bühne holen" aria-label="Auf die Bühne">${icon('spot')}</button>
+            <button class="n-del" data-del title="Löschen" aria-label="Löschen">${icon('x')}</button>
+          </span>
           <span class="n-total"></span>
           <button class="n-minus" data-dot="-1" title="Punkt zurücknehmen" aria-label="Punkt zurücknehmen">${icon('minus')}</button>
-        </div>
-        <div class="n-tools">
-          <button class="n-spot" data-spot title="Auf die Bühne holen" aria-label="Auf die Bühne">${icon('spot')}</button>
-          <button class="n-del" data-del title="Löschen" aria-label="Löschen">${icon('x')}</button>
         </div>
       </div>`;
     return e;
@@ -250,11 +251,11 @@ export function boardScreen(el, ctx) {
     const ie = document.createElement('div');
     ie.className = 'n-item';
     ie.dataset.item = id;
-    ie.innerHTML = `<div class="n-body"></div><span class="n-idu">du</span>
-      <span class="n-iact">
+    ie.innerHTML = `<div class="n-body"></div>
+      <div class="n-irow"><span class="n-idu">du</span><span class="n-iact">
         <button data-out title="Aus dem Stapel lösen" aria-label="Aus dem Stapel lösen">${icon('out')}</button>
         <button data-idel title="Diesen Zettel löschen" aria-label="Zettel löschen">${icon('x')}</button>
-      </span>`;
+      </span></div>`;
     return ie;
   }
 
@@ -264,10 +265,11 @@ export function boardScreen(el, ctx) {
     ie.classList.toggle('ghost', !!n.ghost);
     ie.querySelector('[data-out]').hidden = !canUnstack(n);
     ie.querySelector('[data-idel]').hidden = !canDel(n);
+    ie.classList.toggle('can-act', canUnstack(n) || canDel(n));
     if (editing === n.id) return;
     const body = ie.querySelector('.n-body');
     if (n.ghost) {
-      const k = 'g' + (n.len ? clamp(Math.ceil(n.len / 22), 1, 5) : 0);
+      const k = 'g' + (n.len ? clamp(Math.ceil(n.len / LINE_CHARS), 1, 5) : 0);
       if (body.dataset.k !== k) { body.dataset.k = k; body.innerHTML = ghostLines(n.id, n.len); }
       return;
     }
@@ -788,6 +790,8 @@ export function boardScreen(el, ctx) {
   function onClick(e) {
     const b = e.target.closest('button');
     if (!b || !el.contains(b)) return;
+    // Doppeltippen auf einen Zettel: Der erste Tipp blendet die Werkzeuge ein, der zweite darf sie nicht auslösen.
+    if (e.detail > 1 && b.closest('.n-tools, .n-iact')) return;
     const nid = b.closest('.note')?.dataset.id;
     const iid = b.closest('.n-item')?.dataset.item;
     if (b.dataset.add) {
