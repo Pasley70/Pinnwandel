@@ -727,7 +727,8 @@ svg.deco { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .55
 .fin-open { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 16px; font-size: 14px; }
 .fin-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .fin { container-type: inline-size; }
-@container (max-width: 700px) { .room.regie-on .fin-grid, .fin-grid { grid-template-columns: 1fr; } }
+/* Untereinander, bevor die Knöpfe zu schmal für ihre Beschriftung werden. .efin eigens, sonst gewinnt die Regel mit Regie oben */
+@container (max-width: 820px) { .room.regie-on .efin .fin-grid, .room.regie-on .fin-grid, .fin-grid { grid-template-columns: minmax(0, 1fr); } }
 .fin-side { display: grid; gap: 24px; }
 .fin-acts .a-box { border-color: var(--ok); background: var(--ok); color: #fff; }
 .roti-btns { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
@@ -738,7 +739,7 @@ svg.deco { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .55
 .roti-b.on { border-color: var(--ink); background: var(--ink); color: #fff; animation: tap .35s var(--spring); }
 .roti-b.on span { color: rgba(255, 255, 255, .75); }
 .roti-b:disabled:not(.on) { opacity: .5; }
-.roti-avg { display: flex; align-items: baseline; gap: 10px; }
+.roti-avg { display: flex; align-items: baseline; align-items: last baseline; gap: 10px; }
 .roti-avg b { font-family: var(--display); font-size: 44px; letter-spacing: -.03em; }
 .roti-avg span { color: var(--ink-3); font-size: 14px; font-weight: 600; }
 .roti-dist { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; height: 70px; align-items: end; }

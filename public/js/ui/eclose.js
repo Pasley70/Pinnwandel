@@ -368,7 +368,7 @@ export function ecloseScreen(el, ctx) {
       const mx = Math.max(1, ...r.dist);
       const res = !r.count ? '<p class="muted">Noch keine Stimme.</p>'
         : !showRes ? `<p class="muted">${r.count} ${r.count === 1 ? 'Stimme' : 'Stimmen'}. Ergebnis nach deiner.</p>`
-        : `<div class="roti-avg"><b>${r.avg.toFixed(1).replace('.', ',')}</b><span>Ø von 5 · ${r.count} ${r.count === 1 ? 'Stimme' : 'Stimmen'}${r.avg < 3 ? ' · Unsicher? Kurz nachfragen, was fehlt.' : ''}</span></div>
+        : `<div class="roti-avg"><b>${r.avg.toFixed(1).replace('.', ',')}</b><span>Ø von 5 · ${r.count} ${r.count === 1 ? 'Stimme' : 'Stimmen'}${r.avg < 3 ? '<br>Unsicher? Kurz nachfragen, was fehlt.' : ''}</span></div>
            <div class="roti-dist">${r.dist.map((c, i) => `<span><i style="--h:${Math.round((c / mx) * 100)}%"></i><em>${i + 1}</em></span>`).join('')}</div>`;
       if (res !== sig.res) { sig.res = res; q('.roti-res').innerHTML = res; }
       if (panel && openId) panel.update(itemById(v, openId), v);

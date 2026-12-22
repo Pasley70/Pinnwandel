@@ -5,6 +5,12 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Behoben
+- Confidence Vote: Der Hinweis „Unsicher? Kurz nachfragen, was fehlt.“ steht jetzt in einer eigenen Zeile und rückt dem
+  Balkendiagramm nicht mehr zu nahe.
+- Abschluss: In schmalen Fenstern stehen die Karten jetzt untereinander. Vorher ragten die Beschriftungen der fünf
+  Knöpfe über den Rand, vor allem beim Schätzen mit offener Regie.
+
 ## [0.15.1] – 2026-12-22
 
 Notizen lassen sich besser lesen, und ihre Werkzeuge drängen sich nicht mehr vor.
