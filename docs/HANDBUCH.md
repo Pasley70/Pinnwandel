@@ -38,15 +38,18 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
 
 - **„Wie läuft das?“** an jeder Methoden-Karte (Lobby und Vorbereitung): worum es geht, Ablauf mit Zeiten und die Tipps
   für die Moderation, bevor die Wahl fällt. Der Text ist derselbe wie im Regeln-Schritt.
-- **Proberaum** („Retro üben“ oder „Poker üben“ auf der Startseite, in der Karte „Raum erstellen“): ein Raum mit vier
+- **Proberaum** („Retro üben“, „Poker üben“ oder „WSJF üben“ auf der Startseite, in der Karte „Raum erstellen“): ein Raum mit vier
   erfundenen Leuten, rund fünf Minuten. Titel, Code und Name braucht es nicht. Wer danach „Jetzt mit deinem Team“
   klickt, legt einen echten Raum in der geübten Rubrik an.
   - *Retro:* Start, Stop, Continue – abstimmen lassen, Zettel stapeln, Bühne, Wortmeldung, Punkte, Actions.
   - *Schätzen:* Planning Poker mit drei Beispiel-Items – einmal einig, einmal weit auseinander, einmal nicht reif.
+  - *WSJF:* acht Epics aus dem Beispiel-Export, vier Leute aus mehreren Teams. Eine Karte legst du selbst. Am Ende wartet
+    das wichtigste Epic auf Vorarbeit eines anderen Teams. Eigene Items gehen auch: Beispiele entfernen, Export laden.
+    Das Team schätzt sie mit erfundenen Werten.
   - *Ausrichten:* Wert-Check und Übergabe laufen am selben Tisch wie Planning Poker. Geübt wird deshalb dort.
   - Die Regie führt wie im echten Raum. Dazu kommt ein Satz „Probier mal“, der sich nach dem Stand richtet.
   - Kein Netz, kein Code, niemand kann hinein, und nichts wird gespeichert. Neu laden beginnt von vorn.
-  - Direkter Link: `?practice=retro` oder `?practice=est`.
+  - Direkter Link: `?practice=retro`, `?practice=est` oder `?practice=wsjf`.
 
 ---
 
@@ -272,6 +275,8 @@ Leitplanken der Übergabe hakt die Moderation erst im Schritt „Regeln“ ab, g
   - Excel `.xlsx` (wird im Browser entpackt, ohne Bibliothek)
   - Jira-„Excel“ aus Jira Server/Data Center (eigentlich eine HTML-Tabelle)
   - Altes binäres `.xls` geht nicht – dann als CSV exportieren.
+  - Zum Ausprobieren: „Beispiel-Export herunterladen (CSV)“ unter der Fläche. Acht erfundene Epics, aufgebaut wie aus
+    Jira (`js/sample.js`).
 - Spalten werden erkannt (deutsch und englisch): Titel, Key, Typ, Beschreibung, Akzeptanzkriterien,
   Story Points, Status, Priorität, Parent. Die Zuordnung lässt sich in der Vorschau ändern.
   Typen lassen sich filtern (Sub-Tasks sind vorab abgewählt), einzelne Zeilen abwählen.
@@ -570,8 +575,8 @@ Ausrichten heißt das:
 - **Wiederaufnahme:** Der Host speichert den Raum im `localStorage` der Moderation (`js/rooms.js`).
   Neu laden → Raum ist wieder da, Teilnehmende verbinden sich automatisch neu. Details: [Gespeicherte Räume](#gespeicherte-räume).
 - **Proberaum:** ein normaler Host ohne Netz und ohne Speichern. Das erfundene Team (`js/practice.js`) schickt dieselben
-  Nachrichten wie echte Gäste, der Host prüft sie genauso. Ändert sich ein Ablauf von Start, Stop, Continue oder
-  Planning Poker, gehört das Drehbuch dort mit angepasst.
+  Nachrichten wie echte Gäste, der Host prüft sie genauso. Ändert sich ein Ablauf von Start, Stop, Continue,
+  Planning Poker oder WSJF, gehört das Drehbuch dort mit angepasst.
 - **Raum-Kennung:** Jeder Raum hat neben dem Code eine zufällige Kennung (`rid`). Gäste schicken sie beim Wiederverbinden mit.
   Läuft unter dem Code inzwischen ein anderer Raum, lehnt der Host ab – niemand landet unbemerkt in einer fremden Gruppe.
 
@@ -680,6 +685,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/rooms.js          Gespeicherte Räume: sichern, Frist, löschen, Ergebnis ohne Personen-Zuordnung
   js/session.js        Verbindung aus Sicht eines Clients, gespeichertes Ergebnis
   js/practice.js       Proberaum: erfundenes Team, Drehbuch und „Probier mal“
+  js/sample.js         Beispiel-Export im Jira-Format, für Download und „WSJF üben“
   js/net.js            PeerJS + „Nur in diesem Browser“, Etappen und Fristen beim Verbinden, STUN/TURN
   js/formats.js        Retro-Formate, Felder, Icons, Illustrationen
   js/estimate.js       Schätz-Methoden, Skalen, Poker-Auswertung, WSJF
@@ -803,7 +809,7 @@ Kleine Vorarbeiten, die sich auch allein lohnen:
   heute unbemerkt nicht zusammen (0,5 PT).
 - Zugriffe auf `METHODS[…]`, `FORMATS[…]` und `FLOWS[…]` (rund 70 in 21 Dateien) nach und nach über eine
   Nachschlage-Funktion führen (1 PT). Das ist das Fundament für Ausblenden und eigene Varianten.
-- Durchlauf für Bucket, WSJF, Reife-Check, wwj und triz (2–3 PT). Ohne dieses Netz ist jeder Umbau blind.
+- Durchlauf für Bucket, Reife-Check, wwj und triz (2 PT). Ohne dieses Netz ist jeder Umbau blind.
 - Die Standardwerte `mid = 'handover'` in `estimate.js` (`hasCheck`, `briefCount`, `needsCheck`) entfernen.
 
 Vorgemerkt (Methoden):
@@ -823,7 +829,7 @@ Vorgemerkt (Methoden):
   - Story Points und Wert bleiben getrennt. Bringt der Import Story Points mit, entfällt die Spalte Aufwand. So
     ergänzt die Matrix eine frühere Größenschätzung, etwa aus Bucket oder Poker.
   - Vorher nötig: Spalten und Formel von WSJF als Felder der Methode (`dims`, `score`), statt `id === 'wsjf'` an rund
-    zehn Stellen. Dazu der Durchlauf für WSJF (siehe Vorarbeiten).
+    zehn Stellen. Der Durchlauf für WSJF steht.
   - Name offen. Nicht mit „Wert“ beginnen, sonst Verwechslung mit dem Wert-Check.
 
   Nur mit Anlass aus der Nutzung.

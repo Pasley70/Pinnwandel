@@ -166,7 +166,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink) !important
 .probe p { flex: 1 1 190px; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); text-wrap: balance; }
 .probe b { display: block; font-size: 14.5px; color: var(--ink); }
 .probe-b { display: flex; flex-wrap: wrap; gap: 8px; }
-.probe .btn { flex: none; margin: 0; }
+.probe .btn { flex: none; margin: 0; padding-inline: 14px; }
 .tabs-only { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .tabs-only em { font-style: normal; color: var(--ink-3); }
 .tabs-only input { flex: none; accent-color: var(--ink); width: 16px; height: 16px; }
@@ -1121,6 +1121,7 @@ select.pick:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4
 .drop-zone b { font-family: var(--display); font-size: 19px; color: var(--ink); }
 .drop-zone span { font-size: 14px; color: var(--ink-3); }
 .pr-drop .howto { margin-top: 12px; }
+.pr-sample { margin-top: 10px; }
 .pr-wait { padding: 16px; text-align: center; border: 1.5px dashed var(--line-2); border-radius: 14px; }
 .pr-list { display: grid; gap: 2px; max-height: 540px; overflow: auto; margin: 0 -8px; }
 .pr-list:empty { display: none; }

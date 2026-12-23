@@ -5,6 +5,11 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Neu
+- Proberaum „WSJF üben“: acht Epics, vier erfundene Leute aus mehreren Teams. Das wichtigste Epic wartet auf Vorarbeit eines anderen Teams.
+  Wer mag, lädt dort den eigenen Export. Direkter Link: `?practice=wsjf`.
+- Vorbereitung: „Beispiel-Export herunterladen (CSV)“, aufgebaut wie ein Export aus Jira.
+
 ### Geändert
 - WSJF: Die Regie führt klarer durch jede Spalte. Erst legen alle still, was sie kennen. Der Rest und alles mit ⚑ kommt
   gemeinsam dran.

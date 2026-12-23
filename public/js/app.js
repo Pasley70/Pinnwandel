@@ -10,7 +10,7 @@ import { renderLanding } from './ui/landing.js';
 import { RoomUI } from './ui/room.js';
 import { connectScreen, JOIN_STEPS, HOST_STEPS, HOST_STEP_TEXT } from './ui/netui.js';
 import { loadDor } from './dor.js';
-import { openPractice } from './practice.js';
+import { openPractice, PRACTICE } from './practice.js';
 import { toast } from './ui/common.js';
 import { fixSafariScrollbars } from './ui/scrollbars.js';
 import { APP_NAME } from './config.js';
@@ -51,7 +51,7 @@ function landing(opts = {}) {
     onMode: (m) => { mode = m; setUrl(); },
     onCreate: (d) => startHost(d),
     onJoin: (d) => join(d),
-    onPractice: (kind) => startPractice(kind),
+    onPractice: (id) => startPractice(id),
     onResume: async (code) => {
       if (await isRoomOpen(code)) toast('Dieser Raum ist schon in einem anderen Tab offen.');
       else openSaved(code);
@@ -156,13 +156,13 @@ function enter(session, code, host, archive = false) {
 }
 
 /** Proberaum: üben mit erfundenem Team. Nichts davon geht ins Netz oder in den Speicher. */
-async function startPractice(kind) {
+async function startPractice(id) {
   await dorReady;
   teardown();
-  const p = openPractice(kind);
+  const p = openPractice(id);
   current = { session: p.session, host: p.host, release: p.stop, practice: true };
-  setUrl({ practice: kind });
-  current.ui = new RoomUI(root, p.session, { mode: 'practice', onLeave: leave, onReal: () => landing({ prefill: { kind } }) });
+  setUrl({ practice: id });
+  current.ui = new RoomUI(root, p.session, { mode: 'practice', onLeave: leave, onReal: () => landing({ prefill: { kind: PRACTICE[id].kind } }) });
 }
 
 function leave() {
@@ -193,7 +193,7 @@ const j = normCode(params.get('join'));
 const p = params.get('practice');
 if (h) {
   openSaved(h);
-} else if (p === 'retro' || p === 'est') {
+} else if (p && Object.hasOwn(PRACTICE, p)) {
   startPractice(p); // auch als Link, z. B. aus der Doku: ?practice=retro
 } else if (r) {
   const me = loadMe(mode, r);

@@ -1,5 +1,5 @@
 // Automatischer Durchlauf: Im Proberaum (public/js/practice.js) wird eine Retro (Start, Stop, Continue) und eine
-// Schätzung (Planning Poker, Übergabe) von Anfang bis Ende durchgespielt, ohne Browser. Braucht Node ab Version 20, sonst nichts.
+// Schätzung (Planning Poker, WSJF, Übergabe) von Anfang bis Ende durchgespielt, ohne Browser. Braucht Node ab Version 20, sonst nichts.
 //
 //   node tools/durchlauf.mjs                 prüft public/js
 //   node tools/durchlauf.mjs --js <ordner>   prüft einen anderen Ordner, z. B. eine absichtlich kaputte Kopie
@@ -109,6 +109,9 @@ const { openPractice } = await mod('practice.js');
 const { project } = await mod('host.js');
 const { FLOWS, flowOf } = await mod('flows.js');
 const { pokerStats, deckOf, scaleValues, scalesFor, sliceStats, sliceText, resultOrder, handoverCap, guardCount, guardOk, needsCheck, nextOf } = await mod('estimate.js');
+const { estReady } = await mod('ui/estparts.js');
+const { parseCsv, analyze, readList } = await mod('importer.js');
+const { sampleCsv } = await mod('sample.js');
 const { handoverMarkdown, estMarkdown, estCsv } = await mod('export-est.js');
 
 /* ---------- Prüfhilfen ---------- */
@@ -416,9 +419,155 @@ async function poker({ scale, named }) {
   }
 }
 
+/* ---------- Schätzen: WSJF mit mehreren Teams ---------- */
+
+async function wsjf({ skala }) {
+  const r = proberaum('wsjf');
+  const { s, send, gehe, team, wer, sicht } = r, e = s.est;
+  const item = (key) => Object.values(e.items).find((i) => i.key === key);
+  const liste = () => resultOrder(Object.values(e.items), e.rank, true);
+  const voll = (dim) => Object.values(e.items).every((i) => i.wsjf[dim] !== null);
+  try {
+    await schritt('Vorbereitung: Beispiel-Export läuft durch den Import, vier Leute kommen', async () => {
+      const { header, map, body } = analyze(parseCsv(sampleCsv()));
+      gleich(['title', 'key', 'type', 'desc', 'ac', 'status', 'prio'].map((k) => header[map[k]]),
+        ['Summary', 'Issue key', 'Issue Type', 'Description', 'Custom field (Acceptance Criteria)', 'Status', 'Priority'], 'erkannte Spalten');
+      gleich([body.length, body.every((z) => z.length === header.length)], [8, true], 'Zeilen und ihre Breite');
+      gleich([e.method, Object.keys(e.items).length, Object.values(e.items).every((i) => i.kind === 'epic')], ['wsjf', 8, true], 'Methode und Epics');
+      ok(item('SHOP-108').desc.includes('"kurz anzurufen"') && item('SHOP-101').desc.includes('\n\nZuarbeit: Team B'), 'Anführungszeichen oder Absätze gehen beim Import verloren');
+      // Titel sind frei: Teams in Klammern, davor oder gar nicht – nichts wird abgetrennt oder umgedeutet.
+      const titel = ['[Team A] Rechnung online bezahlen', '[Team A, C] E-Rechnung einführen', 'Kundendaten zusammenführen (B + C)', 'Team C: Alte Kundensuche ablösen'];
+      gleich(['SHOP-101', 'SHOP-115', 'SHOP-119', 'SHOP-127'].map((k) => item(k).title), titel, 'Titel nach dem Import');
+      gleich(readList(titel.join('\n')).map((x) => x.title), titel, 'Titel nach dem Einfügen als Liste');
+      await send({ t: 'e:cfg', wsjfScale: skala });
+      gleich(e.wsjfScale, skala, 'Skala');
+      sagt(s, 'Acht Epics');
+      await until(() => team().length === 4 && team().every((b) => b.online), 'Team da');
+      gleich(team().map((b) => b.name), ['Aylin D., Team A', 'Ben, Test Management', 'Mira, Team B', 'Tom'], 'Namen im Team');
+      await send({ t: 'start', f: 'poker' });
+      gleich(s.phase, 'lobby', 'Phase nach dem Start mit einer anderen Methode');
+      await send({ t: 'start', f: 'wsjf' });
+      gleich([s.phase, r.h.step()?.type], ['retro', 'intro'], 'Phase und Schritt nach dem Start');
+      return '8 Epics, 4 Leute';
+    });
+
+    await schritt('Nutzen: Team legt sieben Karten, an die letzte traut sich niemand', async () => {
+      await gehe('bv');
+      await r.als(wer('Tom').pid, { t: 'e:place', id: item('SHOP-108').id, b: '3' });
+      gleich(item('SHOP-108').wsjf.bv, '3', 'Karte vom Team, ohne dass die Moderation anfängt');
+      sagt(s, 'sortiert still');
+      await until(() => Object.values(e.items).filter((i) => i.wsjf.bv === null).length === 1, 'sieben Karten');
+      sagt(s, 'traut sich niemand');
+      await advance(15000);
+      gleich(item('SHOP-123').wsjf.bv, null, 'Karte der Moderation');
+      await gehe('rank');
+      sagt(s, 'Es fehlen noch Werte');
+      await gehe('bv');
+      await send({ t: 'e:place', id: item('SHOP-123').id, b: '2' });
+      sagt(s, 'Weiter zu „Zeitkritikalität“');
+      return '7 vom Team, 1 gemeinsam';
+    });
+
+    await schritt('Zeit: Aylin will über die E-Rechnung sprechen, die Moderation hakt ab', async () => {
+      await gehe('tc');
+      await until(() => voll('tc'), 'alle Karten');
+      gleich(item('SHOP-115').wsjf.tc, '2', 'E-Rechnung zuerst');
+      sagt(s, 'noch nicht einverstanden');
+      const er = item('SHOP-115'), aylin = wer('Aylin D., Team A').pid, tom = wer('Tom').pid;
+      const fahnen = () => er.flags.map((f) => f.pid);
+      await until(() => er.hot, 'Aylin setzt ⚑');
+      sagt(s, 'Die Frist ist gesetzlich');
+      ok(!estReady(sicht(s.modPid), r.h.step()), '„Weiter“ ist hell, obwohl noch etwas zu besprechen ist');
+      // Mehrere Fahnen: mit Namen für alle, jede:r nimmt nur die eigene zurück
+      await r.als(tom, { t: 'e:hot', id: er.id, v: true });
+      await r.als(tom, { t: 'e:hot', id: er.id, v: true });
+      gleich(sicht(wer('Mira, Team B').pid).est.items.find((i) => i.id === er.id).flags, [{ pid: aylin, dim: 'tc' }, { pid: tom, dim: 'tc' }], 'Fahnen in der Sicht des Teams');
+      await r.als(tom, { t: 'e:hot', id: er.id, v: false });
+      gleich([er.hot, fahnen()], [true, [aylin]], 'Fahnen, nachdem Tom seine zurücknimmt');
+      await send({ t: 'e:place', id: er.id, b: '8' });
+      await r.als(tom, { t: 'e:hot', id: er.id, v: true });
+      await send({ t: 'e:hot', id: er.id, v: false });
+      gleich([er.hot, fahnen()], [false, []], 'Fahnen nach „Besprochen“');
+      sagt(s, 'Weiter zu');
+      return '2 Fahnen, besprochen, von 2 auf 8';
+    });
+
+    await schritt('Risiko und Größe: alle Karten liegen, die kleinste Stufe ist in jeder Spalte besetzt', async () => {
+      for (const dim of ['rr', 'size']) { await gehe(dim); await until(() => voll(dim), `Spalte ${dim}`); }
+      for (const dim of ['bv', 'tc', 'rr', 'size']) ok(Object.values(e.items).some((i) => i.wsjf[dim] === '1'), `Kleinste Stufe fehlt in ${dim}`);
+      return '4 Spalten vollständig';
+    });
+
+    await schritt('Rangfolge: Bezahlen liegt vorn, der nötige Login weit hinten', async () => {
+      await gehe('rank');
+      gleich(liste().map((i) => i.key.slice(5)), ['101', '123', '112', '115', '108', '119', '104', '127'], 'Rangfolge');
+      sagt(s, 'Der steht erst auf Platz 7');
+      return 'Platz 1 wartet auf Platz 7';
+    });
+
+    await schritt('Abschluss: Login vorziehen, Strich setzen, beenden', async () => {
+      await gehe('close');
+      sagt(s, 'Zieh „[Team B] Einheitlicher Login“');
+      ok(flowOf(sicht(wer('Mira, Team B').pid)).steps[s.stepIdx].cue.some((c) => c.includes('jedes beteiligte Team')), 'Regie fragt nicht nach den beteiligten Teams');
+      const login = item('SHOP-104').id;
+      await send({ t: 'e:rank', order: [login, ...liste().map((i) => i.id).filter((id) => id !== login)] });
+      sagt(s, 'Setz den Strich');
+      await send({ t: 'e:rank', cut: 6 });
+      sagt(s, 'Dann haben wir Zeit');
+      await until(() => Object.keys(s.roti).length === 4, 'vier Bewertungen');
+      const csv = estCsv(sicht(s.modPid)).split('\r\n');
+      ok(csv[0].includes('Nutzen;Zeitkritikalität;Risikoabbau & Chancen;Cost of Delay;Jobgröße;WSJF'), 'Spalten im Export heißen anders als im Raum');
+      ok(csv[1].includes('SHOP-104') && csv[0].includes('WSJF-Rang'), 'Export ohne eigene Reihenfolge oder WSJF-Rang');
+      ok(csv.some((z) => z.includes('[Team A, C] E-Rechnung einführen')), 'Export verändert Titel');
+      await send({ t: 'end' });
+      gleich(s.phase, 'ended', 'Phase nach „Beenden“');
+      return 'Login vor Bezahlen, 6 über dem Strich';
+    });
+
+    await aufraeumen(r);
+  } catch (err) {
+    if (!(err instanceof Abbruch)) throw err;
+  } finally {
+    if (!r.s.sealed) await r.schliessen().catch(() => {});
+    clock.q.clear();
+  }
+}
+
+/** Eigener Export im Proberaum: Das Team schätzt auch Items, die es nicht kennt. */
+async function wsjfEigene() {
+  const r = proberaum('wsjf');
+  const { s, send, gehe } = r, e = s.est;
+  try {
+    await schritt('40 eigene Items: Team füllt alle vier Spalten', async () => {
+      await send({ t: 'e:clear' });
+      sagt(s, 'eigenen Export');
+      await send({ t: 'e:add', items: Array.from({ length: 40 }, (_, i) => ({ key: `ABC-${i}`, title: `Thema ${i}`, type: 'Epic' })) });
+      sagt(s, 'Deine Items');
+      await until(() => Object.values(s.people).length === 5, 'Team da');
+      await send({ t: 'start', f: 'wsjf' });
+      for (const dim of ['bv', 'tc', 'rr', 'size']) {
+        await gehe(dim);
+        await until(() => Object.values(e.items).every((i) => i.wsjf[dim] !== null), `Spalte ${dim}`, 20000);
+        ok(Object.values(e.items).some((i) => i.wsjf[dim] === '1'), `Kleinste Stufe fehlt in ${dim}`);
+      }
+      await gehe('rank');
+      sagt(s, 'Höchster Wert zuerst');
+      await gehe('close');
+      await send({ t: 'end' });
+      return 'je Spalte höchstens 20 s';
+    });
+    await aufraeumen(r);
+  } catch (err) {
+    if (!(err instanceof Abbruch)) throw err;
+  } finally {
+    if (!r.s.sealed) await r.schliessen().catch(() => {});
+    clock.q.clear();
+  }
+}
+
 /* ---------- Ausrichten: Übergabe ---------- */
 
-// Der Proberaum kennt nur Planning Poker. Für diese Läufe macht der Test ihn zur Rubrik „Ausrichten“ und öffnet ihm
+// Der Proberaum kennt aus „Ausrichten“ keine Methode. Für diese Läufe macht der Test ihn zur Rubrik „Ausrichten“ und öffnet ihm
 // eine Methode daraus: gleicher Tisch, andere Karten. Das erfundene Team legt dieselben Plätze wie beim Poker,
 // hier sind es Stufen 0–4 (WEB-12: 2, 2, 2, 3 · WEB-17: erst 3, 3, 2, 4, dann 4, 4, 3, 4 · WEB-23: nur „?“).
 function ausrichten(flow) {
@@ -642,6 +791,9 @@ const LAEUFE = [
   ['Schätzen · Planning Poker · Fibonacci, Karten mit Namen', () => poker({ scale: 'fib', named: true })],
   ['Schätzen · Planning Poker · T-Shirt, anonym aufgedeckt', () => poker({ scale: 'tshirt', named: false })],
   ['Schätzen · Planning Poker · #NoEstimates, passt oder zu groß', () => poker({ scale: 'noest', named: true })],
+  ['Schätzen · WSJF · mehrere Teams, klassische Skala', () => wsjf({ skala: 'safe' })],
+  ['Schätzen · WSJF · mehrere Teams, einfache Skala', () => wsjf({ skala: 'simple' })],
+  ['Schätzen · WSJF · eigener Export', () => wsjfEigene()],
   ['Ausrichten · Übergabe · Leitplanken, Steckbrief, Stufen 0–4 mit Einbahnstraße', () => uebergabe()],
   ['Ausrichten · Wert-Check · Belege 0–4, Wette, Lassen', () => wertcheck()],
 ];

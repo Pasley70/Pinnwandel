@@ -8,16 +8,19 @@
 import { Host } from './host.js';
 import { LocalSession } from './session.js';
 import { FORMATS, NOTE_W, NOTE_H } from './formats.js';
-import { pokerStats, scaleValues, deckOf, fitScale } from './estimate.js';
+import { pokerStats, scaleValues, deckOf, fitScale, wsjfScale, wsjfRanking, resultOrder } from './estimate.js';
+import { flowOf } from './flows.js';
+import { parseCsv, analyze, toItems } from './importer.js';
+import { sampleCsv } from './sample.js';
 import { uid } from './util.js';
 
 const TEAM = ['Aylin', 'Ben', 'Mira', 'Tom'];
 const AYLIN = 0, BEN = 1, MIRA = 2, TOM = 3;
 
-/** Öffnet einen Proberaum (retro | est). stop() beendet das Team, aufräumen muss der Aufrufer Host und Session. */
-export function openPractice(kind) {
-  const script = kind === 'est' ? POKER : RETRO;
-  const bots = TEAM.map((name, i) => ({ i, name, cid: `probe${i}`, pid: `probeteam${i}`, secret: uid(16), on: false }));
+/** Öffnet einen Proberaum (Schlüssel aus PRACTICE). stop() beendet das Team, aufräumen muss der Aufrufer Host und Session. */
+export function openPractice(id) {
+  const { kind, script } = PRACTICE[id];
+  const bots = (script.team || TEAM).map((name, i) => ({ i, name, cid: `probe${i}`, pid: `probeteam${i}`, secret: uid(16), on: false }));
   const timers = new Set(); // gelten nur für den aktuellen Stand (key)
   let over = false, key = null;
 
@@ -64,6 +67,7 @@ export function openPractice(kind) {
     if (say !== s.practice.say) { s.practice.say = say; host.changed(); }
   }
 
+  if (script.items) host.receive(host.modPid, { t: 'e:cfg', method: script.flow });
   if (script.items) host.receive(host.modPid, { t: 'e:add', items: script.items });
   session.on('state', tick);
   tick();
@@ -259,4 +263,101 @@ const POKER = {
     }
     return `${st.verdict === 'same' ? 'Einig' : 'Nah beieinander'}. Übernimm den Vorschlag ${st.suggest}.`;
   },
+};
+
+/* ---------- Schätzen: WSJF mit mehreren Teams ---------- */
+
+// Vier Leute aus mehreren Teams. Absichtlich uneinheitlich, wie in echt: Kein Code liest etwas aus den Namen heraus.
+const WSJF_TEAM = ['Aylin D., Team A', 'Ben, Test Management', 'Mira, Team B', 'Tom'];
+const PAY = 'SHOP-101', LOGIN = 'SHOP-104', EINV = 'SHOP-115', MERGE = 'SHOP-119', REPORT = 'SHOP-123';
+// Wer legt das Epic, und auf welche Stufe (0 = kleinste)? So passt es zu beiden Skalen.
+// Ergebnis: „Rechnung online bezahlen“ liegt vorn, der Login, den es braucht, fast hinten.
+const PLACES = {
+  [PAY]: { by: AYLIN, bv: 4, tc: 3, rr: 1, size: 2 },
+  [LOGIN]: { by: MIRA, bv: 0, tc: 1, rr: 2, size: 3 },
+  'SHOP-108': { by: BEN, bv: 2, tc: 1, rr: 0, size: 1 },
+  'SHOP-112': { by: AYLIN, bv: 2, tc: 1, rr: 1, size: 1 },
+  [EINV]: { by: MIRA, bv: 2, tc: 4, rr: 3, size: 3 },
+  [MERGE]: { by: TOM, bv: 3, tc: 0, rr: 3, size: 4 },
+  [REPORT]: { by: TOM, bv: 1, tc: 0, rr: 0, size: 0 },
+  'SHOP-127': { by: BEN, bv: 1, tc: 0, rr: 0, size: 3 },
+};
+const DIMS = ['bv', 'tc', 'rr', 'size'];
+/** Eigene Items (selbst geladener Export): reihum verteilt, bunt gemischt, die kleinste Stufe ist besetzt. */
+const placeOf = (it, i, dim) => {
+  const p = PLACES[it.key];
+  return p ? { by: p.by, x: p[dim] } : { by: i % WSJF_TEAM.length, x: (i * 3 + DIMS.indexOf(dim)) % 5 };
+};
+const EARLY = 1; // Mira hält die E-Rechnung für wenig eilig. Aylin kennt die Frist und will darüber sprechen.
+const itemsOf = (s) => Object.values(s.est.items).sort((a, b) => a.order - b.order);
+const byKey = (s, k) => itemsOf(s).find((i) => i.key === k) || null;
+/** An diese Karte traut sich niemand. Die Moderation legt sie mit dem Team. */
+const yours = (it, dim) => dim === 'bv' && it.key === REPORT;
+
+const WSJF = {
+  flow: 'wsjf',
+  team: WSJF_TEAM,
+  get items() { const { body, map } = analyze(parseCsv(sampleCsv())); return toItems(body, map); }, // derselbe Weg wie beim Import
+  key: (s) => [s.phase, s.stepIdx].join('|'),
+
+  play(r, b) {
+    const { s } = r, step = s.phase === 'retro' ? r.step() : null;
+    if (step?.type === 'close') r.later(1200 + b.i * 900, () => r.send(b, { t: 'roti', v: CONFIDENCE[b.i] }));
+    if (step?.type !== 'bucket') return;
+    const dim = step.dim, vals = wsjfScale(s.est).values;
+    const put = (it, x) => r.send(b, { t: 'e:place', id: it.id, b: vals[x] });
+    const mine = itemsOf(s).map((it, i) => ({ it, ...placeOf(it, i, dim) })).filter((p) => p.by === b.i && !yours(p.it, dim));
+    const gap = Math.min(2200, 12000 / Math.max(1, mine.length)); // auch ein großer Export ist in Sekunden gelegt
+    mine.forEach(({ it, x }, k) => r.later(1200 + b.i * 600 + k * gap, () => {
+      if (s.est.items[it.id]?.wsjf[dim] === null) put(it, dim === 'tc' && it.key === EINV ? EARLY : x);
+    }));
+    if (dim === 'tc' && b.i === AYLIN) r.later(8000, () => {
+      const it = byKey(s, EINV);
+      if (r.once.has('frist') || it?.wsjf.tc !== vals[EARLY]) return;
+      r.once.add('frist');
+      r.send(b, { t: 'e:hot', id: it.id, v: true });
+    });
+  },
+
+  say(r) {
+    const { s } = r, e = s.est, items = itemsOf(s);
+    if (s.phase === 'lobby') {
+      if (!items.length) return 'Lade deinen eigenen Export. Dein Team schätzt ihn mit, die Werte sind erfunden.';
+      return byKey(s, PAY) ? 'Acht Epics aus einem Beispiel-Export liegen bereit, vier Leute aus mehreren Teams kommen dazu. In echt lädst du hier euren Jira-Export. Starte unten WSJF.' : 'Deine Items liegen bereit. Dein Team schätzt sie mit, die Werte sind erfunden. Starte unten WSJF.';
+    }
+    if (s.phase !== 'retro') return '';
+    const step = r.step(), next = flowOf(s)?.steps[s.stepIdx + 1]?.title;
+    if (step.type === 'intro') return 'In echt liest du das kurz vor. Hier reicht „Los geht’s“.';
+    if (step.type === 'bucket') {
+      const open = items.filter((i) => i.wsjf[step.dim] === null);
+      if (open.length === 1 && yours(open[0], step.dim)) return `An „${open[0].title}“ traut sich niemand. In echt liest du es vor und ihr legt es gemeinsam.`;
+      if (open.length) return 'Dein Team sortiert still. Es zählt nur diese eine Spalte.';
+      if (step.dim === 'tc' && byKey(s, EINV)) {
+        if (byKey(s, EINV).hot) return `${TEAM[AYLIN]} will über „${byKey(s, EINV).title}“ sprechen: „Die Frist ist gesetzlich.“ Zieh die Karte weiter nach rechts. Dann anklicken und „Besprochen“ drücken.`;
+        if (!r.once.has('frist') && byKey(s, EINV).wsjf.tc === wsjfScale(e).values[EARLY]) return 'Alle Karten liegen. Aber jemand ist noch nicht einverstanden.';
+      }
+      return `Alle Karten liegen. Weiter zu „${next}“.`;
+    }
+    const pay = byKey(s, PAY), login = byKey(s, LOGIN);
+    if (step.type === 'rank') {
+      const rows = wsjfRanking(items);
+      if (rows.some((x) => x.score === null)) return 'Es fehlen noch Werte. Trag sie in der Tabelle nach oder geh einen Schritt zurück.';
+      const rank = (it) => rows.find((x) => x.it === it)?.rank;
+      if (pay && login && rank(pay) < rank(login)) return `${TEAM[MIRA]}: „Die Online-Zahlung braucht unseren Login. Der steht erst auf Platz ${rank(login)}.“ Die Werte bleiben, die Reihenfolge ändert ihr im Abschluss.`;
+      return 'Höchster Wert zuerst. Passt das zum Bauchgefühl? Weiter zum Abschluss.';
+    }
+    const order = resultOrder(items, e.rank, true), at = (it) => order.indexOf(it);
+    if (pay && login && at(pay) < at(login)) return `Zieh „${login.title}“ über „${pay.title}“. Erst dann kann Team A anfangen.`;
+    if (e.cut === null) return 'Die Reihenfolge passt. Setz den Strich: Was tragen alle beteiligten Teams mit?';
+    const merge = byKey(s, MERGE), einv = byKey(s, EINV);
+    if (merge && einv && at(merge) >= e.cut && at(einv) < e.cut) return `„${merge.title}“ liegt unter dem Strich. ${TEAM[TOM]}: „Dann haben wir Zeit für die E-Rechnung.“ Jetzt kannst du die Schätzung beenden.`;
+    return 'Was über dem Strich liegt, tragen alle Teams mit. Jetzt kannst du die Schätzung beenden.';
+  },
+};
+
+/** Alle Proberäume, in der Reihenfolge der Startseite. Der Schlüssel steht auch im Link: ?practice=wsjf */
+export const PRACTICE = {
+  retro: { label: 'Retro üben', kind: 'retro', script: RETRO },
+  est: { label: 'Poker üben', kind: 'est', script: POKER },
+  wsjf: { label: 'WSJF üben', kind: 'est', script: WSJF },
 };

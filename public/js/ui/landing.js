@@ -6,6 +6,7 @@ import { icon } from '../formats.js';
 import { KINDS, kindOf, estKind } from '../flows.js';
 import { esc, genCode, normCode, ago, left, field, ppl, NAME_MAX } from '../util.js';
 import { listHosted, loadHosted, forgetHosted, isRoomOpen, KEEP_DAYS } from '../rooms.js';
+import { PRACTICE } from '../practice.js';
 import { APP_NAME, ENV, BUILD, FOOTER_LINKS } from '../config.js';
 import { LOGO, toast } from './common.js';
 import { openNetCheck } from './netui.js';
@@ -38,8 +39,6 @@ function savedRooms() {
     ${group('Ergebnis ansehen', rooms.filter((r) => r.phase === 'ended'))}`;
 }
 
-// Proberaum gibt es für Retro und Planning Poker. Ausrichten läuft am selben Tisch wie Planning Poker: geübt wird dort.
-const PRACTICE = [['retro', 'Retro üben'], ['est', 'Poker üben']];
 
 export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, onMode, mode, error, prefill = {} }) {
   document.title = APP_NAME;
@@ -84,7 +83,7 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
         <button class="btn big" type="submit">Raum öffnen</button>
         ${prefill.code ? '' : `<div class="probe">
           <p><b>Erst mal ausprobieren?</b> 5 Minuten mit erfundenem Team. Niemand sieht zu.</p>
-          <span class="probe-b">${PRACTICE.map(([k, t]) => `<button class="btn" type="button" data-practice="${k}">${t}</button>`).join('')}</span>
+          <span class="probe-b">${Object.entries(PRACTICE).map(([k, p]) => `<button class="btn" type="button" data-practice="${k}">${p.label}</button>`).join('')}</span>
         </div>`}
       </form>
     </section>

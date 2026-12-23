@@ -194,7 +194,7 @@ Dann aber Impressum und Datenschutz selbst schreiben – die Dateien in `public/
 |---|---|---|
 | `build.py` (nutzt `legal.py`) | auslieferbaren Ordner bauen | empfohlen, in jeder Pipeline |
 | `check.py` | Zugangsdaten, Importe, Syntax, Prüfsumme, Probe-Build, Durchlauf | empfohlen, in der CI |
-| `durchlauf.mjs` | spielt im Proberaum eine Retro und Planning Poker durch (Node ab 20, ohne Browser) | läuft in `check.py` mit |
+| `durchlauf.mjs` | spielt im Proberaum eine Retro, Planning Poker und WSJF durch (Node ab 20, ohne Browser) | läuft in `check.py` mit |
 | `deploy.sh` | bauen und per rsync ausspielen, mit Sicherheitsnetz | optional |
 | `devserver.py` | lokal entwickeln | optional |
 | `hooks/pre-commit` | `check.py` vor jedem Commit | optional |

@@ -26,7 +26,7 @@ Nutzung, nicht nur eine gute Idee.
 
 - `python3 tools/check.py` – Zugangsdaten, Importe, JavaScript-Syntax, Prüfsumme von PeerJS, alte Namen, Durchlauf.
   Muss grün sein.
-- `node tools/durchlauf.mjs` – spielt Retro, Planning Poker und Übergabe im Proberaum ohne Browser durch (Node ab 20).
+- `node tools/durchlauf.mjs` – spielt Retro, Planning Poker, WSJF und Übergabe im Proberaum ohne Browser durch (Node ab 20).
   Neue Abläufe bekommen hier einen Lauf.
 - Was im Browser sichtbar ist, im Browser ansehen: Desktop und 375 px breit.
 - Safari prüft ein Mensch im echten Safari. Ein grüner Lauf in einer anderen WebKit-Umgebung beweist dort nichts.

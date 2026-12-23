@@ -6,6 +6,7 @@ import { esc, field, download } from '../util.js';
 import { METHODS, SCALES, scalesFor, scaleOf, rangeOf, methodFor, EXTRAS, extrasOf, extraOn, WSJF_SCALES, WSJF_SCALE_ORDER, wsjfScale, scaleLabel, EPIC_TYPES, methodsOf, nextOf } from '../estimate.js';
 import { KINDS } from '../flows.js';
 import { FIELDS, readFile, readPaste, readList, analyze, toItems } from '../importer.js';
+import { SAMPLE_NAME, sampleCsv } from '../sample.js';
 import { parseDor, activeDor, saveOwnDor, resetOwnDor, roomDor, dorToMd, agentDor, DOR_NAME } from '../dor.js';
 import { kindSwitch, whoRenderer, inviteRenderer } from './lobby.js';
 import { itemPanel, itemById, keyTag, typeBadge, matBadge, modal, wsjfPreview, short, levelsHtml } from './estparts.js';
@@ -79,6 +80,7 @@ export function prepScreen(el, ctx) {
     else if (d.named) ctx.send({ t: 'e:cfg', named: d.named === '1' });
     else if (b.hasAttribute('data-setopen')) { setOpen = !setOpen; renderSet(); q('[data-setopen]')?.focus({ preventScroll: true }); }
     else if (b.hasAttribute('data-import')) q('.pr-file').click();
+    else if (b.hasAttribute('data-sample')) download(SAMPLE_NAME, `\uFEFF${sampleCsv()}`, 'text/csv;charset=utf-8'); // mit BOM, sonst zeigt Excel Umlaute falsch
     else if (b.hasAttribute('data-paste')) pasteDialog();
     else if (b.hasAttribute('data-new')) editDialog(null);
     else if (d.open) openItem(d.open);
@@ -316,7 +318,7 @@ export function prepScreen(el, ctx) {
       html = ids.map((id, i) => {
         const m = METHODS[id];
         const on = e.method === id;
-        const off = v.practice && v.practice.flow !== id; // Proberaum: nur Planning Poker
+        const off = v.practice && v.practice.flow !== id; // Proberaum: nur die geübte Methode
         return `<div class="mc" style="--i:${i}"><button class="fcard mcard${on ? ' chosen' : ''}${off ? ' off' : ''}" data-method="${id}" aria-pressed="${on}" ${off ? 'disabled title="Nicht im Proberaum"' : ''}>
           <span class="fc-top">${levelDots(m)}<span class="fc-min">${esc(m.scope)}</span></span>
           <span class="fc-art">${m.art}</span>
@@ -411,7 +413,8 @@ export function prepScreen(el, ctx) {
            <li>Filter oder Board-Backlog öffnen (z. B. <code>sprint in openSprints() OR status = "Ready for Refinement"</code>).</li>
            <li>Oben rechts <b>Exportieren</b> → <b>CSV (alle Felder)</b> oder <b>Excel</b>.</li>
            <li>Datei hier ablegen. Titel, Key, Typ, Beschreibung, Akzeptanzkriterien und Story Points werden erkannt.</li>
-           <li>Nichts verlässt diesen Browser. Jira wird nicht verändert.</li></ol></details>`
+           <li>Nichts verlässt diesen Browser. Jira wird nicht verändert.</li></ol></details>
+         <p class="pr-sample"><button class="link" data-sample>Beispiel-Export herunterladen (CSV)</button></p>`
       : '<p class="muted pr-wait">Die Moderation lädt gleich die Items. Danach kannst du sie hier schon lesen.</p>';
     if (sig.drop !== dropHtml) { sig.drop = dropHtml; drop.innerHTML = dropHtml; }
 
