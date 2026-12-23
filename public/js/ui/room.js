@@ -232,7 +232,7 @@ export class RoomUI {
     const b = this.el.banner;
     let txt = {
       'host-left': 'Die Moderation hat den Raum verlassen. Wir warten, ob sie zurückkommt …',
-      closed: 'Der Raum ist geschlossen. Sichere das Ergebnis, bevor du den Tab schließt.',
+      closed: this.v?.isAi ? 'Der Raum ist geschlossen. Dein Auftrag ist beendet.' : 'Der Raum ist geschlossen. Sichere das Ergebnis, bevor du den Tab schließt.',
       other: 'Dein Raum ist zu. Unter dem Code läuft inzwischen ein anderer.',
       unsaved: 'Der Raum lässt sich hier nicht speichern – Browser-Speicher voll oder gesperrt. Lass den Tab offen: Beim Schließen geht der aktuelle Stand verloren.',
     }[st] || '';

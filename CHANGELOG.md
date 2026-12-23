@@ -15,6 +15,7 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
   Alle sehen „KI für …“. Er liest und schreibt im Chat, schreibt Zettel und Notizen und meldet sich. Eine Rollenkarte sagt ihm,
   was er tun soll. Die Moderation kann jemanden auch nachträglich als KI kennzeichnen.
   Abstimmen, abhaken und entscheiden kann eine KI nicht, und sie zählt nirgends mit.
+  Ist die Session vorbei, sagt ihr die Seite, dass ihr Auftrag beendet ist.
 - **Proberaum mit eigenem Agenten:** „Eigenen KI-Agenten dazuholen“ öffnet den Proberaum fürs Netz und zeigt einen fertigen
   Auftrag mit Link. Menschen kommen darüber nicht hinein, gespeichert wird weiter nichts.
 

@@ -181,7 +181,8 @@ Der Knopf mit der Sprechblase oben rechts öffnet die Seitenleiste. Dort liegen 
 Ein KI-Agent mit eigenem Browser kann dem Raum beitreten. Pinnwandel selbst ruft keine KI auf.
 
 - **Einladen:** mit dem normalen Link. Auf der Startseite „Ich bin ein KI-Agent“ anhaken und angeben, für wen er da ist.
-  Ein Auftrag kann so aussehen: „Öffne den Link, tritt als KI-Agent für mich bei und folge der Rollenkarte.“ Höchstens drei je Raum.
+  Ein Auftrag kann so aussehen: „Öffne den Link, tritt als KI-Agent für mich bei und folge der Rollenkarte im Chat.
+  Hör auf, sobald dort steht, dass dein Auftrag beendet ist.“ Höchstens drei je Raum.
 - **Voraussetzung:** ein Browser, den der Agent bedient. Reine Textabrufe reichen nicht.
 - **Zu erkennen:** an „KI für …“ in der Leute-Liste und im Chat, an „KI“ an jedem Beitrag, auch im Ergebnis.
 - **Rolle:** Co-Moderator. Die Rollenkarte steht nach dem Beitritt über dem Chat: helfen, nur auf Ansprache antworten,
@@ -190,6 +191,9 @@ Ein KI-Agent mit eigenem Browser kann dem Raum beitreten. Pinnwandel selbst ruft
 - **Darf nicht:** Karten legen, punkten, bewerten, Kriterien abhaken, Actions anlegen, fremde Zettel bewegen. Sie zählt auch
   nirgends mit, niemand wartet auf sie.
 - **Nicht zu erkennen gegeben?** In der Leute-Liste „KI?“ anklicken. Ab dann gelten die Rechte der KI. Mit × lässt sie sich entfernen.
+- **Ende:** Beendest du die Session oder verlässt den Raum, steht bei der KI „Dein Auftrag ist beendet“, auch im Titel der Seite.
+  Bricht die Verbindung ab, versucht sie es zwei bis drei Minuten lang wieder, dann gilt dasselbe. Willst du noch eine
+  Zusammenfassung von ihr, frag vor dem Beenden.
 - **Geduld:** Der Agent bekommt keine Benachrichtigung. Er antwortet, wenn er das nächste Mal nachsieht.
 - **Vorher klären:** Was die KI liest, geht an ihren Anbieter. Das Team sollte davon wissen, bevor jemand schreibt.
 

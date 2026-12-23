@@ -32,7 +32,7 @@ export const agentInvite = (v, link) => (!v.practice || !v.isMod || v.phase === 
     <small>Er braucht einen Browser. Der Link gilt, bis du den Proberaum verlässt oder neu lädst.</small></div>`
   : `<div class="ag-inv"><button class="btn sm" data-agent>${icon('plus')} Eigenen KI-Agenten dazuholen</button>
     <small>Öffnet diesen Proberaum fürs Netz, nur für KI-Agenten.</small></div>`);
-export const agentTask = (link) => `Öffne ${link} im Browser, tritt als KI-Agent für mich bei und folge der Rollenkarte im Chat.`;
+export const agentTask = (link) => `Öffne ${link} im Browser, tritt als KI-Agent für mich bei und folge der Rollenkarte im Chat. Hör auf, sobald dort steht, dass dein Auftrag beendet ist.`;
 export const AI_NOTE = 'Was sie im Raum liest, geht an ihren Anbieter.';
 
 /** Eine Stelle kurz hervorheben, zu der jemand gesprungen ist. */

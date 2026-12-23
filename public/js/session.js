@@ -49,6 +49,9 @@ export class ArchiveSession extends Emitter {
   close() { this.off(); }
 }
 
+// So lange versucht eine KI, zurückzukommen (die Moderation lädt neu, das Netz wackelt). Danach ist ihr Auftrag beendet.
+const AI_WAIT = 2 * 60000;
+
 export class NetSession extends Emitter {
   /** rid: Kennung des Raums vom letzten Mal – läuft unter dem Code inzwischen ein anderer, lehnt er ab („other“). */
   constructor({ mode, code, name, pid, secret, rid, ai, agentOf }) {
@@ -116,7 +119,7 @@ export class NetSession extends Emitter {
         break;
       case 'pong': this.offset = m.now - Date.now(); break;
       case 'bye':
-        if (this.last?.phase === 'ended') this.finish('closed'); // beendet und zu: nichts mehr, worauf man warten könnte
+        if (this.ai || this.last?.phase === 'ended') this.finish('closed'); // beendet und zu: nichts mehr, worauf man warten könnte. Eine KI wartet nie, ob es weitergeht.
         else this.emit('status', 'host-left');
         break;
       case 'error':
@@ -165,6 +168,7 @@ export class NetSession extends Emitter {
       if (this.last?.phase === 'ended' && ['notfound', 'nohost', 'ended'].includes(e.message)) { this.finish('closed'); return; }
       // Warum klappt es nicht? Für den Hinweis im Raum (z. B. „Raum nicht gefunden“ = Moderation weg).
       this.lastErr = e;
+      if (this.ai && Date.now() - this.lostAt > AI_WAIT) { this.finish('closed'); return; }
       if (Date.now() - this.lostAt > RETRY.giveUp) {
         this.gaveUp = true; // Schluss mit automatischen Versuchen – der Knopf im Banner startet neu
         this.emit('status', 'gaveup', { since: this.lostAt, err: e });

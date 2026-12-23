@@ -75,6 +75,7 @@ function teardown() {
   if (!current) return;
   const c = current;
   current = null;
+  document.title = APP_NAME;
   c.ui?.destroy();
   c.session?.close();
   c.host?.destroy();
@@ -141,7 +142,7 @@ async function join({ code, name, ai: asAi = false, agentOf = '', auto = false }
       landing({ prefill: { code, name: nm }, error: 'Unter diesem Code läuft inzwischen ein anderer Raum. Frag die Moderation nach dem aktuellen Code.' });
       return;
     }
-    if (e.message === 'kicked' && auto) { scr.destroy(); clearMe(mode, code); landing({ error: KICKED }); return; }
+    if (e.message === 'kicked' && auto) { scr.destroy(); clearMe(mode, code); landing({ error: ai ? `${KICKED} Dein Auftrag ist beendet.` : KICKED }); return; }
     // Code selbst eingegeben, aber die Zugangsdaten stammen aus einem früheren Raum: als neue Person hinein.
     if (['auth', 'other', 'kicked'].includes(e.message) && !retried) { scr.destroy(); clearMe(mode, code); join({ code, name: nm, ai, agentOf }, true); return; }
     if (e.message === 'agents') { scr.destroy(); landing({ prefill: { code, name: nm, ai: true }, error: 'Das ist ein Proberaum. Von außen kommen hier nur KI-Agenten hinein.' }); return; }
@@ -155,7 +156,7 @@ async function join({ code, name, ai: asAi = false, agentOf = '', auto = false }
   saveMe(mode, code, { pid: session.pid, secret: session.secret, name: session.name, rid: session.rid, ai, ...(agentOf ? { agentOf } : {}) });
   enter(session, code, null);
   // Entfernt: Zugangsdaten weg, sonst käme der Browser beim nächsten Laden wieder mit ihnen an.
-  session.on('status', (st) => { if (st === 'kicked') { clearMe(mode, code); landing({ error: KICKED }); } });
+  session.on('status', (st) => { if (st === 'kicked') { clearMe(mode, code); landing({ error: ai ? `${KICKED} Dein Auftrag ist beendet.` : KICKED }); } });
 }
 
 function enter(session, code, host, archive = false) {
