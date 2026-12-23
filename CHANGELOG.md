@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.16.0] – 2026-12-23
+
+WSJF lässt sich üben, die Begriffe sind klarer, und wer eine Karte besprechen will, steht mit Namen daran.
+
 ### Neu
 - Proberaum „WSJF üben“: acht Epics, vier erfundene Leute aus mehreren Teams. Das wichtigste Epic wartet auf Vorarbeit eines anderen Teams.
   Wer mag, lädt dort den eigenen Export. Direkter Link: `?practice=wsjf`.
@@ -283,7 +287,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.3...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.3...v0.16.0
 [0.15.3]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.0...v0.15.1
