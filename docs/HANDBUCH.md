@@ -7,7 +7,7 @@ Der Moderations-Browser ist der Raum. Alle anderen verbinden sich per Peer-to-Pe
 Zettel, Namen, Schätzungen und Actions liegen nur in den Browsern der Teilnehmenden.
 
 Ein neuer Raum startet als **Retro**. In der Lobby wählt die Moderation bis zum Start, was im Raum passiert:
-**Retro**, **Schätzen** oder **Ausrichten**. Dort sieht sie zu jeder Rubrik die Methoden. Die Rubriken stehen an einer Stelle: `KINDS` in
+**Retro**, **Schätzen** oder **Ausrichten**. Die Auswahl steht unter dem Raumnamen, nur für die Moderation. Dort sieht sie zu jeder Rubrik die Methoden. Die Rubriken stehen an einer Stelle: `KINDS` in
 `public/js/flows.js`. Welche Methode wohin gehört, sagt `kind` am Eintrag in `METHODS`.
 
 Der Name steht an einer Stelle: `APP_NAME` in `public/js/config.js`, der Kurzname für interne Kennungen

@@ -9,6 +9,8 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 - Regie: Der Knopf „Bühne“ bleibt orange, wenn die Maus darüber ist. Vorher wurde er dunkel und wirkte schon
   ausgeschaltet.
 - Abschluss: mehr Abstand zwischen Ergebnis-Zahl und Balkendiagramm.
+- Vorbereitung: Die Auswahl Retro, Schätzen, Ausrichten steht jetzt unter dem Raumnamen und nutzt die ganze Zeile.
+  Jedes Feld sagt kurz, was dahintersteckt. Vorher ging sie oben rechts unter.
 
 ## [0.15.2] – 2026-12-22
 

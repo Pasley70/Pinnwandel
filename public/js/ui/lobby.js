@@ -11,8 +11,9 @@ export function lobbyScreen(el, ctx) {
   <main class="lobby">
     <div class="lobby-main">
       <header class="lobby-head">
-        <div class="lh-row"><span class="eyebrow">Lobby · Retrospektive</span><span class="kind-slot"></span></div>
+        <span class="eyebrow lb-eye"></span>
         <h1 class="lobby-title"></h1>
+        <div class="kind-slot"></div>
         <p class="lobby-sub"></p>
       </header>
       <div class="fcards"></div>
@@ -114,6 +115,8 @@ export function lobbyScreen(el, ctx) {
 
   return {
     update(v, prev) {
+      const sw = v.isMod && !v.practice; // Die Moderation sieht die Rubrik im Umschalter, alle anderen lesen sie hier
+      q('.lb-eye').textContent = sw ? 'Vorbereitung' : 'Lobby · Retrospektive';
       q('.lobby-title').textContent = v.title;
       q('.lobby-sub').textContent = v.isMod
         ? (v.revealed ? 'Das Team hat gewählt. Du entscheidest.' : v.practice ? 'Das Team wählt ein Format.' : 'Teile den Code. Das Team wählt ein Format.')
@@ -122,7 +125,7 @@ export function lobbyScreen(el, ctx) {
       bar(v);
       who(v);
       invite(v);
-      const ks = v.isMod && !v.practice ? kindSwitch(v.kind) : '';
+      const ks = sw ? kindSwitch(v.kind) : '';
       if (sig.ks !== ks) { sig.ks = ks; q('.kind-slot').innerHTML = ks; }
     },
   };
@@ -131,8 +134,8 @@ export function lobbyScreen(el, ctx) {
 /* ---------- Teile, die auch die Vorbereitung beim Schätzen nutzt ---------- */
 
 /** Umschalter zwischen den Rubriken (nur Moderation, nur in der Lobby). */
-export const kindSwitch = (kind) => `<span class="seg kind-sw" role="group" aria-label="Was machen wir?">${KIND_ORDER.map((id) =>
-  `<button data-room-kind="${id}" class="${id === kind ? 'on' : ''}" aria-pressed="${id === kind}">${icon(KINDS[id].icon)} ${KINDS[id].name}</button>`).join('')}</span>`;
+export const kindSwitch = (kind) => `<div class="seg kind-sw" role="group" aria-label="Was machen wir?">${KIND_ORDER.map((id) =>
+  `<button data-room-kind="${id}" class="${id === kind ? 'on' : ''}" aria-pressed="${id === kind}">${icon(KINDS[id].icon)}<span class="ks-name">${KINDS[id].name}</span><span class="ks-sub">${KINDS[id].sub}</span></button>`).join('')}</div>`;
 
 /** „Im Raum“: Wer ist da? tag(p, v) liefert den Zusatz rechts. */
 export function whoRenderer(q, tag = () => '') {

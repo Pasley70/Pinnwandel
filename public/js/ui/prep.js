@@ -20,8 +20,9 @@ export function prepScreen(el, ctx) {
   <main class="lobby prep">
     <div class="lobby-main">
       <header class="lobby-head">
-        <div class="lh-row"><span class="eyebrow pr-eye"></span><span class="kind-slot"></span></div>
+        <span class="eyebrow pr-eye"></span>
         <h1 class="lobby-title"></h1>
+        <div class="kind-slot"></div>
         <p class="lobby-sub"></p>
       </header>
       <div class="mcards"></div>
@@ -463,12 +464,13 @@ export function prepScreen(el, ctx) {
     update(nv) {
       v = nv;
       const ho = !!METHODS[v.est.method]?.cards; // Übergabe, Wert-Check: Es wird eingestuft, nicht geschätzt
-      q('.pr-eye').textContent = v.isMod ? `Vorbereitung · ${KINDS[v.kind]?.name || 'Schätzen'}` : `Lobby · Gleich wird ${ho ? 'eingestuft' : 'geschätzt'}`;
+      const sw = v.isMod && !v.practice; // Mit Umschalter steht die Rubrik schon dort
+      q('.pr-eye').textContent = sw ? 'Vorbereitung' : v.isMod ? `Vorbereitung · ${KINDS[v.kind]?.name || 'Schätzen'}` : `Lobby · Gleich wird ${ho ? 'eingestuft' : 'geschätzt'}`;
       q('.lobby-title').textContent = v.title;
       q('.lobby-sub').textContent = v.isMod
         ? (v.practice ? 'Methode wählen, Items laden. Dann los.' : 'Methode wählen, Items laden, Code teilen. Dann los.')
         : `Gleich ${ho ? 'stufen wir gemeinsam ein' : 'schätzen wir gemeinsam'}. Kurz die Regeln lesen.`;
-      const ks = v.isMod && !v.practice ? kindSwitch(v.kind) : '';
+      const ks = sw ? kindSwitch(v.kind) : '';
       if (sig.ks !== ks) { sig.ks = ks; q('.kind-slot').innerHTML = ks; }
       renderCards();
       renderSet();
