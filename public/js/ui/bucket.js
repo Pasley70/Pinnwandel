@@ -7,18 +7,18 @@ import { esc, avatar } from '../util.js';
 import { METHODS, bucketsOf, numOf, sumOf, dimOf, WSJF_DIMS, isNumericScale } from '../estimate.js';
 import { itemPanel, itemById, keyTag, typeName, matBadge, short } from './estparts.js';
 import { typeTone } from '../estimate.js';
-import { toast } from './common.js';
+import { toast, personOf as findPerson } from './common.js';
 
 export function bucketScreen(el, ctx) {
   el.innerHTML = `
-  <main class="bk">
+  <div class="bk">
     <header class="bk-head">
       <div class="bk-title"><span class="eyebrow bk-step"></span><h1></h1><p class="bk-hint"></p><p class="bk-legend"></p></div>
       <div class="bk-meta"></div>
     </header>
     <div class="bk-scroll"><div class="bk-cols"></div></div>
     <section class="bk-stage" hidden></section>
-  </main>
+  </div>
   <aside class="bk-side" aria-label="Item-Detail">
     <header><span class="eyebrow">Item</span><button class="icon-btn" data-close-side aria-label="Schließen">${icon('x')}</button></header>
     <div class="bk-side-body"></div>
@@ -39,8 +39,8 @@ export function bucketScreen(el, ctx) {
     if (p) return p.b;
     return dim() === 'est' ? it.est : it.wsjf[dim()];
   };
-  const canMove = (it) => v.phase === 'retro' && (step.mode === 'all' || v.isMod || (step.mode === 'own' && it.mine));
-  const personOf = (pid) => v.people.find((p) => p.pid === pid) || null;
+  const canMove = (it) => !v.isAi && v.phase === 'retro' && (step.mode === 'all' || v.isMod || (step.mode === 'own' && it.mine));
+  const personOf = (pid) => findPerson(v, pid);
 
   // Wer möchte die Karte besprechen? Bei WSJF mit Spalte, wenn die Fahne aus einer anderen stammt.
   const flagNames = (it) => it.flags.map((f) => {
@@ -273,7 +273,7 @@ export function bucketScreen(el, ctx) {
     const it = itemById(v, open);
     if (!it) { closeDetail(); return; }
     panel.update(it, v);
-    const canFlag = v.phase === 'retro' && (v.isMod || ['all', 'own'].includes(step.mode));
+    const canFlag = !v.isAi && v.phase === 'retro' && (v.isMod || ['all', 'own'].includes(step.mode));
     const btn = (on, label, cls = '') => `<button class="btn ${cls}" data-hot="${it.id}" data-on="${on}">${label}</button>`;
     const me = it.flags.some((f) => f.pid === v.me);
     const say = it.hot ? `<p class="fl-who">${icon('flag')}<span>${esc(flagText(it))}</span></p>` : '';

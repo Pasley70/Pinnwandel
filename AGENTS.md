@@ -48,10 +48,17 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 
 | Entscheidung | Warum |
 |---|---|
-| Notizen bleiben anonym. Nur die eigene trägt „du“. | Kritische Stimmen zählen gleich. Auch im Export keine Namen an Notizen. |
-| Planning Poker deckt mit Namen auf, anonym ist eine Option. | Ausreißer erklären ihre Karte. Die Ausnahme gilt nur für Karten, nie für Notizen. |
-| Im Bucket System tragen Karten den Namen der Person, die sie legt. | Karten legen ist keine Urheberschaft einer Notiz. |
-| Wer eine Karte mit ⚑ zum Besprechen markiert, steht mit Namen daran. | Wer etwas anders sieht, begründet es, wie beim Planning Poker. Gilt für Karten, nie für Notizen. |
+| Zettel, Notizen und Actions tragen den Namen der Person, auch im Export. Beim stillen Schreiben noch nicht. | Wer etwas Konkretes sagt, bekommt Rückfragen und Feedback. Wer das nicht möchte, schreibt nichts. |
+| Räume, die noch mit anonymen Zetteln angelegt wurden, bleiben anonym (`names` fehlt im Raumzustand). | Dort wurde unter einem anderen Versprechen geschrieben. |
+| Punkte, ROTI und Confidence Vote bleiben geheim. | Das sind Stimmen, keine Beiträge. |
+| Eine KI im Raum hat eine eigene Rolle (`ai`) und ist überall gekennzeichnet. Sie nennt den Menschen, für den sie da ist, chattet, schreibt Notizen und meldet sich, sonst nichts. | Alle wissen, wer spricht. Entscheiden tun Menschen. |
+| Ein Einladungs-Link für alle. Ob jemand eine KI ist, bleibt Selbstauskunft, die Moderation kann nachträglich kennzeichnen. | Was ein Mensch im Browser bedienen kann, kann auch ein Agent. Beweisen lässt sich weder das eine noch das andere. |
+| Die Moderation kann Leute entfernen, aber nicht sperren. Keine Freigabe beim Beitritt. | Ohne Konten lässt sich ein Bann nicht durchsetzen. Ein Blick auf die Leute-Liste genügt. |
+| Der Chat ist freiwillig. Er trägt Namen und steht nicht im Export. | Beiläufiges soll beiläufig bleiben. Was zählt, gehört in Notizen und Actions. |
+| Das Protokoll im Chat hält Verweise statt Kopien. Stilles Schreiben und Stimmen stehen nie darin. | Gelöschtes bleibt gelöscht, Verdecktes verdeckt. |
+| Planning Poker deckt mit Namen auf, anonym ist eine Option. | Ausreißer erklären ihre Karte. |
+| Im Bucket System tragen Karten den Namen der Person, die sie legt. | Alle sehen, wen sie zu einer Karte fragen können. |
+| Wer eine Karte mit ⚑ zum Besprechen markiert, steht mit Namen daran. | Wer etwas anders sieht, begründet es, wie beim Planning Poker. |
 | Anweisungen zum Ablauf gibt die Moderation, die Regie erinnert sie daran. Keine Sperren und keine doppelten Hinweise auf dem Board. | Der Fluss soll nicht stocken, und niemand liest dasselbe zweimal. |
 | Namen und Item-Titel sind frei wählbar („Kim, Team A“, „[Team A] …“). Kein Code und kein Text leitet daraus Regeln ab, auch nicht für Rolle, Team oder Zuarbeit. | Jede:r schreibt etwas anderes. Klarheit entsteht im Gespräch, nicht durch Bürokratie. |
 | WSJF: Skalen-Optionen ändern nur die Skala. | Aufbau, Moderationstexte und Einstellungen passen zu jeder Skala. |

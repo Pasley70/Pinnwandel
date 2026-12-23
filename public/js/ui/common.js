@@ -11,6 +11,36 @@ export const LOGO = `<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="tru
   <circle cx="16.6" cy="16.4" r="2.3" fill="var(--accent)"/>
 </svg>`;
 
+export const aiTag = '<span class="ai-tag">KI</span>';
+/** Ausführlich, für Leute-Liste und Chat: „KI für Kim“. Hat die Moderation sie gekennzeichnet, ist nicht bekannt, für wen. */
+export const aiTagFor = (p) => (p.for ? `<span class="ai-tag" title="KI für ${esc(p.for)}">KI für ${esc(p.for)}</span>` : aiTag);
+/** Name an einem Beitrag: „du“ oder der Name, bei einer KI mit Kennzeichen. Leer, solange er noch nicht zu sehen ist. */
+export const byline = (n) => (n.mine ? `<em>du</em>${n.ai ? ` ${aiTag}` : ''}` : n.by ? `<span>${esc(n.by)}</span>${n.ai ? ` ${aiTag}` : ''}` : '');
+
+/** Person zu einer Kennung, auch wenn sie inzwischen entfernt wurde. */
+export const personOf = (v, pid) => v.people.find((p) => p.pid === pid) || v.gone?.find((p) => p.pid === pid) || null;
+/** Knopf „Entfernen“ in den Leute-Listen (nur Moderation). Den Klick behandelt room.js. */
+export const kickBtn = (v, p) => (!v.isMod || v.archive || p.role === 'mod' ? '' : `<button class="p-out" data-kick="${esc(p.pid)}" title="Aus dem Raum entfernen" aria-label="${esc(p.name)} aus dem Raum entfernen">${icon('x')}</button>`);
+
+/** „Als KI kennzeichnen“, falls sich ein Agent nicht zu erkennen gibt. Nur die eigene Kennzeichnung lässt sich zurücknehmen. */
+export const markBtn = (v, p) => (!v.isMod || v.archive || v.practice || p.role === 'mod' || (p.role === 'ai' && !p.marked) ? ''
+  : `<button class="p-mark" data-mark="${esc(p.pid)}" title="${p.marked ? `${esc(p.name)} ist doch keine KI` : `${esc(p.name)} als KI kennzeichnen`}">${p.marked ? 'Keine KI' : 'KI?'}</button>`);
+/** Proberaum: den eigenen Agenten dazuholen. Erst der Klick öffnet den Raum nach außen. link: danach die Einladung. */
+export const agentInvite = (v, link) => (!v.practice || !v.isMod || v.phase === 'ended' ? '' : v.practice.open && link ? `<div class="ag-inv">
+    <b>Auftrag für deinen Agenten</b><p>${esc(agentTask(link))}</p>
+    <button class="btn sm" data-agent-copy>${icon('copy')} Auftrag kopieren</button>
+    <small>Er braucht einen Browser. Der Link gilt, bis du den Proberaum verlässt oder neu lädst.</small></div>`
+  : `<div class="ag-inv"><button class="btn sm" data-agent>${icon('plus')} Eigenen KI-Agenten dazuholen</button>
+    <small>Öffnet diesen Proberaum fürs Netz, nur für KI-Agenten.</small></div>`);
+export const agentTask = (link) => `Öffne ${link} im Browser, tritt als KI-Agent für mich bei und folge der Rollenkarte im Chat.`;
+export const AI_NOTE = 'Was sie im Raum liest, geht an ihren Anbieter.';
+
+/** Eine Stelle kurz hervorheben, zu der jemand gesprungen ist. */
+export function flash(el) {
+  el.classList.remove('found'); void el.offsetWidth; el.classList.add('found');
+  setTimeout(() => el.classList.remove('found'), 2200);
+}
+
 export function toast(msg, kind = '') {
   const host = document.getElementById('toasts');
   if (!host) return;

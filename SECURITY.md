@@ -7,7 +7,7 @@ Bitte **nicht** als öffentliches Issue melden. Stattdessen über GitHub:
 
 Hilfreich: was passiert, wie man es nachstellt, welcher Browser. Du bekommst eine Antwort, sobald ich es mir angesehen habe.
 Gemeldet wird gern alles, was Inhalte eines Raums an Unbefugte gibt, Code in fremden Browsern ausführt
-(z. B. über Zettel-Texte oder Importe) oder die Anonymität von Zetteln und Stimmen aufhebt.
+(z. B. über Zettel-Texte oder Importe) oder geheime Stimmen und verdeckte Zettel vorzeitig zeigt.
 
 ## Unterstützte Versionen
 
@@ -18,6 +18,8 @@ spielt Korrekturen mit `tools/deploy.sh` selbst aus.
 
 - **Wer den Raum-Code kennt, kommt rein.** Gewürfelte Codes nehmen (rund 416.000 Möglichkeiten), nicht öffentlich posten.
   Der Code gilt nur, solange der Raum bei der Moderation offen ist. In beendete Räume kommt niemand Neues.
-- **Die Moderation sieht alles**, auch wer welchen Zettel geschrieben hat. Anonym ist es für die Gruppe.
+- **Die Moderation sieht beim stillen Schreiben schon alle Texte.** Die Gruppe sieht sie erst danach, dann mit Namen.
+- **Die KI-Rolle ist eine Selbstauskunft.** Schickt jemand einen Agenten, der sich nicht zu erkennen gibt, bekommt er einen
+  normalen Platz. Die Moderation kann ihn kennzeichnen oder entfernen. Eine KI liest ab dem Beitritt mit, auch den Chat.
 - **TURN-Zugangsdaten sind im Browser lesbar.** Das ist bei TURN unvermeidbar; deshalb mit festem Limit beim Anbieter.
 - Details: [Handbuch → Grenzen](docs/HANDBUCH.md#grenzen).

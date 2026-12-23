@@ -18,7 +18,7 @@ const TYPES = ['Story', 'Bug', 'Task', 'Spike', 'Epic', 'Feature', 'Enabler'];
 
 export function prepScreen(el, ctx) {
   el.innerHTML = `
-  <main class="lobby prep">
+  <div class="lobby prep">
     <div class="lobby-main">
       <header class="lobby-head">
         <span class="eyebrow pr-eye"></span>
@@ -46,7 +46,7 @@ export function prepScreen(el, ctx) {
         <p class="who-empty" hidden>Noch leer hier. Die anderen holen sicher noch Kaffee.</p>
       </section>
     </aside>
-  </main>
+  </div>
   <input type="file" class="pr-file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xls,.html,.htm" hidden>
   <input type="file" class="pr-dorfile" accept=".md,.markdown,.txt,.json" hidden>`;
 

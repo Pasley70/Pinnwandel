@@ -34,7 +34,7 @@ export function loadHosted(code) {
 export function listHosted() {
   return keysOf(localStorage, HOST).map((k) => read(localStorage, k)).filter((r) => alive(r) && r.s).map(({ s, at }) => ({
     code: s.code, title: s.title, kind: s.kind || 'retro', phase: s.phase, at, until: at + TTL,
-    parts: Object.values(s.people || {}).filter((p) => p.role === 'part').length, // ohne Moderation, wie im Abschluss und im Export
+    parts: Object.values(s.people || {}).filter((p) => p.role === 'part' && !p.out).length, // ohne Moderation, wie im Abschluss und im Export
     step: s.phase === 'retro' ? FLOWS[s.formatId]?.steps[s.stepIdx]?.title || '' : '',
   })).sort((a, b) => b.at - a.at);
 }
@@ -44,20 +44,22 @@ export function forgetHosted(code) { try { localStorage.removeItem(HOST + code);
 export const keptUntil = (s) => (s.touchedAt || Date.now()) + TTL;
 
 /**
- * Beendeter Raum wird zum reinen Ergebnis: Niemand kommt mehr hinein, und wer was geschrieben, gepunktet
- * oder bewertet hat, steht nicht mehr drin. Texte, Summen und die Liste der Leute bleiben.
+ * Beendeter Raum wird zum reinen Ergebnis: Niemand kommt mehr hinein, und wer wie gepunktet
+ * oder bewertet hat, steht nicht mehr drin. Texte mit Namen, Summen und die Liste der Leute bleiben.
+ * Räume von früher (ohne `names`) verlieren auch die Zuordnung der Texte: Dort war Anonymität versprochen.
  */
 export function sealRoom(s) {
   if (s.phase !== 'ended' || s.sealed) return s;
   const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
-  for (const n of Object.values(s.notes || {})) { n.author = null; const d = sum(n.dots); n.dots = d ? { alle: d } : {}; }
-  for (const a of s.actions || []) a.by = null;
+  for (const n of Object.values(s.notes || {})) { if (!s.names) n.author = null; const d = sum(n.dots); n.dots = d ? { alle: d } : {}; }
+  if (!s.names) for (const a of s.actions || []) a.by = null;
+  if (!s.names) for (const e of s.log || []) if (e.k !== 'chat') e.by = null; // Im Chat stand der Name von Anfang an
   // Sortiert, damit auch die Reihenfolge der Bewertungen nichts verrät.
   s.roti = Object.fromEntries(Object.values(s.roti || {}).sort().map((v, i) => [`r${i}`, v]));
   s.votes = {};
   if (s.est) {
     Object.assign(s.est, { votes: {}, peek: {}, current: null, revealed: false });
-    for (const it of Object.values(s.est.items || {})) { it.owner = null; it.flags = []; for (const n of it.notes || []) n.by = null; }
+    for (const it of Object.values(s.est.items || {})) { it.owner = null; it.flags = []; if (!s.names) { it.briefBy = {}; for (const n of it.notes || []) n.by = null; } }
   }
   // „online“ heißt hier: war dabei. Der Schlüssel zum Wiederverbinden hat keinen Zweck mehr.
   for (const p of Object.values(s.people)) { delete p.secret; p.online = true; p.hand = 0; }

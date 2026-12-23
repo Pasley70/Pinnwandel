@@ -4,13 +4,14 @@
 import { FORMATS } from './formats.js';
 import { stacks } from './stacks.js';
 import { APP_NAME } from './config.js';
-import { ppl } from './util.js';
+import { ppl, signer } from './util.js';
 
 const line = (t) => String(t || '').replace(/\s*\n\s*/g, ' / ').trim();
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const escBr = (t) => esc(String(t || '').trim()).replace(/\s*\n\s*/g, '<br>');
 const pts = (n) => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
 const votes = (n) => `${n} ${n === 1 ? 'Stimme' : 'Stimmen'}`;
+const by = (n) => (signer(n) ? ` (${line(signer(n))})` : ''); // Name hinter dem Text
 const FOOT = `Erstellt mit ${APP_NAME}. Peer-to-Peer, nichts auf einem Server gespeichert.`;
 
 /** Alles, was ins Ergebnis gehört – unabhängig vom Ausgabeformat. */
@@ -21,7 +22,7 @@ function digest(v) {
   const gs = stacks(v.notes.filter((n) => !n.ghost))
     .map((g) => ({ ...g, items: g.items.filter((n) => n.text) }))
     .filter((g) => g.items.length)
-    .map((g) => ({ texts: g.items.map((n) => n.text), ids: g.items.map((n) => n.id), dots: g.root.dots || 0, zone: g.root.zone || null }));
+    .map((g) => ({ texts: g.items.map((n) => n.text), who: g.items.map(by), ids: g.items.map((n) => n.id), dots: g.root.dots || 0, zone: g.root.zone || null }));
   const zones = [...(f?.zones || []), { id: null, label: 'Ohne Feld' }]
     .map((z) => ({ label: z.label, groups: gs.filter((g) => g.zone === z.id) }))
     .filter((z) => z.groups.length);
@@ -41,7 +42,7 @@ function digest(v) {
 
 export function toMarkdown(v) {
   const d = digest(v);
-  const txt = (texts) => texts.map(line).join(' / ');
+  const txt = (texts, who = []) => texts.map((t, i) => line(t) + (who[i] || '')).join(' / ');
 
   let md = `# ${d.title}\n\n${d.date} · ${d.format} · ${ppl(d.people)}\n\n## Actions\n\n`;
   if (!d.actions.length) md += '_Keine Actions._\n';
@@ -52,7 +53,7 @@ export function toMarkdown(v) {
 
   if (d.top.length) {
     md += '\n## Top-Themen\n\n';
-    d.top.forEach((g, i) => { md += `${i + 1}. ${txt(g.texts)} _(${g.zoneLabel}, ${g.dots} ●)_\n`; });
+    d.top.forEach((g, i) => { md += `${i + 1}. ${txt(g.texts, g.who)} _(${g.zoneLabel}, ${g.dots} ●)_\n`; });
   }
 
   md += '\n## Alle Zettel\n';
@@ -60,9 +61,9 @@ export function toMarkdown(v) {
     md += `\n### ${z.label}\n\n`;
     for (const g of z.groups) {
       const dt = g.dots ? ` (${g.dots} ●)` : '';
-      if (g.texts.length === 1) { md += `- ${line(g.texts[0])}${dt}\n`; continue; }
+      if (g.texts.length === 1) { md += `- ${line(g.texts[0])}${g.who[0]}${dt}\n`; continue; }
       md += `- Stapel aus ${g.texts.length}${dt}\n`;
-      g.texts.forEach((t) => { md += `  - ${line(t)}\n`; });
+      g.texts.forEach((t, i) => { md += `  - ${line(t)}${g.who[i]}\n`; });
     }
   }
 
@@ -77,7 +78,7 @@ export function toMarkdown(v) {
 // Tabellen, Listen und Fettungen. Klassen und Styles verwirft es ohnehin.
 export function toHtml(v) {
   const d = digest(v);
-  const stackHtml = (texts) => texts.map(escBr).join('<br>');
+  const stackHtml = (texts, who = []) => texts.map((t, i) => escBr(t) + esc(who[i] || '')).join('<br>');
   const out = [];
 
   out.push(`<h1>${esc(d.title)}</h1>`);
@@ -95,7 +96,7 @@ export function toHtml(v) {
 
   if (d.top.length) {
     out.push('<h2>Top-Themen</h2><ol>');
-    for (const g of d.top) out.push(`<li>${stackHtml(g.texts)} <em>(${esc(g.zoneLabel)}, ${pts(g.dots)})</em></li>`);
+    for (const g of d.top) out.push(`<li>${stackHtml(g.texts, g.who)} <em>(${esc(g.zoneLabel)}, ${pts(g.dots)})</em></li>`);
     out.push('</ol>');
   }
 
@@ -104,8 +105,8 @@ export function toHtml(v) {
     out.push(`<h3>${esc(z.label)}</h3><ul>`);
     for (const g of z.groups) {
       const dt = g.dots ? ` <em>(${pts(g.dots)})</em>` : '';
-      if (g.texts.length === 1) { out.push(`<li>${escBr(g.texts[0])}${dt}</li>`); continue; }
-      out.push(`<li>Stapel aus ${g.texts.length}${dt}<ul>${g.texts.map((t) => `<li>${escBr(t)}</li>`).join('')}</ul></li>`);
+      if (g.texts.length === 1) { out.push(`<li>${escBr(g.texts[0])}${esc(g.who[0])}${dt}</li>`); continue; }
+      out.push(`<li>Stapel aus ${g.texts.length}${dt}<ul>${g.texts.map((t, i) => `<li>${escBr(t)}${esc(g.who[i])}</li>`).join('')}</ul></li>`);
     }
     out.push('</ul>');
   }

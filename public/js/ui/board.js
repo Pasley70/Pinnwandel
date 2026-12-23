@@ -9,7 +9,7 @@ import { FORMATS, NOTE_W, NOTE_H, zoneOf, icon, levelDots } from '../formats.js'
 import { stacks, rootIdOf } from '../stacks.js';
 import { computeLayout, anchorOf } from '../layout.js';
 import { esc, uid, throttle, clamp, hash } from '../util.js';
-import { toast } from './common.js';
+import { toast, byline, flash } from './common.js';
 
 const MINZ = 0.2, MAXZ = 2.5;
 const STACK_HIT = 0.45; // Anteil Überdeckung, ab dem zwei Zettel verschmelzen
@@ -147,7 +147,7 @@ export function boardScreen(el, ctx) {
   const canEdit = (n) => !!n && !n.ghost && n.mine && inStep('write', 'discuss');
   const canDel = (n) => !!n && !n.ghost && (n.mine || v.isMod) && inStep('write', 'discuss');
   const canUnstack = (n) => !!n && !n.ghost && inStep('write', 'discuss') && (v.isMod || n.mine || step.type === 'discuss');
-  const canVote = (n) => !!n && !n.ghost && hasText(n.id) && step?.type === 'vote' && (!step.voteZones || step.voteZones.includes(n.zone));
+  const canVote = (n) => !v.isAi && !!n && !n.ghost && hasText(n.id) && step?.type === 'vote' && (!step.voteZones || step.voteZones.includes(n.zone));
   function canStackOnto(dragId, t) {
     if (!t || t.ghost || t.id === dragId || !inStep('write', 'discuss')) return false;
     if (!zoneOpen(t.zone)) return false; // Stapel in einem geschlossenen Feld
@@ -234,7 +234,7 @@ export function boardScreen(el, ctx) {
         <div class="n-items"></div>
         <div class="n-stickers"></div>
         <div class="n-foot">
-          <span class="n-mine">du</span>
+          <span class="n-by"></span>
           <span class="n-count">${icon('stack')}<b></b></span>
           <span class="n-tools">
             <button class="n-spot" data-spot title="Auf die Bühne holen" aria-label="Auf die Bühne">${icon('spot')}</button>
@@ -252,16 +252,23 @@ export function boardScreen(el, ctx) {
     ie.className = 'n-item';
     ie.dataset.item = id;
     ie.innerHTML = `<div class="n-body"></div>
-      <div class="n-irow"><span class="n-idu">du</span><span class="n-iact">
+      <div class="n-irow"><span class="n-by"></span><span class="n-iact">
         <button data-out title="Aus dem Stapel lösen" aria-label="Aus dem Stapel lösen">${icon('out')}</button>
         <button data-idel title="Diesen Zettel löschen" aria-label="Zettel löschen">${icon('x')}</button>
       </span></div>`;
     return ie;
   }
 
+  function setBy(box, n) {
+    const h = n && !n.ghost ? byline(n) : '';
+    if (box._h !== h) { box._h = h; box.innerHTML = h; box.title = n?.by || ''; }
+  }
+
   // Ein Zettel im Stapel: Text oder (verdeckt) graue Linien.
   function paintItem(e, ie, n) {
-    ie.classList.toggle('mine', !!n.mine);
+    const by = ie.querySelector('.n-by');
+    setBy(by, n);
+    ie.classList.toggle('has-by', !!by._h);
     ie.classList.toggle('ghost', !!n.ghost);
     ie.querySelector('[data-out]').hidden = !canUnstack(n);
     ie.querySelector('[data-idel]').hidden = !canDel(n);
@@ -290,7 +297,7 @@ export function boardScreen(el, ctx) {
     const stacked = items.length > 1;
     e.classList.toggle('stacked', stacked);
     e.classList.toggle('ghost', items.every((x) => x.ghost));
-    e.classList.toggle('mine', !!n.mine);
+    setBy(e.querySelector('.n-foot .n-by'), stacked ? null : n); // im Stapel steht der Name am einzelnen Zettel
     e.classList.toggle('spot', v.spotlight === n.id);
     e.classList.toggle('movable', canMove(n));
     e.classList.toggle('votable', canVote(n));
@@ -864,11 +871,11 @@ export function boardScreen(el, ctx) {
     if (!step) return;
     const parts = [];
     if (inStep('write', 'discuss')) parts.push(`<button class="tb-btn tb-add" data-act="add" title="Neue Notiz (N) · oder Doppelklick ins Feld">${icon('plus')}<span>Notiz</span></button>`);
-    if (step.type === 'write' && !v.isMod) {
+    if (step.type === 'write' && !v.isMod && !v.isAi) {
       const done = !!v.people.find((p) => p.pid === v.me)?.done;
       parts.push(`<button class="tb-btn tb-done${done ? ' on' : ''}" data-act="done" aria-pressed="${done}">${icon('check')}<span>${done ? 'Fertig!' : 'Ich bin fertig'}</span></button>`);
     }
-    if (step.type === 'vote') {
+    if (step.type === 'vote' && !v.isAi) {
       const { budget, used } = v.dots;
       parts.push(`<span class="tb-dots" title="Deine Punkte">${Array.from({ length: budget }, (_, k) => `<i class="${k < budget - used ? 'on' : ''}"></i>`).join('')}<span>${used >= budget ? 'Alle verteilt' : `noch ${budget - used}`}</span></span>`);
     }
@@ -895,9 +902,10 @@ export function boardScreen(el, ctx) {
     }
     const items = itemsOf(n.id).filter((x) => x.text);
     const z = zoneOf(fmt, n.zone);
+    const stBy = (x) => { const h = byline(x); return h ? `<span class="by">${h}</span>` : ''; };
     const body = items.length > 1
-      ? `<ol class="st-stack">${items.map((x) => `<li>${esc(x.text)}</li>`).join('')}</ol>`
-      : `<p class="st-text">${esc(items[0]?.text || '')}</p>`;
+      ? `<ol class="st-stack">${items.map((x) => `<li>${esc(x.text)}${stBy(x)}</li>`).join('')}</ol>`
+      : `<p class="st-text">${esc(items[0]?.text || '')}</p>${items[0] ? stBy(items[0]) : ''}`;
     const html = `<span class="eyebrow">${icon('spot')} Auf der Bühne${z ? ` · ${esc(z.label)}` : ''}${items.length > 1 ? ` · Stapel aus ${items.length}` : ''}</span>${body}
       <span class="st-hint">${v.isMod ? 'Weiter mit › in der Regie' : 'Fragen? Hand heben oder kurz reagieren.'}</span>`;
     if (sig.stage === html) return;
@@ -972,6 +980,14 @@ export function boardScreen(el, ctx) {
     update,
     fx,
     fit: () => fit(true),
+    /** Zu einem Zettel springen (Link im Chat). false: liegt hier nicht. */
+    show(to) {
+      const n = to.note && noteOf(to.note), e = n && elOf(to.note);
+      if (!e) return false;
+      ensureVisible(n);
+      flash(e);
+      return true;
+    },
     destroy() {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);

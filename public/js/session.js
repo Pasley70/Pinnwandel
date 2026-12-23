@@ -51,9 +51,9 @@ export class ArchiveSession extends Emitter {
 
 export class NetSession extends Emitter {
   /** rid: Kennung des Raums vom letzten Mal – läuft unter dem Code inzwischen ein anderer, lehnt er ab („other“). */
-  constructor({ mode, code, name, pid, secret, rid }) {
+  constructor({ mode, code, name, pid, secret, rid, ai, agentOf }) {
     super();
-    Object.assign(this, { mode, code, name, rid });
+    Object.assign(this, { mode, code, name, rid, ai: !!ai, agentOf });
     this.pid = pid || 'p' + uid(8);
     this.secret = secret || uid(16);
     this.seq = 0;
@@ -93,7 +93,7 @@ export class NetSession extends Emitter {
     return new Promise((res, rej) => {
       this.waiting = { res, rej };
       setTimeout(() => { if (this.waiting) { this.waiting = null; rej(Object.assign(new Error('timeout'), { stage: 'join' })); } }, 8000);
-      t.send({ t: 'join', pid: this.pid, secret: this.secret, name: this.name, rid: this.rid });
+      t.send({ t: 'join', pid: this.pid, secret: this.secret, name: this.name, rid: this.rid, ai: this.ai, for: this.agentOf });
     });
   }
 
@@ -110,6 +110,7 @@ export class NetSession extends Emitter {
         break;
       case 'state':
         this.offset = m.now - Date.now();
+        m.s.log ??= this.last?.log || []; // fehlt, wenn sich am Chat nichts geändert hat
         this.last = m.s;
         this.emit('state', m.s);
         break;
@@ -119,7 +120,8 @@ export class NetSession extends Emitter {
         else this.emit('status', 'host-left');
         break;
       case 'error':
-        if (this.waiting) { this.waiting.rej(Object.assign(new Error(m.code), { stage: 'join' })); this.waiting = null; }
+        if (m.code === 'kicked' && !this.waiting) this.finish('kicked');
+        else if (this.waiting) { this.waiting.rej(Object.assign(new Error(m.code), { stage: 'join' })); this.waiting = null; }
         else this.emit('status', 'error:' + m.code);
         break;
       default: this.emit('fx', m);
@@ -159,7 +161,7 @@ export class NetSession extends Emitter {
       this.reconnecting = false;
     } catch (e) {
       if (this.closed) return;
-      if (e.message === 'other') { this.finish('other'); return; }
+      if (e.message === 'other' || e.message === 'kicked') { this.finish(e.message); return; }
       if (this.last?.phase === 'ended' && ['notfound', 'nohost', 'ended'].includes(e.message)) { this.finish('closed'); return; }
       // Warum klappt es nicht? Für den Hinweis im Raum (z. B. „Raum nicht gefunden“ = Moderation weg).
       this.lastErr = e;

@@ -5,7 +5,23 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Chat in der Seitenleiste:** Alle können schreiben, niemand muss. Dazwischen steht klein, was im Raum passiert: neue
+  Notizen, Zettel und Actions mit Link zur Stelle, das aktuelle Item und je Schritt eine Linie mit Uhrzeit. Neue Nachrichten
+  zeigt eine Zahl am Chat-Knopf. Der Chat bleibt beim Ergebnis im Browser der Moderation, im Export steht er nicht.
+- **Leute entfernen:** Die Moderation kann jede Person und jede KI aus dem Raum nehmen, in der Leute-Liste und in der Lobby.
+  Beiträge bleiben stehen. Mit dem Link ist ein neuer Beitritt möglich.
+- **KI als Co-Moderator:** Ein KI-Agent kann über den normalen Einladungs-Link beitreten und gibt an, für wen er da ist.
+  Alle sehen „KI für …“. Er liest und schreibt im Chat, schreibt Zettel und Notizen und meldet sich. Eine Rollenkarte sagt ihm,
+  was er tun soll. Die Moderation kann jemanden auch nachträglich als KI kennzeichnen.
+  Abstimmen, abhaken und entscheiden kann eine KI nicht, und sie zählt nirgends mit.
+- **Proberaum mit eigenem Agenten:** „Eigenen KI-Agenten dazuholen“ öffnet den Proberaum fürs Netz und zeigt einen fertigen
+  Auftrag mit Link. Menschen kommen darüber nicht hinein, gespeichert wird weiter nichts.
+
 ### Geändert
+- **Beiträge tragen Namen:** An Zetteln, Notizen und Actions steht, von wem sie sind, auch im Ergebnis. Zettel zeigen den
+  Namen erst nach dem stillen Schreiben. Bei Steckbrief und Wette steht, wer zuletzt geschrieben hat. Punkte, ROTI und
+  Confidence Vote bleiben geheim. Räume, die vorher angelegt wurden, bleiben anonym.
 - WSJF: Die Regie sagt beim Nutzen klarer, dass Dringlichkeit und Aufwand erst später dran sind.
 
 ### Behoben

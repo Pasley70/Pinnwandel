@@ -137,3 +137,6 @@ export function download(name, text, type = 'text/markdown;charset=utf-8') {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
+
+/** Name an einem Beitrag, als Text fürs Ergebnis. Leer in Räumen von früher. */
+export const signer = (n) => (n?.by ? `${n.by}${n.ai ? ' · KI' : ''}` : '');

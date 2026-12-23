@@ -5,7 +5,7 @@ import { Host, project } from './host.js';
 import { NetSession, LocalSession, ArchiveSession } from './session.js';
 import { loadHosted, sealRoom, keptUntil, holdRoom, isRoomOpen, sweepRooms, loadMe, saveMe, clearMe, KEEP_DAYS } from './rooms.js';
 import { openHost, getMode } from './net.js';
-import { normCode, sleep } from './util.js';
+import { normCode, genCode, sleep } from './util.js';
 import { renderLanding } from './ui/landing.js';
 import { RoomUI } from './ui/room.js';
 import { connectScreen, JOIN_STEPS, HOST_STEPS, HOST_STEP_TEXT } from './ui/netui.js';
@@ -41,6 +41,7 @@ function inviteLink(code) {
 
 // Fehler beim Verbinden erklärt der Verbindungs-Bildschirm (ui/netui.js) – mit Etappe und Tipps.
 const NAME_ERR = 'Bitte gib deinen Namen ein.';
+const KICKED = 'Die Moderation hat dich aus dem Raum entfernt.';
 
 function landing(opts = {}) {
   teardown();
@@ -113,19 +114,22 @@ async function startHost({ code, title, name, kind }, restore = null) {
 }
 
 /** auto: nach Neuladen von selbst – dann nur in denselben Raum, nicht in einen neuen mit gleichem Code. */
-async function join({ code, name, auto = false }, retried = false) {
+async function join({ code, name, ai: asAi = false, agentOf = '', auto = false }, retried = false) {
   code = normCode(code);
-  const saved = loadMe(mode, code);
-  if (!name && !saved?.name) { landing({ prefill: { code }, error: NAME_ERR }); return; }
+  const me = loadMe(mode, code);
+  const ai = asAi || (auto && !!me?.ai);
+  const saved = !!me?.ai === ai ? me : null; // Mensch und KI teilen sich keine Zugangsdaten
+  if (!name && !saved?.name) { landing({ prefill: { code, ai }, error: NAME_ERR }); return; }
   const nm = name || saved.name;
-  const session = new NetSession({ mode, code, name: nm, pid: saved?.pid, secret: saved?.secret, rid: saved?.rid });
+  agentOf = agentOf || saved?.agentOf || '';
+  const session = new NetSession({ mode, code, name: nm, pid: saved?.pid, secret: saved?.secret, rid: saved?.rid, ai, agentOf });
   const ctl = new AbortController();
   let gone = false;
-  const back = () => { gone = true; ctl.abort(); session.close(); scr.destroy(); landing({ prefill: { code, name: nm } }); };
+  const back = () => { gone = true; ctl.abort(); session.close(); scr.destroy(); landing({ prefill: { code, name: nm, ai, agentOf } }); };
   // Etappen sichtbar: Bibliothek → Vermittlung → Raum → Direktverbindung → Platz nehmen.
   const scr = connectScreen(root, {
     title: `Verbinde mit ${code} …`, sub: 'Brieftauben werden gesattelt.', steps: JOIN_STEPS(mode === 'local'),
-    on: { cancel: back, back, retry: () => { scr.destroy(); join({ code, name: nm }); } },
+    on: { cancel: back, back, retry: () => { scr.destroy(); join({ code, name: nm, ai, agentOf }); } },
   });
   try {
     await session.connect({ onPhase: (k) => scr.phase(k), signal: ctl.signal });
@@ -137,16 +141,21 @@ async function join({ code, name, auto = false }, retried = false) {
       landing({ prefill: { code, name: nm }, error: 'Unter diesem Code läuft inzwischen ein anderer Raum. Frag die Moderation nach dem aktuellen Code.' });
       return;
     }
+    if (e.message === 'kicked' && auto) { scr.destroy(); clearMe(mode, code); landing({ error: KICKED }); return; }
     // Code selbst eingegeben, aber die Zugangsdaten stammen aus einem früheren Raum: als neue Person hinein.
-    if ((e.message === 'auth' || e.message === 'other') && !retried) { scr.destroy(); clearMe(mode, code); join({ code, name: nm }, true); return; }
-    if (e.message === 'name') { scr.destroy(); landing({ prefill: { code }, error: NAME_ERR }); return; }
+    if (['auth', 'other', 'kicked'].includes(e.message) && !retried) { scr.destroy(); clearMe(mode, code); join({ code, name: nm, ai, agentOf }, true); return; }
+    if (e.message === 'agents') { scr.destroy(); landing({ prefill: { code, name: nm, ai: true }, error: 'Das ist ein Proberaum. Von außen kommen hier nur KI-Agenten hinein.' }); return; }
+    if (e.message === 'for') { scr.destroy(); landing({ prefill: { code, name: nm, ai }, error: 'Bitte gib an, für wen du hier bist.' }); return; }
+    if (e.message === 'name') { scr.destroy(); landing({ prefill: { code, ai }, error: NAME_ERR }); return; }
     scr.fail(e);
     return;
   }
   if (gone) { session.close(); return; }
   scr.destroy();
-  saveMe(mode, code, { pid: session.pid, secret: session.secret, name: session.name, rid: session.rid });
+  saveMe(mode, code, { pid: session.pid, secret: session.secret, name: session.name, rid: session.rid, ai, ...(agentOf ? { agentOf } : {}) });
   enter(session, code, null);
+  // Entfernt: Zugangsdaten weg, sonst käme der Browser beim nächsten Laden wieder mit ihnen an.
+  session.on('status', (st) => { if (st === 'kicked') { clearMe(mode, code); landing({ error: KICKED }); } });
 }
 
 function enter(session, code, host, archive = false) {
@@ -155,14 +164,21 @@ function enter(session, code, host, archive = false) {
   current.ui = new RoomUI(root, session, { mode, inviteLink: inviteLink(code), onLeave: leave });
 }
 
-/** Proberaum: üben mit erfundenem Team. Nichts davon geht ins Netz oder in den Speicher. */
+/** Proberaum: üben mit erfundenem Team. Nichts davon wird gespeichert. Ins Netz geht es nur, wenn jemand den eigenen Agenten dazuholt. */
 async function startPractice(id) {
   await dorReady;
   teardown();
   const p = openPractice(id);
   current = { session: p.session, host: p.host, release: p.stop, practice: true };
   setUrl({ practice: id });
-  current.ui = new RoomUI(root, p.session, { mode: 'practice', onLeave: leave, onReal: () => landing({ prefill: { kind: PRACTICE[id].kind } }) });
+  // Öffnet den Raum für Agenten und liefert den Link. Wirft wie openHost, wenn die Vermittlung nicht erreichbar ist.
+  const onAgent = async () => {
+    for (let i = 0; ; i++) {
+      const code = genCode();
+      try { p.admit(await openHost(mode, code), code); return inviteLink(code); } catch (e) { if (e.message !== 'taken' || i > 2) throw e; }
+    }
+  };
+  current.ui = new RoomUI(root, p.session, { mode: 'practice', onLeave: leave, onAgent, onReal: () => landing({ prefill: { kind: PRACTICE[id].kind } }) });
 }
 
 function leave() {
@@ -172,10 +188,11 @@ function leave() {
   const ended = session.last?.phase === 'ended';
   let msg = '';
   if (host?.unsaved) msg = 'Raum schließen? Der aktuelle Stand ließ sich in diesem Browser nicht speichern und geht verloren.';
-  else if (host && ended) msg = `Raum schließen? Danach kommt niemand mehr hinein, und weitermachen geht nicht mehr.\nDas Ergebnis bleibt ${KEEP_DAYS} Tage in diesem Browser – ohne Zuordnung, wer was geschrieben hat.`;
+  else if (host && ended) msg = `Raum schließen? Danach kommt niemand mehr hinein, und weitermachen geht nicht mehr.\nDas Ergebnis bleibt ${KEEP_DAYS} Tage in diesem Browser. Die Namen an den Beiträgen bleiben, wer wie gepunktet oder bewertet hat, nicht.`;
   else if (host) msg = `Raum schließen? Alle Verbindungen werden getrennt.\nDer Stand bleibt ${KEEP_DAYS} Tage in diesem Browser. Weiter geht es auf der Startseite, mit demselben Code.`;
   else if (ended && !session.isHost) msg = 'Raum verlassen? Das Ergebnis siehst du danach nicht mehr. Schon gesichert?';
   else if (!session.isHost) msg = 'Raum verlassen? Mit dem Code kommst du zurück, solange der Raum offen ist.';
+  if (session.last?.isAi) msg = ''; // Browser von Agenten beantworten Rückfragen oft von selbst mit „Abbrechen“
   if (msg && !confirm(msg)) return;
   landing();
 }
@@ -200,5 +217,5 @@ if (h) {
   if (me?.name) join({ code: r, name: me.name, auto: true });
   else landing({ prefill: { code: r } });
 } else {
-  landing({ prefill: { code: j } });
+  landing({ prefill: { code: j } }); // ein Link für alle, Menschen und Agenten
 }

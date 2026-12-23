@@ -9,7 +9,7 @@ const fmt = (n) => (n === null || n === undefined ? '–' : String(n).replace('.
 
 export function rankScreen(el, ctx) {
   el.innerHTML = `
-  <main class="rk">
+  <div class="rk">
     <header class="acts-head">
       <span class="eyebrow rk-step"></span>
       <h1>Rangfolge</h1>
@@ -17,7 +17,7 @@ export function rankScreen(el, ctx) {
       <p class="rk-note"></p>
     </header>
     <section class="panel rk-panel"><div class="rk-wrap"><table class="rk-table"></table></div></section>
-  </main>`;
+  </div>`;
   const q = (s) => el.querySelector(s);
   let v = null, sig = '', dlg = null, panel = null, openId = null;
 

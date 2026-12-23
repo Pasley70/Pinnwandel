@@ -2,6 +2,7 @@
 // nur sitzen am anderen Ende der Leitung keine Browser, sondern das Drehbuch hier.
 //   · Das Team schickt dieselben Nachrichten wie echte Gäste (note:add, dot, e:vote …). Der Host prüft sie genauso.
 //   · Kein Netz, kein Code, nichts wird gespeichert (state.practice, siehe host.js).
+//     Ausnahme auf Klick: admit() öffnet den Raum für den eigenen KI-Agenten. Menschen kommen auch dann nicht hinein.
 //   · Das Team richtet sich nach dem Stand des Raums, nicht nach einer festen Uhr: vor, zurück, überspringen – alles geht.
 //   · say() = ein Satz „Probier mal“. Mehr Anleitung gibt es absichtlich nicht, den Rest sagt die Regie.
 
@@ -22,16 +23,25 @@ export function openPractice(id) {
   const { kind, script } = PRACTICE[id];
   const bots = (script.team || TEAM).map((name, i) => ({ i, name, cid: `probe${i}`, pid: `probeteam${i}`, secret: uid(16), on: false }));
   const timers = new Set(); // gelten nur für den aktuellen Stand (key)
-  let over = false, key = null;
+  let over = false, key = null, net = null; // net: Transport nach außen, erst nach admit()
+
+  const out = (b) => !!host.state.people[b.pid]?.out; // von der Moderation entfernt: bleibt weg
 
   // Die „Leitung“. Antworten des Hosts braucht das Team nicht, es liest den Stand direkt.
+  // Gäste aus dem Netz tragen ein Kürzel vor ihrer Verbindungs-ID, damit sich keiner für das Team ausgeben kann.
+  const NET = 'net:', guest = (cid) => cid.startsWith(NET) && cid.slice(NET.length);
   const line = {
-    send() {},
-    close(cid) { // Host hat jemanden als still aussortiert (z. B. Rechner war im Ruhezustand): einfach wiederkommen
+    send(cid, m) { const g = guest(cid); if (g) net?.send(g, m); },
+    close(cid) {
+      const g = guest(cid);
+      if (g) { net?.close(g); return; }
+      // Host hat jemanden als still aussortiert (z. B. Rechner war im Ruhezustand): einfach wiederkommen
       const b = bots.find((x) => x.cid === cid);
-      if (b) { b.on = false; setTimeout(() => join(b), 1000); }
+      if (!b) return;
+      b.on = false;
+      if (!out(b)) setTimeout(() => join(b), 1000);
     },
-    destroy() {},
+    destroy() { net?.destroy(); net = null; },
   };
   const host = new Host({ code: 'PROBERAUM', title: 'Proberaum', kind, transport: line, practice: script.flow });
   const session = new LocalSession(host);
@@ -43,7 +53,7 @@ export function openPractice(id) {
     send: (b, m) => { if (!over && b.on) line.onData(b.cid, m); },
     later(ms, fn) { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); },
     bot: (i) => bots[i],
-    all: (test) => bots.every((b) => b.on && test(b)),
+    all: (test) => bots.filter((b) => !out(b)).every((b) => b.on && test(b)),
   };
 
   function join(b) {
@@ -74,8 +84,24 @@ export function openPractice(id) {
   const arrivals = bots.map((b) => setTimeout(() => join(b), 700 + b.i * 800));
   const ping = setInterval(() => bots.forEach((b) => room.send(b, { t: 'ping' })), 20000);
 
+  /** Den Raum nach außen öffnen, nur für KI-Agenten. transport wie bei einem echten Raum (openHost). */
+  function admit(transport, code) {
+    if (over) { transport.destroy(); return; }
+    net = transport;
+    net.onConnect = (cid) => line.onConnect(NET + cid);
+    net.onClose = (cid) => line.onClose(NET + cid);
+    net.onFail = (info) => line.onFail(info);
+    net.onData = (cid, m) => {
+      if (m?.t === 'join' && m.ai !== true) { net.send(cid, { t: 'error', code: 'agents' }); return; }
+      line.onData(NET + cid, m);
+    };
+    host.state.code = code;
+    host.state.practice.open = true;
+    host.changed();
+  }
+
   return {
-    host, session,
+    host, session, admit,
     stop() { over = true; clearInterval(ping); [...arrivals, ...timers].forEach(clearTimeout); },
   };
 }
@@ -257,7 +283,7 @@ const POKER = {
     if (st.verdict === 'special') return 'Nur Fragezeichen: Das Item ist noch nicht reif. Drück „Nicht bereit“.';
     if (st.verdict === 'split') return 'Alle sagen: zu groß. In echt schneidet ihr jetzt. Übernimm ∞, dann geht es weiter.';
     if (st.verdict === 'apart' || st.verdict === 'unlike') {
-      if (it.key !== 'WEB-17' || !e.named) return st.verdict === 'unlike' ? 'Uneinig. In echt erzählt jetzt zuerst, wer ∞ gelegt hat. Dann „Runde wiederholen“.' : 'Weit auseinander. In echt erklären jetzt die höchste und die niedrigste Karte. Dann „Runde wiederholen“.';
+      if (it.key !== 'WEB-17' || !e.named || ![MIRA, TOM].every((i) => e.votes[r.bot(i).pid])) return st.verdict === 'unlike' ? 'Uneinig. In echt erzählt jetzt zuerst, wer ∞ gelegt hat. Dann „Runde wiederholen“.' : 'Weit auseinander. In echt erklären jetzt die höchste und die niedrigste Karte. Dann „Runde wiederholen“.';
       const card = (i) => e.votes[r.bot(i).pid];
       return `Mira (${card(MIRA)}): „Die Vorlage gibt es doch schon.“ Tom (${card(TOM)}): „Aber die Signatur fehlt.“ Jetzt „Runde wiederholen“.`;
     }

@@ -1,10 +1,10 @@
 // Schätzen im Host: Zustand, Regeln und Projektion. Ergänzt host.js – gleiche Prinzipien:
 // Der Host prüft jede Aktion, jede Person bekommt nur ihre Sicht.
 // Karten beim Poker bleiben verdeckt, bis die Moderation aufdeckt – auch für die Moderation selbst.
-// Notizen an Items sind anonym: Nur die eigenen sind als „du“ markiert.
+// Notizen an Items tragen den Namen der Person (signed in host.js), Räume von früher bleiben anonym.
 // Übergabe und Wert-Check: laufen wie Poker. Übernommen werden nur Stufen (beim Wert-Check auch „✕ Lassen“).
 // Lag beim Übernehmen ein „⚠“ auf dem Tisch, merkt sich das Item: Einbahnstraße (oneway). Die Moderation hakt
-// Leitplanken ab (guard, gilt für alle Items); Steckbrief bzw. Wette je Item (brief) füllen alle – ohne Namen, wie Notizen.
+// Leitplanken ab (guard, gilt für alle Items); Steckbrief bzw. Wette je Item (brief) füllen alle; briefBy merkt je Feld, wer zuletzt schrieb.
 
 import { METHODS, SCALES, scaleFits, scaleOf, DEFAULT_CFG, deckOf, bucketsOf, WSJF_SCALE_ORDER, wsjfScale, EPIC_TYPES, GUARDS, EXTRAS, EXTRA_KEYS, cardOf, cardsOf, briefOf, methodKind, firstMethod } from './estimate.js';
 import { estKind } from './flows.js';
@@ -37,6 +37,7 @@ function makeItem(x, order) {
     kind: x.kind === 'epic' || x.kind === 'story' ? x.kind : EPIC_TYPES.test(type) ? 'epic' : 'story',
     order, est: null, state: 'open', rounds: 0, owner: null, moves: 0, hot: false, flags: [], anchor: false, oneway: false,
     wsjf: { bv: null, tc: null, rr: null, size: null }, dor: {}, notes: [],
+    briefBy: {},
     brief: {}, // Steckbrief (Übergabe) oder Wette (Wert-Check), Felder laut briefOf(Methode)
   };
 }
@@ -82,7 +83,7 @@ function pick(h, id) {
 }
 
 // Karten im Bucket-System reihum verteilen: nur noch nicht gelegte, nur an Anwesende.
-function deal(s, all = false) {
+export function deal(s, all = false) {
   const e = s.est;
   const people = voters(s);
   const ids = new Set(people.map((p) => p.pid));
@@ -208,12 +209,14 @@ export function applyEst(h, pid, m) {
         if (e.method === 'handover') it.oneway = Object.values(e.votes).includes('⚠');
       }
       it.state = 'done';
+      h.log({ k: 'act', what: 'result', v: step.noVote ? null : it.est, ref: { item: it.id } });
       if (e.current === it.id) pick(h, nextOpen(e, it.id)?.id || null);
       break;
     }
     case 'e:park': {
       if (!mod || !run || !it) break;
       it.state = m.why === 'notready' ? 'notready' : 'parked';
+      h.log({ k: 'act', what: 'park', v: it.state, ref: { item: it.id } });
       if (e.current === it.id) pick(h, nextOpen(e, it.id)?.id || null);
       break;
     }
@@ -246,6 +249,7 @@ export function applyEst(h, pid, m) {
       if (it && run && (mod || (step.type === 'bucket' && ['all', 'own'].includes(step.mode)))) {
         // Mehrere können dieselbe Karte markieren, jede:r nimmt nur die eigene Fahne zurück. „Besprochen“ sagt die Moderation, dann sind alle weg.
         const rest = (it.flags || []).filter((f) => f.pid !== pid);
+        if (m.v && rest.length === (it.flags || []).length) h.log({ k: 'act', what: 'flag', by: pid, ref: { item: it.id } });
         if (m.v) it.flags = [...rest, { pid, dim: step.dim || null }];
         else it.flags = mod ? [] : rest;
         it.hot = !!m.v || (!mod && it.hot && (it.flags.length > 0 || it.moves >= 2)); // zweimal verschoben: bleibt, bis es besprochen ist
@@ -285,7 +289,9 @@ export function applyEst(h, pid, m) {
     case 'e:note': {
       if (!it || !open || it.notes.length >= MAX_NOTES) break;
       const t = text(m.text, 280);
-      if (t) it.notes.push({ id: uid(6), text: t, by: pid, at: Date.now() });
+      if (!t) break;
+      it.notes.push({ id: uid(6), text: t, by: pid, at: Date.now() });
+      h.log({ k: 'act', what: 'note', by: pid, ref: { item: it.id, note: it.notes[it.notes.length - 1].id } });
       break;
     }
     case 'e:unnote': {
@@ -303,6 +309,9 @@ export function applyEst(h, pid, m) {
     case 'e:brief': {
       if (!it || !open || !briefOf(e.method)?.fields.some((b) => b.k === m.k)) break;
       it.brief = { ...(it.brief || {}), [m.k]: text(m.text, 280) };
+      it.briefBy = { ...(it.briefBy || {}), [m.k]: pid };
+      if (!it.brief[m.k]) delete it.briefBy[m.k];
+      else h.log({ k: 'act', what: 'brief', by: pid, ref: { item: it.id, field: m.k } });
       break;
     }
     case 'e:peek': e.peek[pid] = it ? it.id : null; break;
@@ -324,7 +333,7 @@ export function estDone(s, p, step) {
 }
 
 /** Sicht einer Person aufs Schätzen. Lange Texte nur für das Item, um das es gerade geht. */
-export function projectEst(s, viewer, isMod) {
+export function projectEst(s, viewer, isMod, signed) {
   const e = s.est;
   const heavy = new Set([e.current, e.peek[viewer]].filter(Boolean));
   const items = sorted(e).map((it) => {
@@ -334,7 +343,8 @@ export function projectEst(s, viewer, isMod) {
       order: it.order, est: it.est, state: it.state, rounds: it.rounds, moves: it.moves, hot: it.hot, flags: (it.flags || []).map((f) => ({ ...f })), anchor: it.anchor, oneway: !!it.oneway,
       mine: it.owner === viewer, owned: !!it.owner, owner: it.owner, // Bucket: wer die Karte legt (Name steht auf der Karte)
       wsjf: { ...it.wsjf }, dor: { ...it.dor }, brief: { ...(it.brief || {}) },
-      notes: it.notes.map((n) => ({ id: n.id, text: n.text, mine: n.by === viewer })),
+      briefBy: Object.fromEntries(Object.entries(it.briefBy || {}).map(([k, p]) => [k, { mine: p === viewer, ...signed(s, p) }])),
+      notes: it.notes.map((n) => ({ id: n.id, text: n.text, mine: n.by === viewer, ...signed(s, n.by) })),
       ...(full ? { desc: it.desc, ac: it.ac, full: true } : { hasDesc: !!it.desc, hasAc: !!it.ac }),
     };
   });

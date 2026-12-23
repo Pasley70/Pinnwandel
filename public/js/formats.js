@@ -44,6 +44,7 @@ export const ICONS = {
   fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   hand: '<path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5v-6a1.5 1.5 0 0 1 3 0V11"/><path d="M14 6.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.6a7 7 0 0 1-5.6-2.8L4.5 15a1.6 1.6 0 0 1 2.5-2l1 1.2"/>',
+  chat: '<path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/><path d="M8 9.5h8M8 12.5h5"/>',
   note: '<path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6"/>',
   min: '<path d="M6 15l6-6 6 6"/>',
   max: '<path d="M6 9l6 6 6-6"/>',
@@ -134,7 +135,7 @@ export const FORMATS = {
     id: 'ssc', name: 'Start, Stop, Continue', level: 1, levelLabel: 'Einfach', minutes: 45,
     tagline: 'Der Klassiker. Wie Filterkaffee: unspektakulär, wirkt aber.',
     about: 'Drei Fragen: Was fangen wir an? Was lassen wir? Was behalten wir? Schnell erklärt, schnell bei Ergebnissen.',
-    rules: ['Eine Idee pro Zettel.', 'Kurz, konkret, ehrlich.', 'Über Dinge reden, nicht über Personen.', 'Zettel sind anonym.'],
+    rules: ['Eine Idee pro Zettel.', 'Kurz, konkret, ehrlich.', 'Über Dinge reden, nicht über Personen.', 'Nach dem Schreiben steht dein Name am Zettel.'],
     modTips: ['Gut zum Einstieg und wenn die Zeit knapp ist.', 'Vorab klären: Auf welchen Zeitraum schauen wir?', 'Beim Sammeln nicht reden. Stille ist Denkzeit.', 'Lieber eine Action, die passiert, als fünf, die liegen bleiben.'],
     zones: [
       { id: 'start', label: 'Start', hint: 'Was sollten wir anfangen?', tone: 'mint', x: 0, y: 0, w: 460, h: 760 },
@@ -157,7 +158,7 @@ export const FORMATS = {
     id: 'wwj', name: 'Was, warum, und jetzt?', level: 2, levelLabel: 'Mittel', minutes: 55,
     tagline: 'Erst Fakten, dann Bedeutung, dann Taten. Schön der Reihe nach.',
     about: 'Drei Fragen, strikt nacheinander: Was ist passiert? Warum war das wichtig? Und was tun wir jetzt? So schauen wir unter die Oberfläche.',
-    rules: ['Erst Fakten. Deuten kommt später.', 'Eine Beobachtung pro Zettel.', 'Gleiches wird gestapelt.', 'Zettel sind anonym.'],
+    rules: ['Erst Fakten. Deuten kommt später.', 'Eine Beobachtung pro Zettel.', 'Gleiches wird gestapelt.', 'Nach dem Schreiben steht dein Name am Zettel.'],
     modTips: ['Für Themen, die tiefer gehen als „lief halt nicht“.', 'Ebenen trennen: Wer bei „Was?“ schon deutet, parkt es freundlich für „Warum?“.', 'Fakt: „Das Review fiel zweimal aus.“ Deutung: „Uns fehlt Feedback.“', 'Herkunft: Terry Borton (1970), bekannt aus den Liberating Structures.'],
     zones: [
       { id: 'what', label: 'Was?', hint: 'Was ist passiert? Was ist uns aufgefallen?', tone: 'sky', x: 0, y: 0, w: 460, h: 760 },
@@ -183,7 +184,7 @@ export const FORMATS = {
     id: 'triz', name: 'TRIZ', level: 3, levelLabel: 'Anspruchsvoll', minutes: 65,
     tagline: 'Erst alles kaputt denken. Dann reparieren.',
     about: 'Die Kopfstand-Methode: Wir planen den sicheren Absturz. Dann prüfen wir ehrlich, was davon wir schon tun. Und hören damit auf.',
-    rules: ['Ziel umdrehen: Wie fahren wir’s garantiert gegen die Wand?', 'Übertreiben erlaubt. Lachen auch.', 'Dann schonungslos ehrlich: Tun wir das schon?', 'Zettel sind anonym.'],
+    rules: ['Ziel umdrehen: Wie fahren wir’s garantiert gegen die Wand?', 'Übertreiben erlaubt. Lachen auch.', 'Dann schonungslos ehrlich: Tun wir das schon?', 'Nach dem Schreiben steht dein Name am Zettel.'],
     modTips: ['Frischer Wind, wenn Standardformate müde werden.', 'Erst das echte Ziel nennen. Dann umdrehen.', 'Teil 1 darf albern sein. Teil 2 muss ehrlich sein.', 'Es geht um „wir“, nie um „du“.'],
     zones: [
       { id: 'nightmare', label: 'Albtraum-Plan', hint: 'Wie verfehlen wir unser Ziel garantiert?', tone: 'lilac', x: 0, y: 0, w: 560, h: 760 },

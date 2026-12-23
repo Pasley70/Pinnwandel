@@ -323,6 +323,37 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink) !important
 .drawer > header { display: flex; align-items: center; justify-content: space-between; padding: 16px 12px 8px 22px; }
 .drawer > header h3 { font-size: 18px; }
 .drawer-body { padding: 0 14px 18px; overflow: auto; display: grid; gap: 14px; align-content: start; }
+.drawer > header .seg { flex: none; }
+/* Chat: Nachrichten groß genug zum Lesen, alles Protokollierte klein und ruhig dazwischen */
+.tb-chat { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); transition: border-color .15s, color .15s; }
+.tb-chat:hover, .side-on .tb-chat { border-color: var(--ink-3); color: var(--ink); }
+.tb-chat .ic { width: 19px; height: 19px; }
+.tc-n { position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 700; line-height: 19px; text-align: center; animation: pop .4s var(--spring); }
+.chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ch-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 18px 14px; font-size: 14.5px; line-height: 1.42; overflow-wrap: anywhere; }
+.ch-empty { color: var(--ink-3); font-size: 13.5px; padding: 8px 0; }
+.ch-msg { padding-top: 12px; }
+.ch-msg.more { padding-top: 4px; }
+.ch-msg header { display: flex; align-items: center; gap: 7px; margin-bottom: 3px; font-size: 13.5px; }
+.ch-msg header b { font-weight: 650; min-width: 0; }
+.ch-msg em { font-style: normal; color: var(--ink-3); font-size: 12.5px; }
+.ch-msg p { padding-left: 29px; white-space: pre-wrap; }
+.ch-list time { margin-left: auto; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ch-act, .ch-topic { padding: 6px 0 0 29px; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
+.ch-act b { color: var(--ink); }
+.ch-act .by { display: inline; font-size: inherit; }
+.ch-act .by em { text-transform: none; letter-spacing: 0; font-size: inherit; font-style: normal; }
+.ch-topic { padding-top: 12px; font-weight: 600; }
+.ch-link { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.ch-link:hover { text-decoration-color: var(--accent); }
+.ch-step { display: flex; align-items: center; gap: 8px; padding-top: 18px; font-size: 12px; font-weight: 650; color: var(--ink-2); }
+.ch-step::after { content: ''; order: 1; flex: 1; height: 1px; background: var(--line-2); }
+.ch-step time { order: 2; margin: 0; font-weight: 500; }
+.ch-form { display: flex; align-items: flex-end; gap: 6px; padding: 10px 12px 12px 14px; border-top: 1px solid var(--line); }
+.ch-form textarea { flex: 1; min-width: 0; max-height: 132px; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); font-size: 14.5px; line-height: 1.4; resize: none; overflow-y: hidden; }
+.found { animation: found 2s var(--ease) !important; }
+@keyframes found { 0%, 60% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+.spot-txt { display: grid; gap: 10px; justify-items: start; font-size: 18px; font-weight: 550; line-height: 1.4; overflow-wrap: anywhere; }
 .dr-hands { background: var(--accent-soft); border-radius: 16px; padding: 12px; display: grid; gap: 8px; }
 .dr-hands .eyebrow { color: var(--rose-ink); }
 .dr-hands ol { display: grid; gap: 6px; counter-reset: h; }
@@ -337,7 +368,15 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink) !important
 .dr-list .nm, .who-list .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; font-weight: 550; } /* bricht um: Rolle und Team stehen hinten im Namen */
 .dr-list em, .who-list em { font-style: normal; color: var(--ink-3); font-weight: 500; font-size: 13px; }
 .dr-list li.off, .who-list li.off { opacity: .45; }
+.p-out { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: -3px -4px -3px -4px; border-radius: 8px; color: var(--ink-3); }
+.p-out:hover { background: var(--accent-soft); color: var(--rose-ink); }
+.p-mark { flex: none; height: 24px; padding: 0 7px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.p-mark:hover { background: rgba(28, 31, 38, .06); color: var(--ink); }
+.p-out .ic { width: 14px; height: 14px; }
 .dr-foot { display: flex; gap: 8px; font-size: 12.5px; color: var(--ink-3); padding: 4px 8px; }
+.ag-inv { display: grid; justify-items: start; gap: 7px; padding: 12px; border: 1px dashed var(--line-2); border-radius: 12px; font-size: 13px; line-height: 1.42; }
+.ag-inv p { overflow-wrap: anywhere; color: var(--ink-2); }
+.ag-inv small { font-size: 12.5px; color: var(--ink-3); }
 .dr-foot .ic { width: 15px; height: 15px; }
 
 /* Regie */
@@ -532,12 +571,28 @@ svg.deco { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .55
 .n-body textarea { display: block; width: 100%; min-height: 56px; resize: none; border: 0; padding: 0; margin: 0; background: transparent; font: inherit; line-height: inherit; color: inherit; overflow: hidden; }
 .n-body textarea:focus { box-shadow: none; }
 .note.editing .n-card { --ring: 0 0 0 2.5px var(--accent); --drop: 0 14px 28px -8px rgba(28, 31, 38, .25); cursor: text; }
-.n-idu { display: none; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; font-weight: 700; color: rgba(28, 31, 38, .45); }
-.note.stacked .n-item.mine .n-idu { display: block; }
-/* Zeile unter dem Text im Stapel: „du“ links, Werkzeuge rechts. Sie behält ihre Höhe, damit beim Überfahren nichts springt. */
+/* Name an einem Beitrag: am Zettel (.n-by), an Notizen, Actions und auf der Bühne (.by) */
+.n-by, .by { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; font-size: 12px; font-weight: 600; letter-spacing: 0; line-height: 1.4; color: rgba(28, 31, 38, .66); }
+.n-by:empty, .by:empty { display: none; }
+:is(.n-by, .by) > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.n-by, .by) em { font-style: normal; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; font-weight: 700; }
+.ai-tag { flex: none; padding: 0 6px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; line-height: 17px; }
+.join-as { font-size: 14px; color: var(--ink-2); }
+.join-ai { display: grid; gap: 10px; font-size: 14px; line-height: 1.45; }
+.dr-list .ai-tag, .who-list .ai-tag, .ch-msg .ai-tag, .ch-act .ai-tag { flex: 0 1 auto; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-act .ai-tag { display: inline-block; vertical-align: -4px; }
+.role-card { max-height: 32vh; overflow-y: auto; margin: 4px 14px 8px; padding: 12px 14px; border-radius: 14px; background: var(--sky-note); font-size: 13px; line-height: 1.42; }
+.role-card summary { font-weight: 700; cursor: pointer; }
+.role-card ul { display: grid; gap: 5px; margin-top: 8px; padding-left: 16px; list-style: disc; }
+/* Was nur Menschen tun: Eine KI sieht die Ergebnisse, aber keine Bedienung dafür. Der Host lehnt es ohnehin ab (AI_OK). */
+.is-ai :is(.lobby-bar, .pk-add, .act-form, .t-derive, .roti-btns) { display: none; }
+.st-stack .by, .st-text + .by { display: flex; margin-top: 4px; font-size: 13px; }
+.inotes .by { display: flex; margin-top: 4px; }
+.inotes li.ai { background: var(--sky-note); }
+/* Zeile unter dem Text im Stapel: Name links, Werkzeuge rechts. Sie behält ihre Höhe, damit beim Überfahren nichts springt. */
 .n-irow { display: none; align-items: center; min-height: 18px; margin-top: 4px; }
-.note.stacked .n-item:is(.mine, .can-act) .n-irow { display: flex; }
-/* Werkzeuge am Zettel: in der Zeile mit „du“, sichtbar beim Überfahren, Antippen (Auswahl) und per Tastatur */
+.note.stacked .n-item:is(.has-by, .can-act) .n-irow { display: flex; }
+/* Werkzeuge am Zettel: in der Zeile mit dem Namen, sichtbar beim Überfahren, Antippen (Auswahl) und per Tastatur */
 .n-iact, .n-tools { display: flex; gap: 2px; margin: -4px -5px -4px auto; opacity: 0; pointer-events: none; transition: opacity .15s; }
 .n-iact button, .n-tools button { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; color: rgba(28, 31, 38, .55); transition: background .15s, color .15s; }
 .n-iact button:hover, .n-tools button:hover { color: var(--ink); background: rgba(255, 255, 255, .7); }
@@ -550,8 +605,6 @@ svg.deco { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .55
 .note:is(.editing, .dragging, .remote) :is(.n-iact, .n-tools) { opacity: 0; pointer-events: none; }
 
 .n-foot { display: flex; align-items: center; gap: 6px; min-height: 18px; margin-top: 6px; font-size: 12px; font-weight: 700; color: rgba(28, 31, 38, .45); }
-.n-mine { display: none; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
-.note.mine:not(.stacked) .n-mine { display: inline; }
 .n-count { display: none; align-items: center; gap: 4px; font-size: 12px; }
 .n-count .ic { width: 14px; height: 14px; }
 .note.stacked .n-count { display: inline-flex; }
@@ -983,7 +1036,6 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .inotes { display: grid; gap: 6px; }
 .inotes li { position: relative; padding: 10px 38px 10px 12px; border-radius: 4px 4px 12px 4px; background: var(--sand-note); font-size: 14.5px; font-weight: 500; line-height: 1.4; animation: pop-in .3s var(--ease) both; }
 .inotes li.empty { background: none; border: 1.5px dashed var(--line-2); border-radius: 12px; color: var(--ink-3); text-align: center; padding: 12px; animation: none; }
-.n-du { display: inline-block; margin-top: 4px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(28, 31, 38, .45); }
 .inotes button { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: rgba(28, 31, 38, .45); }
 .inotes button:hover { background: rgba(255, 255, 255, .6); color: var(--ink); }
 .inotes button .ic { width: 14px; height: 14px; }
@@ -1559,3 +1611,13 @@ body > .ef-ghost { position: fixed; top: 0; z-index: 200; margin: 0; list-style:
 .land-legal { display: inline-flex; gap: 14px; }
 .land-legal a { color: var(--ink-3); text-decoration: none; }
 .land-legal a:hover { color: var(--ink); text-decoration: underline; }
+
+/* Breiter Bildschirm: Die Seitenleiste schiebt den Inhalt zur Seite, damit man beim Schreiben nichts verdeckt – auch nicht die Regie. */
+@media (min-width: 1200px) {
+  .room.side-on > .screen { margin-right: 320px; }
+  .room.side-on > .regie { right: 336px; }
+}
+@media (max-width: 720px) {
+  .drawer { width: min(360px, 100%); }
+  .ch-form textarea { font-size: 16px; } /* darunter zoomt iOS beim Tippen hinein */
+}

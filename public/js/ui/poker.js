@@ -10,7 +10,7 @@ import { toast, confetti } from './common.js';
 
 export function pokerScreen(el, ctx) {
   el.innerHTML = `
-  <main class="pk">
+  <div class="pk">
     <aside class="panel pk-queue">
       <div class="panel-head"><h2>Items</h2><span class="muted pk-prog"></span></div>
       <ol class="pk-list"></ol>
@@ -26,7 +26,7 @@ export function pokerScreen(el, ctx) {
       </div>
       <div class="deck" role="radiogroup" aria-label="Deine Karte"></div>
     </section>
-  </main>`;
+  </div>`;
 
   const q = (s) => el.querySelector(s);
   const panel = itemPanel(ctx, { canDor: (v) => v.isMod || v.phase === 'retro' });
@@ -146,7 +146,7 @@ export function pokerScreen(el, ctx) {
     let html = '';
     if (!it) html = '';
     else if (!v.isMod) {
-      html = step.noVote ? '<p class="pk-say">Gemeinsam die Kriterien durchgehen. Abhaken darf jede:r.</p>'
+      html = v.isAi ? '' : step.noVote ? '<p class="pk-say">Gemeinsam die Kriterien durchgehen. Abhaken darf jede:r.</p>'
         : e.revealed ? '<p class="pk-say">Aufgedeckt. Wer weit weg liegt, erzählt zuerst.</p>'
         : !vt.canVote ? `<p class="pk-say">${icon('eye')} Du schaust zu.</p>`
         : vt.mine ? `<p class="pk-say ok">${icon('check')} Gewählt. Geheim, bis die Moderation aufdeckt.</p>`
@@ -222,9 +222,9 @@ export function pokerScreen(el, ctx) {
       q('.pk-round').textContent = it && !step.noVote ? `Runde ${e.round}` : '';
       q('.pk-round').hidden = !(it && !step.noVote);
       const w = q('.pk-watch');
-      w.hidden = v.isMod || step.noVote;
-      w.querySelector('span').textContent = lv() ? 'Ich stufe nicht mit ein' : methodFor(e, v.formatId).watch || 'Ich schätze nicht mit';
       const me = v.people.find((p) => p.pid === v.me);
+      w.hidden = v.isMod || step.noVote || v.isAi;
+      w.querySelector('span').textContent = lv() ? 'Ich stufe nicht mit ein' : methodFor(e, v.formatId).watch || 'Ich schätze nicht mit';
       w.querySelector('input').checked = !!me?.watch;
 
       q('.pk-item').hidden = !it;

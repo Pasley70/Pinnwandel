@@ -7,7 +7,7 @@ import { icon, levelDots } from '../formats.js';
 import { esc } from '../util.js';
 
 export function erulesScreen(el, ctx) {
-  el.innerHTML = '<main class="erules"></main>';
+  el.innerHTML = '<div class="erules"></div>';
   const box = el.firstElementChild;
   let sig = '';
 

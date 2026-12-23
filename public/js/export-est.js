@@ -8,7 +8,7 @@
 import { METHODS, methodFor, fitScale, scaleLabel, wsjfScale, wsjfLabel, wsjfRanking, sumOf, isNumericScale, CONFIDENCE, resultOrder, sliceStats, sliceText, LEVELS, EXTRAS, ONEWAY_MAX, GUARDS, BRIEF, BET, cardOf, nextOf, briefOf, estText, guardCount, guardOk, needsCheck } from './estimate.js';
 import { maturity } from './dor.js';
 import { APP_NAME } from './config.js';
-import { ppl } from './util.js';
+import { ppl, signer } from './util.js';
 
 const line = (t) => String(t ?? '').replace(/\s*\n\s*/g, ' / ').trim();
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,7 +35,7 @@ function digest(v) {
       next: graded ? nextOf(m.id, it.est) : null,
       brief: { ...(it.brief || {}) }, noCheck: graded && needsCheck(it, m.id),
       state: (it.state === 'notready' && m?.notReady ? m.notReady : STATE[it.state]) || '', jira: it.sp || '', itemState: it.state,
-      mat: mt.level === 'unchecked' ? 'ungeprüft' : `${mt.label} (${mt.pct} %)`, missing: mt.missing, notes: it.notes.map((n) => n.text),
+      mat: mt.level === 'unchecked' ? 'ungeprüft' : `${mt.label} (${mt.pct} %)`, missing: mt.missing, notes: it.notes.map((n) => n.text + (signer(n) ? ` (${signer(n)})` : '')), plain: it.notes.map((n) => n.text),
       wsjf: w ? { ...it.wsjf, cod: w.cod, score: w.score, rank: w.rank, show: Object.fromEntries(['bv', 'tc', 'rr', 'size'].map((k) => [k, shown(it.wsjf[k])])) } : null,
     };
   });
@@ -199,6 +199,7 @@ export const estFileName = (v, ext = 'md') => `schaetzung-${isoDay(v.createdAt)}
 /**
  * Was das Team abgibt, nach Stufen von 0 (selbst) bis 4 (abgeben). Gedacht zum Ablegen im Repo oder im Kontext
  * der Agenten. Zwei Teile wie in der Sitzung: „Gilt für alle“ (Leitplanken) und je Item Stufe und Steckbrief.
+ * Notizen stehen hier ohne Namen: Die Liste ist fürs Repo gedacht, und das lesen oft mehr Leute als das Team.
  * Gibt es einen Strich, gilt die Liste nur über dem Strich; der Rest steht unter „Später“.
  */
 export function handoverMarkdown(v) {
@@ -216,7 +217,7 @@ export function handoverMarkdown(v) {
       if (t) o += `- ${lbl} ${b.k === 'ask' ? t.replace(/^(…|\.\.\.)?\s*wenn\s+/i, '') : t}\n`;
       else if (b.k === 'check' && r.noCheck) o += `- ${lbl} fehlt noch. Melde nichts als fertig, was niemand prüfen kann – frag.\n`;
     }
-    r.notes.forEach((x) => { o += `- Notiz: ${line(x)}\n`; });
+    r.plain.forEach((x) => { o += `- Notiz: ${line(x)}\n`; });
     return o;
   };
   let out = `# Übergabe: ${d.title}\n\n${d.date} · eingestuft von ${d.people} ${d.people === 1 ? 'Person' : 'Leuten'} mit ${APP_NAME}\n\n`;

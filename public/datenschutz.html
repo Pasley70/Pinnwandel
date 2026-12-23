@@ -46,12 +46,13 @@
   <p>Pinnwandel setzt keine Cookies. Damit ein Raum ein Neuladen übersteht, legt die App Daten im lokalen Speicher
     deines Browsers ab (<code>localStorage</code>, <code>sessionStorage</code>). Sie verlassen deinen Browser dabei nicht:</p>
   <ul>
-    <li><b>Wenn du moderierst:</b> der Stand des Raums – Titel, Teilnehmende mit Anzeigenamen, Zettel (für die Moderation
-      mit Zuordnung zur Person), Stimmen, Schätzungen, importierte Items. Beendest und schließt du den Raum, bleibt nur das
-      Ergebnis: ohne Zuordnung, wer was geschrieben, gepunktet oder bewertet hat. Sieben Tage nach der letzten Änderung verfällt
+    <li><b>Wenn du moderierst:</b> der Stand des Raums – Titel, Teilnehmende mit Anzeigenamen, Zettel, Notizen und
+      Chat-Nachrichten mit dem Namen der Person, Stimmen, Schätzungen, importierte Items. Beendest und schließt du den Raum, bleibt nur das
+      Ergebnis: mit Chat und Namen an den Beiträgen, aber ohne Zuordnung, wer wie gepunktet oder bewertet hat. Sieben Tage nach der letzten Änderung verfällt
       der Raum und wird gelöscht, sobald du Pinnwandel das nächste Mal öffnest. Auf der Startseite kannst du ihn jederzeit
       selbst löschen.</li>
-    <li><b>Wenn du teilnimmst:</b> je Raum eine zufällige Kennung, ein Schlüssel zum Wiederverbinden und dein Anzeigename,
+    <li><b>Wenn du teilnimmst:</b> je Raum eine zufällige Kennung, ein Schlüssel zum Wiederverbinden und dein Anzeigename
+      (bei einem KI-Agenten auch, für wen er da ist),
       keine Inhalte. Sieben Tage nach dem letzten Beitritt verfallen sie und werden beim nächsten Öffnen gelöscht.</li>
     <li><b>Eigene Definition of Ready</b>, falls du beim Hochladen „für neue Räume merken“ angehakt lässt – bis du sie zurücksetzt.</li>
     <li>Für die Dauer des Tabs: ob deine Verbindung den Umweg-Server brauchte.</li>
@@ -61,11 +62,17 @@
     („Website-Daten löschen“).</p>
 
   <h2>4. Inhalte eines Raums</h2>
-  <p>Anzeigenamen, Zettel, Punkte, Karten, Schätzungen, Notizen und importierte Items (z. B. aus einem Jira-Export) laufen
+  <p>Anzeigenamen, Zettel, Punkte, Karten, Schätzungen, Notizen, Chat-Nachrichten und importierte Items (z. B. aus einem Jira-Export) laufen
     über WebRTC direkt zwischen den Browsern der Teilnehmenden, Ende-zu-Ende verschlüsselt (DTLS). Der Browser der Moderation
     hält den Raum und schickt jeder Person nur, was sie sehen darf. Wir erhalten diese Inhalte nicht.
     Importierte Dateien werden nur in deinem Browser gelesen; Exporte entstehen ebenfalls dort.</p>
-  <p>Wer moderiert, sieht im eigenen Browser, wer welchen Zettel geschrieben hat. Für die Gruppe bleiben Zettel anonym.</p>
+  <p>An Zetteln, Notizen und Actions steht dein Anzeigename. Alle im Raum sehen ihn, bei Zetteln erst nach dem stillen Schreiben.
+    Er steht auch in den Ergebnissen, die Teilnehmende sichern. Wie du gepunktet oder bewertet hast, sieht die Gruppe nicht.</p>
+  <p>Der Chat ist freiwillig. Alle Menschen im Raum lesen ihn mit deinem Namen. In den gesicherten Ergebnissen steht er nicht,
+    er bleibt nur im Browser der Moderation. Neben den Nachrichten steht, wer wann etwas beigetragen hat.</p>
+  <p>Über den Einladungs-Link kann auch ein KI-Agent beitreten. Er gibt an, für wen er da ist, und ist als „KI“ gekennzeichnet.
+    Ob jemand das ehrlich angibt, können wir nicht prüfen. Was der Agent im Raum liest, auch den Chat, verarbeitet dann auch
+    ihr Anbieter. Verantwortlich dafür ist, wer ihn schickt oder einlädt. Pinnwandel selbst schickt nichts an eine KI.</p>
 
   <h2>5. Verbindungsaufbau</h2>
   <!--if:peercloud-->

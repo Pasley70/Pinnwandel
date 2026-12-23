@@ -49,6 +49,9 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
   - *Ausrichten:* Wert-Check und Übergabe laufen am selben Tisch wie Planning Poker. Geübt wird deshalb dort.
   - Die Regie führt wie im echten Raum. Dazu kommt ein Satz „Probier mal“, der sich nach dem Stand richtet.
   - Kein Netz, kein Code, niemand kann hinein, und nichts wird gespeichert. Neu laden beginnt von vorn.
+  - *Mit eigenem KI-Agenten:* „Eigenen KI-Agenten dazuholen“ (in der Lobby und in der Leute-Liste) öffnet den Raum fürs Netz
+    und zeigt einen fertigen Auftrag mit Link. Nur Agenten kommen damit hinein. Das erfundene Team spielt weiter, chattet
+    aber nicht. Sprich den Agenten im Chat an. Mehr unter [Eine KI als Gast](#eine-ki-als-gast).
   - Direkter Link: `?practice=retro`, `?practice=est` oder `?practice=wsjf`.
 
 ---
@@ -142,7 +145,51 @@ Im Abschluss, für alle im Raum. Alles außer „Für Confluence kopieren“ lie
 | HTML-Datei laden | Zum Ablegen oder Weiterschicken, öffnet in jedem Browser |
 
 Inhalt: Actions mit Bezug, Top-Themen nach Punkten, alle Zettel nach Feld (Stapel als Unterliste), ROTI.
-Keine Namen an Zetteln, auch nicht im Export.
+An jedem Zettel steht, von wem er ist. Wer wie gepunktet oder bewertet hat, steht nirgends.
+
+---
+
+## Leute entfernen
+
+Die Moderation klickt in der Leute-Liste oder in der Lobby auf das × neben dem Namen. Das geht in jeder Phase.
+
+- Die Person landet auf der Startseite und liest, dass sie entfernt wurde. Ihr Browser kommt nicht von selbst zurück.
+- Ihre Beiträge bleiben mit Namen stehen. Offene Karten, Punkte und Bewertungen des laufenden Schritts zählen nicht mehr.
+- Das ist kein Bann: Mit dem Einladungs-Link kann sie neu beitreten. Ohne Konten lässt sich das nicht sicher verhindern.
+
+---
+
+## Chat und Protokoll
+
+Der Knopf mit der Sprechblase oben rechts öffnet die Seitenleiste. Dort liegen Chat und Leute-Liste.
+
+- **Schreiben:** `Enter` sendet, `Shift + Enter` macht eine neue Zeile. Alle im Raum lesen mit, der Name steht dabei.
+- **Klein dazwischen:** neue Notizen, Zettel und Actions, Steckbrief und Wette, ⚑, übernommene Ergebnisse.
+- **Springen:** Ein Klick auf den Titel führt zur Stelle. Steht sie nicht auf der aktuellen Ansicht, öffnet sie sich in einem
+  Fenster. Den Schritt wechselt der Link nicht, das macht die Moderation.
+- **Wann war das?** Jeder Schritt zieht eine Linie mit Uhrzeit. „Jetzt: …“ zeigt das Item oder den Zettel auf der Bühne.
+- **Was nicht darin steht:** wer gerade still schreibt, Karten, Punkte und Bewertungen. Gelöschtes verschwindet auch hier.
+- **Nachlesen:** Der Chat bleibt beim gespeicherten Raum der Moderation, bis dieser verfällt. Im Export steht er nicht.
+- **Grenze:** 400 Einträge. Danach gehen zuerst die ältesten kleinen Zeilen, dann alte Nachrichten.
+
+---
+
+## Eine KI als Gast
+
+Ein KI-Agent mit eigenem Browser kann dem Raum beitreten. Pinnwandel selbst ruft keine KI auf.
+
+- **Einladen:** mit dem normalen Link. Auf der Startseite „Ich bin ein KI-Agent“ anhaken und angeben, für wen er da ist.
+  Ein Auftrag kann so aussehen: „Öffne den Link, tritt als KI-Agent für mich bei und folge der Rollenkarte.“ Höchstens drei je Raum.
+- **Voraussetzung:** ein Browser, den der Agent bedient. Reine Textabrufe reichen nicht.
+- **Zu erkennen:** an „KI für …“ in der Leute-Liste und im Chat, an „KI“ an jedem Beitrag, auch im Ergebnis.
+- **Rolle:** Co-Moderator. Die Rollenkarte steht nach dem Beitritt über dem Chat: helfen, nur auf Ansprache antworten,
+  Aufträge nur von der Moderation annehmen. Das sind Regeln, keine Sperren.
+- **Darf:** lesen, was Teilnehmende sehen, chatten, Zettel und Notizen schreiben, eigene löschen, sich melden.
+- **Darf nicht:** Karten legen, punkten, bewerten, Kriterien abhaken, Actions anlegen, fremde Zettel bewegen. Sie zählt auch
+  nirgends mit, niemand wartet auf sie.
+- **Nicht zu erkennen gegeben?** In der Leute-Liste „KI?“ anklicken. Ab dann gelten die Rechte der KI. Mit × lässt sie sich entfernen.
+- **Geduld:** Der Agent bekommt keine Benachrichtigung. Er antwortet, wenn er das nächste Mal nachsieht.
+- **Vorher klären:** Was die KI liest, geht an ihren Anbieter. Das Team sollte davon wissen, bevor jemand schreibt.
 
 ---
 
@@ -215,7 +262,7 @@ Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für 
   - Wer markiert hat, begründet. Das Ergebnis kommt als Notiz ans Item. Dann drückt die Moderation „Besprochen“,
     und alle Fahnen dieser Karte sind weg.
   - Bei WSJF bleibt eine offene Fahne in der nächsten Spalte stehen. Im Detail steht dann, aus welcher Spalte sie kommt.
-  - Notizen bleiben anonym. Beim Beenden werden die Namen an den Fahnen gelöscht.
+  - Beim Beenden werden die Namen an den Fahnen gelöscht.
 
   | Im Item-Detail | Wofür |
   |---|---|
@@ -438,7 +485,7 @@ Fragen: Lässt es sich zurückdrehen? Billig prüfbar? Steht der Kontext dort, w
 Geschmack?
 
 **Steckbrief** (Reiter am Item, nur bei der Übergabe): das, was einer klassischen Story für einen Agenten fehlt. Vier
-Felder, je höchstens 280 Zeichen, füllen dürfen alle, ohne Namen wie Notizen. Gespeichert wird beim Verlassen des
+Felder, je höchstens 280 Zeichen, füllen dürfen alle. Am Feld steht, wer zuletzt geschrieben hat, in der Übergabe-Liste nicht. Gespeichert wird beim Verlassen des
 Felds oder mit Enter.
 
 | Feld | Frage |
@@ -497,7 +544,7 @@ sondern den Beleg. Er trennt, was Nutzer:innen sagen, von dem, was sie tun. Ein 
 
 Dazu „?“ (unklar, wessen Problem das ist) und „☕“ (Pause), beide abschaltbar, ebenso „✕“.
 
-**Wette** (Reiter am Item, nur beim Wert-Check): vier Felder, je höchstens 280 Zeichen, füllen dürfen alle, ohne Namen.
+**Wette** (Reiter am Item, nur beim Wert-Check): vier Felder, je höchstens 280 Zeichen, füllen dürfen alle. Am Feld steht, wer zuletzt geschrieben hat.
 
 | Feld | Frage |
 |---|---|
@@ -525,7 +572,7 @@ sie sagen.
 
 ### Was nicht dazukommt
 
-Pinnwandel bleibt klein: kostenlos, ohne Konto, ohne KI im Raum, Peer-to-Peer, selbst zu betreiben. Für die Rubrik
+Pinnwandel bleibt klein: kostenlos, ohne Konto, ohne eigene KI, Peer-to-Peer, selbst zu betreiben. Für die Rubrik
 Ausrichten heißt das:
 
 - **Keine Messwerte und Dashboards**, keine Anbindung an Analyse-Werkzeuge. Signale stehen als Text in der Wette,
@@ -540,7 +587,10 @@ Ausrichten heißt das:
 
 - Warmes Papier, dunkle Tinte, ein Akzent (Orange). Felder in gedeckten Tönen.
 - Viel Raum, große Schrift, kurze Sätze. Etwas Humor („Hätte eine Mail sein können“).
-- **Jede Stimme zählt gleich:** Zettel und Notizen sind anonym, Wahl, Punkte und Karten geheim bis zum Aufdecken.
+- **Jede Stimme zählt gleich:** Alle schreiben zugleich und verdeckt. Wahl und Karten sind geheim bis zum Aufdecken, Punkte
+  und Bewertungen immer.
+- **Beiträge haben einen Absender:** An Zetteln, Notizen und Actions steht ein Name, sobald sie sichtbar sind. So sind
+  Rückfragen möglich. Räume aus der Zeit davor bleiben anonym.
 - **Fokus statt Ablenkung:** Beim Schreiben sieht man, *dass* andere schreiben, nicht *was*.
 - Leichte Animationen, respektiert `prefers-reduced-motion`.
 - Über dem Board steht nur die Aufgabe, und nur für Teilnehmende. Die Moderation hat die Regie.
@@ -566,7 +616,7 @@ Ausrichten heißt das:
 - **Stern-Topologie, Host entscheidet.** Clients schicken Absichten (`note:add`, `dot` …),
   der Host antwortet mit dem neuen Zustand. Optimistische UI mit Sequenznummern.
 - **Projektion = Privatsphäre.** Jede Person bekommt nur, was sie sehen darf:
-  keine Autoren, keine fremden Texte im Fokus, keine fremden Stimmen oder Karten vor dem Aufdecken,
+  keine Namen und keine fremden Texte im Fokus, keine fremden Stimmen oder Karten vor dem Aufdecken,
   beim anonymen Aufdecken nur sortierte Werte ohne Personen.
   Was nicht ankommt, kann auch niemand in den DevTools finden.
 - **Live-Signale** (Cursor, Ziehen, Tippen, Reaktionen) laufen flüchtig über den Host.
@@ -574,7 +624,8 @@ Ausrichten heißt das:
 - **Timer** läuft im Host, Clients gleichen die Uhr ab.
 - **Wiederaufnahme:** Der Host speichert den Raum im `localStorage` der Moderation (`js/rooms.js`).
   Neu laden → Raum ist wieder da, Teilnehmende verbinden sich automatisch neu. Details: [Gespeicherte Räume](#gespeicherte-räume).
-- **Proberaum:** ein normaler Host ohne Netz und ohne Speichern. Das erfundene Team (`js/practice.js`) schickt dieselben
+- **Proberaum:** ein normaler Host ohne Netz und ohne Speichern. Für den eigenen Agenten hängt `admit()` auf Klick einen
+  Transport nach außen dazu und lässt nur Beitritte als KI durch. Das erfundene Team (`js/practice.js`) schickt dieselben
   Nachrichten wie echte Gäste, der Host prüft sie genauso. Ändert sich ein Ablauf von Start, Stop, Continue,
   Planning Poker oder WSJF, gehört das Drehbuch dort mit angepasst.
 - **Raum-Kennung:** Jeder Raum hat neben dem Code eine zufällige Kennung (`rid`). Gäste schicken sie beim Wiederverbinden mit.
@@ -682,7 +733,9 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/config.js         Name, Standardwerte, liest config.json (Umgebung, STUN/TURN, PeerJS-Server)
   js/host.js           Zustand, Regeln, Projektion (Retro + gemeinsamer Rahmen)
   js/host-est.js       Schätzen: Aktionen, Kartenverteilung, Projektion
-  js/rooms.js          Gespeicherte Räume: sichern, Frist, löschen, Ergebnis ohne Personen-Zuordnung
+  js/log.js            Chat und Protokoll: Einträge, Obergrenze, Sicht einer Person
+  js/parts.js          Große Nachrichten in Teilen verschicken (PeerJS-Grenze 16.300 Bytes)
+  js/rooms.js          Gespeicherte Räume: sichern, Frist, löschen, Ergebnis ohne Zuordnung der Stimmen
   js/session.js        Verbindung aus Sicht eines Clients, gespeichertes Ergebnis
   js/practice.js       Proberaum: erfundenes Team, Drehbuch und „Probier mal“
   js/sample.js         Beispiel-Export im Jira-Format, für Download und „WSJF üben“
@@ -696,6 +749,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/export.js         Retro-Ergebnis als Markdown, HTML (Confluence) und HTML-Datei
   js/export-est.js     Schätz-Ergebnis als Markdown, HTML, HTML-Datei, CSV
   js/ui/*.js           Startseite, Lobby, Board, Actions, Abschluss, Raum-Rahmen
+  js/ui/chat.js        Chat in der Seitenleiste, Sprung zur Stelle
   js/ui/about.js       „Wie läuft das?“: Methode ansehen, bevor sie gewählt ist
   js/ui/prep.js        Schätzen: Vorbereitung (Methode, Einstellungen, Import, DoR)
   js/ui/range.js       Bereich einer Skala wählen (klicken oder ziehen)
@@ -725,7 +779,7 @@ nichts: Bei ihnen liegen nur Name, Kennung und ein Schlüssel zum Wiederverbinde
 | **Kachel** | „Weiter moderieren“ | „Ergebnis ansehen“ |
 | **Was passiert** | Raum öffnet sich mit demselben Code, Schritt, Zetteln und Stimmen. Der Timer steht, die Restzeit bleibt. | Nur die Ergebnis-Seite mit Export. Kein Netz, niemand kann hinein. |
 | **Teilnehmende** | Verbinden sich 30 Minuten lang von selbst neu, danach beim Zurückkehren in den Tab oder per Knopf. | Sehen das Ergebnis, bis sie ihren Tab schließen. |
-| **Wer hat was geschrieben?** | Steht im Browser der Moderation. | Wird beim Schließen entfernt, ebenso bei Punkten, Bewertungen und Notizen. |
+| **Wer hat was geschrieben?** | Steht im Browser der Moderation. | Bleibt mit Namen, auch der Chat. Wer wie gepunktet oder bewertet hat, wird beim Schließen entfernt. |
 
 - **Beenden ist erst mit dem Schließen endgültig.** Solange der Raum offen ist, geht „Doch weitermachen“.
   Neu laden zählt als Schließen.
@@ -752,8 +806,8 @@ Hosting, Umgebungen, TURN, Ausspielen, Sicherheits-Header und Datenschutz für e
   Rechner kennt ihn nicht. Im privaten Fenster, oder wenn der Browser beim Beenden alles löscht, ist er danach weg.
 - **Zugang nur über den Code.** Wer den Code kennt, kommt rein, solange der Raum offen und nicht beendet ist.
   Gewürfelte Codes nehmen, nicht posten.
-- **Die Moderation sieht alles** – auch, wer welchen Zettel geschrieben hat, steht in ihrem Browser.
-  Anonym ist es für die Gruppe, nicht für die Moderation. Karten sieht auch sie erst beim Aufdecken.
+- **Die Moderation sieht beim Schreiben schon alle Texte,** die Namen erst danach wie alle anderen. Karten sieht auch
+  sie erst beim Aufdecken.
 - Schätzen: höchstens 150 Items pro Raum. Altes binäres `.xls` wird nicht gelesen.
 - Kein Rückspielen nach Jira (gewollt).
 - **TURN ist optional.** Ohne TURN, oder wenn das Kontingent des Anbieters aufgebraucht ist, scheitern
@@ -801,7 +855,7 @@ Personentagen (PT).
   Nur mit Anlass aus der Nutzung.
 - **Plugins mit eigenem Code** (16–25 PT, dazu ein Aufschlag auf jede spätere Arbeit an Methoden): bewusst nicht.
   Gut die Hälfte wäre Umbau, weil die Sonderlogik von WSJF, Übergabe und Wert-Check über rund zehn Dateien verteilt
-  ist. Projektion, anonyme Notizen und „kein Tracking“ lassen sich für fremden Code nicht durchsetzen.
+  ist. Projektion, geheime Stimmen und „kein Tracking“ lassen sich für fremden Code nicht durchsetzen.
 
 Kleine Vorarbeiten, die sich auch allein lohnen:
 

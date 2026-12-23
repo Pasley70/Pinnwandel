@@ -15,7 +15,7 @@ const ROTI = [
 
 export function closeScreen(el, ctx) {
   el.innerHTML = `
-  <main class="fin">
+  <div class="fin">
     <header class="fin-head">
       <span class="eyebrow fin-eyebrow"></span>
       <h1 class="fin-title"></h1>
@@ -50,7 +50,7 @@ export function closeScreen(el, ctx) {
         </section>
       </div>
     </div>
-  </main>`;
+  </div>`;
 
   const q = (s) => el.querySelector(s);
   const sig = {};

@@ -4,6 +4,7 @@
 
 import { icon } from '../formats.js';
 import { esc, field } from '../util.js';
+import { byline } from './common.js';
 import { maturity, critsFor } from '../dor.js';
 import { typeTone, wsjfOf, wsjfScale, wsjfLabel, METHODS, methodFor, EXTRAS, GUARDS, ONEWAY_MAX, guardCount, briefCount, briefOf, nextOf, CHECK_FROM } from '../estimate.js';
 
@@ -129,7 +130,7 @@ export function itemPanel(ctx, opts = {}) {
         <textarea ${field('text')} rows="2" maxlength="280" placeholder="Was haben wir geklärt? Was ist offen? Wer kümmert sich?"></textarea>
         <button class="btn sm primary" type="submit">${icon('plus')} Notiz</button>
       </form>
-      <p class="inote-foot">${icon('lock')} Notizen sind anonym. Sie bleiben hier und gehen nicht zurück nach Jira.</p>
+      <p class="inote-foot">${icon('user')} Dein Name steht an der Notiz. Sie bleibt hier und geht nicht zurück nach Jira.</p>
     </div>`;
   const q = (s) => el.querySelector(s);
   const form = q('.inote-form');
@@ -173,7 +174,7 @@ export function itemPanel(ctx, opts = {}) {
   el.addEventListener('change', (e) => { if (isBrief(e.target)) saveBrief(e.target); });
   el.addEventListener('keydown', (e) => { if (isBrief(e.target) && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveBrief(e.target); e.target.blur(); } });
   /** Felder je Methode: Übergabe = Steckbrief, Wert-Check = Wette. */
-  const briefPane = (b) => `<div class="ibrief">${b.fields.map((f) => `<label class="ib-row" data-bk="${f.k}"><span class="ib-l">${esc(f.name)}</span>
+  const briefPane = (b) => `<div class="ibrief">${b.fields.map((f) => `<label class="ib-row" data-bk="${f.k}"><span class="ib-l">${esc(f.name)} <span class="by"></span></span>
       <textarea data-brief="${f.k}" rows="2" maxlength="280" placeholder="${esc(f.ph)}"></textarea></label>`).join('')}</div>
     <p class="inote-foot">${icon(b.icon || 'note')} ${esc(b.foot)}</p>`;
 
@@ -196,19 +197,22 @@ export function itemPanel(ctx, opts = {}) {
     }
     if (newItem) setTab(!bf && tab === 'brief' ? 'text' : opts.tab || tab);
     it = nit;
+    const isAi = v.isAi; // schreibt Notizen, hakt nichts ab (AI_OK in host.js)
     if (bf) {
-      const ro = v.phase === 'ended';
+      const ro = v.phase === 'ended' || isAi;
       el.querySelectorAll('[data-brief]').forEach((ta) => {
         const val = String(it.brief?.[ta.dataset.brief] || '');
         if (document.activeElement !== ta && ta.value !== val) ta.value = val;
         ta.disabled = ro;
         ta.closest('.ib-row').classList.toggle('filled', !!val);
+        const who = byline(it.briefBy?.[ta.dataset.brief] || {}), box = ta.closest('.ib-row').querySelector('.by');
+        if (box._h !== who) { box._h = who; box.innerHTML = who && `zuletzt ${who}`; }
       });
       const bc = `${briefCount(it, mid)}/${bf.fields.length}`;
       if (q('.it-brief').textContent !== bc) q('.it-brief').textContent = bc;
     }
     const dor = v.est.dor;
-    const canDor = opts.canDor ? opts.canDor(v, it) : true;
+    const canDor = !isAi && (opts.canDor ? opts.canDor(v, it) : true);
 
     const head = `${typeBadge(it)}${keyTag(it)}${it.sp ? `<span class="chip sm" title="Story Points laut Jira-Export">Jira · ${esc(it.sp)}</span>` : ''}${it.status ? `<span class="chip sm">${esc(it.status)}</span>` : ''}${it.prio ? `<span class="chip sm">${esc(it.prio)}</span>` : ''}`;
     if (sig.head !== head) { sig.head = head; q('.idet-head').innerHTML = head; }
@@ -249,7 +253,7 @@ export function itemPanel(ctx, opts = {}) {
     const tm = matBadge(it, dor, true);
     if (sig.tm !== tm) { sig.tm = tm; q('.it-mat').innerHTML = tm; }
 
-    const notes = it.notes.length ? it.notes.map((n) => `<li class="${n.mine ? 'mine' : ''}"><p>${para(n.text)}</p>${n.mine ? '<span class="n-du">du</span>' : ''}${(n.mine || v.isMod) && v.phase !== 'ended' ? `<button data-unnote="${n.id}" aria-label="Notiz löschen" title="Löschen">${icon('x')}</button>` : ''}</li>`).join('')
+    const notes = it.notes.length ? it.notes.map((n) => `<li class="${n.ai ? 'ai' : ''}" data-note="${n.id}"><p>${para(n.text)}</p>${byline(n) ? `<span class="by">${byline(n)}</span>` : ''}${(n.mine || v.isMod) && v.phase !== 'ended' ? `<button data-unnote="${n.id}" aria-label="Notiz löschen" title="Löschen">${icon('x')}</button>` : ''}</li>`).join('')
       : '<li class="empty">Noch keine Notizen.</li>';
     if (sig.notes !== notes) { sig.notes = notes; q('.inotes').innerHTML = notes; }
     q('.it-cnt').textContent = it.notes.length || '';

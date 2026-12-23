@@ -113,6 +113,9 @@ const { estReady } = await mod('ui/estparts.js');
 const { parseCsv, analyze, readList } = await mod('importer.js');
 const { sampleCsv } = await mod('sample.js');
 const { handoverMarkdown, estMarkdown, estCsv } = await mod('export-est.js');
+const { toMarkdown } = await mod('export.js');
+const { sealRoom } = await mod('rooms.js');
+const { pack, unpacker } = await mod('parts.js');
 
 /* ---------- Prüfhilfen ---------- */
 
@@ -225,7 +228,8 @@ async function retro() {
       const v = sicht(mira.pid).notes, fremd = v.filter((n) => !n.mine);
       gleich([v.length - fremd.length, fremd.length], [2, 7], 'eigene und fremde Zettel in Miras Sicht');
       ok(fremd.every((n) => n.ghost && !('text' in n)), 'Mira kann beim Sammeln fremde Zettel lesen');
-      ok(sicht(s.modPid).notes.every((n) => n.text && !n.ghost), 'Moderation sieht nicht alle Texte');
+      ok(fremd.every((n) => !('by' in n)), 'Beim Sammeln steht schon ein Name an fremden Zetteln');
+      ok(sicht(s.modPid).notes.every((n) => n.text && !n.ghost && !('by' in n)), 'Moderation sieht nicht alle Texte oder schon Namen');
       await als(mira.pid, { t: 'note:edit', id: 'probereview', text: 'geändert' });
       gleich(s.notes.probereview.text, 'Reviews noch am selben Tag', 'Mira ändert einen fremden Zettel');
       return '8 Zettel (3 / 3 / 2), Mira liest nur ihre 2';
@@ -234,6 +238,13 @@ async function retro() {
     await schritt('Reflexion: stapeln, Bühne, Reaktion, Meldung', async () => {
       await gehe('reflect');
       ok(sicht(mira.pid).notes.every((n) => n.text && !n.ghost), 'In der Reflexion sind noch Zettel verdeckt');
+      gleich(sicht(mira.pid).notes.find((n) => n.id === 'probereview').by, 'Aylin', 'Name am Zettel nach dem Schreiben');
+      // Räume von früher: Dort war Anonymität versprochen, also bleibt es dabei.
+      const alt = structuredClone(s);
+      delete alt.names;
+      ok(project(alt, mira.pid, 0).notes.every((n) => !('by' in n)), 'Raum von früher zeigt Namen');
+      sealRoom(Object.assign(alt, { phase: 'ended' }));
+      ok(Object.values(alt.notes).every((n) => n.author === null), 'Raum von früher behält nach dem Beenden die Zuordnung');
       sagt(s, 'Zieh den einen auf den anderen');
       await send({ t: 'note:move', id: 'probepull', onto: 'probereview', x: 0, y: 0 });
       gleich(s.notes.probepull.in, 'probereview', 'Stapel „Pull Requests“ auf „Reviews“');
@@ -285,6 +296,7 @@ async function retro() {
       const roti = sicht(s.modPid).roti;
       gleich([roti.count, roti.avg], [4, 4], 'ROTI (Anzahl, Schnitt)');
       await send({ t: 'end' });
+      ok(toMarkdown(sicht(s.modPid)).includes('Reviews noch am selben Tag (Aylin)'), 'Name fehlt am Zettel im Ergebnis');
       gleich(s.phase, 'ended', 'Phase nach „Beenden“');
       return 'ROTI 4,0 aus 4 Stimmen';
     });
@@ -616,11 +628,11 @@ async function uebergabe() {
       const st = await runde('WEB-12', 1);
       gleich([st.verdict, st.suggest], ['close', '2'], 'Auswertung WEB-12');
       const id = item('WEB-12').id, tom = wer('Tom').pid;
-      // Steckbrief: alle dürfen schreiben, ohne Namen, höchstens 280 Zeichen
+      // Steckbrief: alle dürfen schreiben, höchstens 280 Zeichen. Wer zuletzt schrieb, steht daneben (briefBy).
       await als(tom, { t: 'e:brief', id, k: 'goal', text: 'Login klappt auch mit Umlauten. ' + 'x'.repeat(400) });
       await als(tom, { t: 'e:brief', id, k: 'wer', text: 'gibt es nicht' });
       gleich([item('WEB-12').brief.goal.length, 'wer' in item('WEB-12').brief], [280, false], 'Steckbrief (Länge, fremdes Feld)');
-      ok(!JSON.stringify(sicht(wer('Mira').pid).est.items.find((i) => i.id === id).brief).includes(tom), 'Steckbrief verrät, wer schrieb');
+      gleich(sicht(wer('Mira').pid).est.items.find((i) => i.id === id).briefBy, { goal: { mine: false, by: 'Tom' } }, 'Steckbrief: zuletzt geschrieben');
       // Deckel: Leitplanken fehlen, dann der Prüfweg. Ohne Deckel wäre 3 der Vorschlag.
       const hoch = ['3', '3', '4'];
       let cap = handoverCap(item('WEB-12'), e);
@@ -719,7 +731,7 @@ async function wertcheck() {
       return '3 Items, 4 Leute';
     });
 
-    await schritt('WEB-12: Wette ohne Namen, Signal fehlt erst, Stufe 2 heißt probieren', async () => {
+    await schritt('WEB-12: Wette mit Namen, Signal fehlt erst, Stufe 2 heißt probieren', async () => {
       await schrittZu('value');
       const st = await runde('WEB-12', 1);
       gleich([st.verdict, st.suggest], ['close', '2'], 'Auswertung WEB-12');
@@ -727,7 +739,7 @@ async function wertcheck() {
       await als(tom, { t: 'e:brief', id, k: 'who', text: 'Neue Kund:innen im Support gesehen. ' + 'x'.repeat(400) });
       await als(tom, { t: 'e:brief', id, k: 'check', text: 'Feld der Übergabe' });
       gleich([item('WEB-12').brief.who.length, 'check' in item('WEB-12').brief], [280, false], 'Wette (Länge, Feld der Übergabe)');
-      ok(!JSON.stringify(sicht(wer('Mira').pid).est.items.find((i) => i.id === id).brief).includes(tom), 'Wette verrät, wer schrieb');
+      gleich(sicht(wer('Mira').pid).est.items.find((i) => i.id === id).briefBy.who, { mine: false, by: 'Tom' }, 'Wette: zuletzt geschrieben');
       for (const v of ['⚠', '?', '☕', '5']) await send({ t: 'e:accept', id, v });
       gleich([item('WEB-12').state, item('WEB-12').est], ['open', null], 'WEB-12 nach fremden Karten');
       await send({ t: 'e:accept', id, v: '2' });
@@ -784,6 +796,264 @@ async function wertcheck() {
   }
 }
 
+/* ---------- KI als Gast ---------- */
+
+async function kiGast() {
+  const r = proberaum('est');
+  const { h, s, send, als, team, wer, sicht } = r;
+  const post = [];
+  const rein = async (id, m) => { h.t.send = ((alt) => (cid, x) => (cid === id ? post.push(x) : alt?.call(h.t, cid, x)))(h.t.send); h.onData(id, { t: 'join', secret: 'x'.repeat(16), ...m }); await settle(); };
+  try {
+    await schritt('Beitreten: eigene Rolle, zählt nirgends mit', async () => {
+      await until(() => team().length === 4, 'vier Leute');
+      await rein('ki', { name: 'Klara', ai: true });
+      gleich([post.at(-1).code, !!wer('Klara')], ['for', false], 'KI ohne Angabe, für wen sie da ist');
+      await rein('ki', { name: 'Klara', ai: true, for: 'Kim' });
+      const v0 = sicht(wer('Mira').pid);
+      gleich([v0.people.find((x) => x.name === 'Klara').for, v0.log.at(-1).k, v0.log.at(-1).for], ['Kim', 'ai', 'Kim'], '„KI für Kim“ für alle sichtbar');
+      gleich([wer('Klara')?.role, team().length], ['ai', 4], 'Rolle der KI und Zahl der Teilnehmenden');
+      await send({ t: 'start', f: 'poker' });
+      await send({ t: 'goto', i: FLOWS.poker.steps.findIndex((x) => x.type === 'poker') });
+      ok(!sicht(s.modPid).est.voting.seats.some((x) => x.name === 'Klara'), 'KI sitzt beim Poker am Tisch');
+      return 'nicht unter den Stimmen';
+    });
+    await schritt('Notiz ja, alles andere nein', async () => {
+      const ki = wer('Klara').pid, id = s.est.current;
+      await als(ki, { t: 'e:note', id, text: 'Was passiert bei einem Ausfall?' });
+      const n = sicht(wer('Mira').pid).est.items.find((i) => i.id === id).notes.at(-1);
+      gleich([n.by, n.ai, n.mine], ['Klara', true, false], 'Kennzeichen der KI an der Notiz');
+      const vorher = JSON.stringify([s.est.votes[ki], s.est.items[id].dor, s.est.items[id].brief, Object.keys(s.est.items).length, s.people[ki].watch]);
+      const krit = s.est.dor.sets.story[0].id;
+      for (const m of [{ t: 'e:vote', v: '3' }, { t: 'e:dor', id, c: krit, v: 1 }, { t: 'e:brief', id, k: 'goal', text: 'x' }, { t: 'e:add', items: [{ title: 'x' }] }, { t: 'e:watch', v: false }, { t: 'e:reveal' }, { t: 'end' }]) await als(ki, m);
+      gleich(JSON.stringify([s.est.votes[ki], s.est.items[id].dor, s.est.items[id].brief, Object.keys(s.est.items).length, s.people[ki].watch]), vorher, 'Stand nach verbotenen Aktionen der KI');
+      gleich([s.phase, s.est.revealed], ['retro', false], 'Ablauf nach verbotenen Aktionen der KI');
+      const md = estMarkdown(sicht(s.modPid));
+      ok(md.includes('Was passiert bei einem Ausfall? (Klara · KI)'), 'KI ist im Ergebnis nicht gekennzeichnet');
+      ok(md.includes('4 Leute') || !md.includes('5 Leute'), 'KI zählt im Ergebnis als Person');
+      return 'gekennzeichnet, auch im Ergebnis';
+    });
+    await schritt('Chat: liest mit und antwortet, gekennzeichnet', async () => {
+      const ki = wer('Klara').pid;
+      await send({ t: 'chat', text: 'Klara, was ist noch offen?' });
+      gleich(sicht(ki).log.at(-1).text, 'Klara, was ist noch offen?', 'Frage bei der KI');
+      await als(ki, { t: 'chat', text: 'Der Ausfall ist noch offen.' });
+      const e = sicht(wer('Mira').pid).log.at(-1);
+      gleich([e.by, e.ai, e.for], ['Klara', true, 'Kim'], 'Antwort der KI');
+      ok(sicht(ki).isAi && !sicht(ki).isMod, 'Die KI hat die Sicht der Moderation');
+      return 'als „KI für Kim“';
+    });
+    await schritt('Nachträglich als KI kennzeichnen und zurück', async () => {
+      const mira = wer('Mira').pid, p = (id) => sicht(s.modPid).people.find((x) => x.pid === id);
+      await als(mira, { t: 'e:vote', v: '3' });
+      await als(wer('Ben').pid, { t: 'mark', pid: mira, v: true });
+      gleich(p(mira).role, 'part', 'Teilnehmende können andere kennzeichnen');
+      await send({ t: 'mark', pid: mira, v: true });
+      await als(mira, { t: 'e:vote', v: '3' });
+      gleich([p(mira).role, s.est.votes[mira] ?? null], ['ai', null], 'Nach dem Kennzeichnen');
+      await send({ t: 'mark', pid: mira, v: false });
+      await send({ t: 'mark', pid: wer('Klara').pid, v: false });
+      gleich([p(mira).role, p(wer('Klara').pid).role], ['part', 'ai'], 'Zurücknehmen geht nur beim Kennzeichen der Moderation');
+      ok(!s.log.some((e) => e.k === 'ai' && e.by === mira), 'Nach dem Zurücknehmen steht noch „als KI dabei“ im Protokoll');
+      await send({ t: 'end' });
+      return 'Karte zählt nicht mehr';
+    });
+    await aufraeumen(r);
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  } finally {
+    if (!s.sealed) await r.schliessen().catch(() => {});
+    clock.q.clear();
+  }
+}
+
+/** Proberaum: Der eigene Agent kommt über einen eigenen Link dazu, sonst niemand. */
+async function probeAgent() {
+  const r = proberaum('est');
+  const { h, s, p, send, team, wer, sicht } = r;
+  const post = [], zu = [];
+  const netz = { send: (id, m) => post.push([id, m]), close: (id) => zu.push(id), destroy: () => zu.push('alles') };
+  const rein = async (id, m) => { netz.onConnect(id); netz.onData(id, { t: 'join', secret: 'x'.repeat(16), ...m }); await settle(); };
+  try {
+    await schritt('Erst der Klick öffnet, und nur für Agenten', async () => {
+      await until(() => team().length === 4, 'vier Leute');
+      ok(!sicht(s.modPid).practice.open, 'Proberaum ist von selbst offen');
+      p.admit(netz, 'LAMA-TEST-123');
+      const v = sicht(s.modPid);
+      gleich([v.practice.open, v.code], [true, 'LAMA-TEST-123'], 'Offen und Code');
+      await rein('a', { name: 'Kim' });
+      gleich([post.at(-1), !!wer('Kim')], [['a', { t: 'error', code: 'agents' }], false], 'Mensch am Proberaum');
+      await rein('probe0', { name: 'Klara', ai: true, for: 'Kim' });
+      gleich([wer('Klara').role, team().length, wer('Aylin').online], ['ai', 4, true], 'Agent am Proberaum');
+      return 'Mensch abgewiesen, Agent dabei';
+    });
+    await schritt('Agent antwortet, das Team spielt weiter', async () => {
+      await send({ t: 'start', f: 'poker' });
+      await send({ t: 'goto', i: FLOWS.poker.steps.findIndex((x) => x.type === 'poker') });
+      netz.onData('probe0', { t: 'chat', text: 'Bin da.' });
+      netz.onData('probe0', { t: 'e:note', id: s.est.current, text: 'Was ist offen?' });
+      await settle();
+      gleich([sicht(s.modPid).log.filter((e) => e.k === 'chat').map((e) => [e.by, e.for])], [[['Klara', 'Kim']]], 'Chat des Agenten');
+      ok(s.est.items[s.est.current].notes.length === 1, 'Notiz des Agenten fehlt');
+      await until(() => team().every((b) => s.est.votes[b.pid] != null), 'Karten des Teams');
+      ok(post.some(([id, m]) => id === 'probe0' && m.t !== 'error'), 'Der Agent bekommt keinen Stand');
+      await send({ t: 'kick', pid: wer('Klara').pid });
+      await advance(400);
+      gleich([post.at(-1)[1].code, zu.includes('probe0')], ['kicked', true], 'Agent entfernt');
+      await send({ t: 'end' });
+      return 'vier Karten liegen, Agent wieder draußen';
+    });
+    await aufraeumen(r);
+    ok(zu.includes('alles'), 'Die Verbindung nach außen bleibt nach dem Verlassen offen');
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  } finally {
+    if (!s.sealed) await r.schliessen().catch(() => {});
+    clock.q.clear();
+  }
+}
+
+/** Chat und Protokoll: was mitläuft, was verdeckt bleibt, und ob lange Stände durch die Leitung passen. */
+async function chatSchaetzen() {
+  const r = proberaum('est');
+  const { h, s, send, als, team, wer, sicht } = r;
+  const arten = (pid) => sicht(pid).log.map((e) => e.what || e.k);
+  try {
+    await schritt('Chat ab der Lobby, mit Namen', async () => {
+      await until(() => team().length === 4, 'vier Leute');
+      await als(wer('Mira').pid, { t: 'chat', text: '  Hallo zusammen  ' });
+      await als(wer('Mira').pid, { t: 'chat', text: '   ' });
+      const [m] = sicht(s.modPid).log;
+      gleich([sicht(s.modPid).log.length, m.k, m.text, m.by, m.mine], [1, 'chat', 'Hallo zusammen', wer('Mira').name, false], 'Nachricht bei der Moderation');
+      ok(sicht(wer('Mira').pid).log[0].mine, 'Die eigene Nachricht ist nicht als eigene markiert');
+      return 'leere Nachricht zählt nicht';
+    });
+    await schritt('Schritt, Thema und Notiz mit Verweis', async () => {
+      const i = FLOWS.poker.steps.findIndex((x) => x.type === 'poker');
+      await send({ t: 'start', f: 'poker' });
+      await send({ t: 'goto', i });
+      await send({ t: 'goto', i });
+      const id = s.est.current;
+      await als(wer('Mira').pid, { t: 'e:note', id, text: 'Wer testet das?' });
+      const log = sicht(s.modPid).log;
+      gleich(log.filter((e) => e.k === 'step').map((e) => e.i), [0, i], 'Schritt-Linien, der doppelte Klick zählt nicht');
+      ok(log.some((e) => e.k === 'topic' && e.ref.item === id), 'Das aktuelle Item fehlt im Protokoll');
+      const n = log.find((e) => e.what === 'note' && e.ref.item === id);
+      gleich([n?.by, n?.ref.note], [wer('Mira').name, s.est.items[id].notes.at(-1).id], 'Verweis auf die Notiz');
+      ok(!JSON.stringify(s.log).includes('Wer testet das?'), 'Der Text der Notiz steht als Kopie im Protokoll');
+      return 'ohne Kopie des Texts';
+    });
+    await schritt('Karten bleiben draußen', async () => {
+      const vorher = s.log.length;
+      await als(wer('Mira').pid, { t: 'e:vote', v: '5' });
+      gleich(s.log.slice(vorher).filter((e) => e.by === wer('Mira').pid).length, 0, 'Zeilen nach dem Legen einer Karte');
+      return `${arten(s.modPid).length} Einträge`;
+    });
+    await schritt('Große Stände passen in Teilen durch die Leitung', async () => {
+      for (let k = 0; k < 120; k++) await als(wer('Mira').pid, { t: 'chat', text: `Nachricht ${k} „mit“ \"Zeichen\" 👏 `.repeat(6) });
+      const m = { t: 'state', s: sicht(s.modPid) }, teile = pack(m), rein = unpacker();
+      ok(teile.length > 1 && teile.every((x) => new TextEncoder().encode(JSON.stringify(x)).length < 16300), 'Ein Teil ist zu groß für PeerJS');
+      gleich(teile.map(rein).filter(Boolean), [JSON.parse(JSON.stringify(m))], 'Zusammengesetzter Stand');
+      gleich(pack({ t: 'ping' }), [{ t: 'ping' }], 'Kleine Nachricht');
+      for (let k = 0; k < 400; k++) await als(wer('Mira').pid, { t: 'chat', text: `n${k}` });
+      ok(s.log.length <= 400 && s.log.some((e) => e.k === 'step'), 'Obergrenze oder Schritt-Linien stimmen nicht');
+      await send({ t: 'end' });
+      gleich(s.log.at(-1).k, 'end', 'Letzter Eintrag nach dem Beenden');
+      return `${teile.length} Teile`;
+    });
+    await aufraeumen(r);
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  } finally {
+    if (!s.sealed) await r.schliessen().catch(() => {});
+    clock.q.clear();
+  }
+}
+
+async function chatRetro() {
+  const r = proberaum('retro');
+  const { s, send, als, team, wer, sicht } = r;
+  try {
+    await schritt('Stilles Schreiben hinterlässt keine Spur, Besprechen schon', async () => {
+      await until(() => team().length === 4, 'vier Leute');
+      await send({ t: 'start', f: Object.keys(FLOWS).find((k) => FLOWS[k].kind !== 'est' && FLOWS[k].steps.some((x) => x.focus)) });
+      const steps = FLOWS[s.formatId].steps, mira = wer('Mira').pid, zone = FLOWS[s.formatId].zones[0];
+      const leg = (id) => als(mira, { t: 'note:add', id, x: zone.x + 20, y: zone.y + 120, zone: zone.id, text: `Text ${id}` });
+      await send({ t: 'goto', i: steps.findIndex((x) => x.focus) });
+      await leg('stiller1');
+      ok(s.notes.stiller1, 'Zettel wurde nicht angelegt');
+      ok(!s.log.some((e) => e.what === 'sticky'), 'Das Protokoll verrät, wer still schreibt');
+      await send({ t: 'goto', i: steps.findIndex((x) => x.type === 'discuss') });
+      await leg('offener1');
+      await send({ t: 'spot', id: 'stiller1' });
+      const log = sicht(wer('Mira').pid).log;
+      gleich(log.filter((e) => e.what === 'sticky').map((e) => [e.ref.note, e.mine]), [['offener1', true]], 'Zettel im Protokoll');
+      gleich(log.at(-1).ref, { note: 'stiller1' }, 'Thema auf der Bühne');
+      await send({ t: 'end' });
+      return 'Bühne wird zum Thema';
+    });
+    await aufraeumen(r);
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  } finally {
+    if (!s.sealed) await r.schliessen().catch(() => {});
+    clock.q.clear();
+  }
+}
+
+/** Jemanden entfernen: Verbindung weg, offene Stimmen weg, Beiträge bleiben, kein Rückweg mit den alten Zugangsdaten. */
+async function entfernen() {
+  const r = proberaum('est');
+  const { h, s, send, als, team, wer, sicht } = r;
+  const post = [], zu = [];
+  const rein = async (id, m) => { h.onData(id, { t: 'join', secret: 'x'.repeat(16), name: 'Robin', pid: 'robin1', ...m }); await settle(); };
+  try {
+    await schritt('Entfernen: sofort getrennt, Karte zählt nicht mehr', async () => {
+      await until(() => team().length === 4, 'vier Leute');
+      h.t.send = ((alt) => (cid, x) => (cid.startsWith('gast') ? post.push(x) : alt.call(h.t, cid, x)))(h.t.send);
+      h.t.close = ((alt) => (cid) => (cid.startsWith('gast') ? zu.push(cid) : alt.call(h.t, cid)))(h.t.close);
+      await rein('gast1');
+      await send({ t: 'start', f: 'poker' });
+      await send({ t: 'goto', i: FLOWS.poker.steps.findIndex((x) => x.type === 'poker') });
+      const id = s.est.current;
+      await als('robin1', { t: 'e:note', id, text: 'Bleibt stehen.' });
+      await als('robin1', { t: 'e:vote', v: '5' });
+      await als(wer('Mira').pid, { t: 'kick', pid: 'robin1' });
+      ok(sicht(s.modPid).people.some((x) => x.pid === 'robin1'), 'Teilnehmende können andere entfernen');
+      await send({ t: 'kick', pid: s.modPid });
+      ok(!s.people[s.modPid].out, 'Die Moderation kann sich selbst entfernen');
+      await send({ t: 'kick', pid: 'robin1' });
+      const v = sicht(s.modPid);
+      gleich([v.people.some((x) => x.pid === 'robin1'), s.est.votes.robin1 ?? null, post.at(-1).code], [false, null, 'kicked'], 'Nach dem Entfernen');
+      gleich(v.est.items.find((i) => i.id === id).notes.at(-1).by, 'Robin', 'Name an der Notiz');
+      await advance(400);
+      gleich(zu, ['gast1'], 'Geschlossene Verbindungen');
+      return 'Notiz bleibt mit Namen';
+    });
+    await schritt('Kein Rückweg von selbst, neu beitreten geht', async () => {
+      await rein('gast2');
+      gleich([post.at(-1).code, sicht(s.modPid).people.some((x) => x.name === 'Robin')], ['kicked', false], 'Rückkehr mit alten Zugangsdaten');
+      await rein('gast3', { pid: 'robin2' });
+      ok(sicht(s.modPid).people.some((x) => x.pid === 'robin2'), 'Neu beitreten geht nicht');
+      return 'kein Bann';
+    });
+    await schritt('Proberaum: Das Team macht ohne die entfernte Person weiter', async () => {
+      await send({ t: 'kick', pid: wer('Tom').pid });
+      await advance(5000);
+      ok(!sicht(s.modPid).people.some((x) => x.name === 'Tom'), 'Tom ist von selbst zurück');
+      await send({ t: 'kick', pid: 'robin2' });
+      await until(() => /Deck|deck/.test(s.practice.say), 'Hinweis zum Aufdecken');
+      await send({ t: 'end' });
+      return 'niemand wartet';
+    });
+    await aufraeumen(r);
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  } finally {
+    if (!s.sealed) await r.schliessen().catch(() => {});
+    clock.q.clear();
+  }
+}
+
 /* ---------- Los ---------- */
 
 const LAEUFE = [
@@ -796,6 +1066,11 @@ const LAEUFE = [
   ['Schätzen · WSJF · eigener Export', () => wsjfEigene()],
   ['Ausrichten · Übergabe · Leitplanken, Steckbrief, Stufen 0–4 mit Einbahnstraße', () => uebergabe()],
   ['Ausrichten · Wert-Check · Belege 0–4, Wette, Lassen', () => wertcheck()],
+  ['Gast · KI mit eigener Rolle', () => kiGast()],
+  ['Proberaum · mit eigenem Agenten', () => probeAgent()],
+  ['Entfernen · Leute aus dem Raum nehmen', () => entfernen()],
+  ['Chat · Schätzen, mit Protokoll', () => chatSchaetzen()],
+  ['Chat · Retro, stilles Schreiben', () => chatRetro()],
 ];
 const start = performance.now(), spiel0 = clock.now;
 console.log(`Durchlauf im Proberaum (${shown})`);

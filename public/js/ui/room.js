@@ -6,7 +6,7 @@ import { FLOWS, flowOf, isEst, kindOf } from '../flows.js';
 import { METHODS } from '../estimate.js';
 import { esc, avatar, fmtTime, copyText } from '../util.js';
 import { REACTIONS } from '../host.js';
-import { toast, floatReaction, LOGO } from './common.js';
+import { toast, floatReaction, LOGO, aiTagFor, kickBtn, markBtn, agentInvite, agentTask, AI_NOTE } from './common.js';
 import { lobbyScreen } from './lobby.js';
 import { boardScreen } from './board.js';
 import { actionsScreen } from './actions.js';
@@ -18,6 +18,7 @@ import { bucketScreen } from './bucket.js';
 import { rankScreen } from './rank.js';
 import { ecloseScreen } from './eclose.js';
 import { estStatus, estReady } from './estparts.js';
+import { chatPanel, spotDialog } from './chat.js';
 import { openNetCheck } from './netui.js';
 import * as sound from './sound.js';
 import { relayConfigured } from '../net.js';
@@ -61,7 +62,7 @@ export class RoomUI {
     this.v = null;
     this.key = null;
     this.screen = null;
-    this.drawerOpen = false;
+    this.side = null; // offene Seitenleiste: 'chat', 'people' oder null
     this.regieMin = false;
     this.regieLow = true; // unten rechts: Spaltenköpfe bleiben frei, „Weiter“ sitzt immer an derselben Stelle
     this.sound = null; // Timer-Ton: null = Standard (Moderation an, Teilnehmende aus). Nur im Speicher, wie regieLow.
@@ -69,8 +70,9 @@ export class RoomUI {
     this.errs = {}; // Teil -> zuletzt gemeldeter Anzeige-Fehler
     this.lastRx = 0;
 
+    // <main> umfasst den ganzen Raum: Chat und Rollenkarte gehören zum Inhalt. Wer nur den Haupttext liest (Agenten), sieht sie so auch.
     root.innerHTML = `
-    <div class="room">
+    <main class="room">
       <header class="topbar">
         <div class="tb-left">
           <button class="tb-logo" data-leave title="Raum verlassen" aria-label="Raum verlassen">${LOGO}</button>
@@ -79,27 +81,28 @@ export class RoomUI {
         <ol class="rail"></ol>
         <div class="tb-right">
           <div class="tb-timer" hidden><span class="tt-ic">${icon('clock')}</span><span class="tt-v">0:00</span><button class="tt-snd" data-snd></button></div>
-          <button class="tb-people" data-people aria-label="Leute im Raum"></button>
+          <button class="tb-chat" data-side="chat" title="Chat">${icon('chat')}<span class="tc-n" hidden></span></button>
+          <button class="tb-people" data-side="people" title="Leute im Raum" aria-label="Leute im Raum"></button>
         </div>
         <div class="timebar"><i></i></div>
       </header>
       <div class="screen"></div>
       <div class="dock"></div>
       <aside class="regie" hidden></aside>
-      <aside class="drawer" aria-label="Leute im Raum">
-        <header><h3>${session.last?.archive ? 'Dabei waren' : 'Im Raum'}</h3><button class="icon-btn" data-people aria-label="Schließen">${icon('x')}</button></header>
+      <aside class="drawer" aria-label="Chat und Leute">
+        <header><div class="seg sm"><button data-tab-side="chat">${icon('chat')} Chat</button><button data-tab-side="people">${icon('users')} ${session.last?.archive ? 'Dabei waren' : 'Im Raum'}</button></div><button class="icon-btn" data-side="" aria-label="Schließen">${icon('x')}</button></header>
         <div class="drawer-body"></div>
       </aside>
       <div class="banner" hidden></div>
       <div class="netnote" role="alert" hidden></div>
-    </div>`;
+    </main>`;
 
     const q = (s) => root.querySelector(s);
     this.el = {
       screen: q('.screen'), rail: q('.rail'), room: q('.tb-room'), code: q('.tb-code'), probe: q('.tb-probe'),
       timer: q('.tb-timer'), timerV: q('.tt-v'), snd: q('.tt-snd'), bar: q('.timebar i'), people: q('.tb-people'),
       dock: q('.dock'), regie: q('.regie'), drawer: q('.drawer'), drawerBody: q('.drawer-body'),
-      banner: q('.banner'), netnote: q('.netnote'),
+      chatBtn: q('.tb-chat'), chatN: q('.tc-n'), banner: q('.banner'), netnote: q('.netnote'),
     };
     this.failed = []; // Namen, deren Verbindung gerade gescheitert ist (nur Moderation)
 
@@ -110,6 +113,10 @@ export class RoomUI {
       isLocal: opts.mode === 'local',
       ui: this,
     };
+
+    this.spot = spotDialog(this.ctx);
+    this.chat = chatPanel(this.ctx, { onJump: (ref) => this.jump(ref), online: () => session.isHost || !this.offline, toast });
+    this.el.drawer.appendChild(this.chat.el);
 
     this.onClick = (e) => this.click(e);
     this.onKey = (e) => this.key_(e);
@@ -131,6 +138,7 @@ export class RoomUI {
   destroy() {
     clearInterval(this.tick);
     sound.stop();
+    this.spot.close();
     this.screen?.destroy?.();
     this.root.removeEventListener('click', this.onClick);
     window.removeEventListener('keydown', this.onKey);
@@ -148,8 +156,10 @@ export class RoomUI {
     this.guard('screen', () => this.renderScreen(v, prev));
     this.guard('top', () => this.renderTop(v));
     this.guard('drawer', () => this.renderDrawer(v));
+    this.guard('spot', () => this.spot.update(v));
     this.guard('regie', () => this.renderRegie(v));
     this.guard('dock', () => this.renderDock(v));
+    this.root.firstElementChild.classList.toggle('is-ai', !!v.isAi);
     this.guard('timer', () => this.renderTimer());
 
     if (prev && v.phase === 'retro' && prev.phase === 'retro' && prev.stepIdx !== v.stepIdx) this.stepMoved(prev.stepIdx);
@@ -158,6 +168,10 @@ export class RoomUI {
       this.el.timer.classList.remove('ring'); void this.el.timer.offsetWidth; this.el.timer.classList.add('ring');
       if (this.soundOn()) this.guard('sound', () => sound.ringNow()); // nur falls der Countdown nicht schon klingelt
     }
+    // Eine KI ist da: Alle erfahren es, egal ob der Chat offen ist. Dort und in der Leute-Liste steht es dauerhaft.
+    if (prev) v.people.filter((p) => p.role === 'ai' && p.pid !== v.me && prev.people.find((x) => x.pid === p.pid)?.role !== 'ai')
+      .forEach((p) => toast(`${p.name} ist als KI${p.for ? ` für ${p.for}` : ''} dabei.`));
+    if (v.isAi && !prev?.isAi) this.setSide('chat'); // dort steht ihre Rollenkarte
     if (prev && v.isMod) {
       v.people.filter((p) => p.hand && !prev.people.find((x) => x.pid === p.pid)?.hand)
         .forEach((p) => toast(`${p.name} möchte etwas sagen.`));
@@ -213,6 +227,8 @@ export class RoomUI {
   }
 
   status(st, info = {}) {
+    this.offline = st !== 'online';
+    if (st === 'closed' || st === 'other') this.chat.lock();
     const b = this.el.banner;
     let txt = {
       'host-left': 'Die Moderation hat den Raum verlassen. Wir warten, ob sie zurückkommt …',
@@ -337,10 +353,34 @@ export class RoomUI {
     now.classList.remove('enter'); void now.offsetWidth; now.classList.add('enter');
   }
 
-  /* ---------- Leute ---------- */
+  /* ---------- Seitenleiste: Chat und Leute ---------- */
+
+  setSide(side) {
+    this.side = side || null;
+    this.renderDrawer(this.v);
+    if (this.side === 'chat') this.chat.open();
+  }
+
+  // Link im Chat: Steht die Stelle auf der aktuellen Ansicht, dort zeigen. Sonst in einem Fenster.
+  // Den Schritt wechselt der Link nie, den bestimmt die Moderation.
+  jump(ref) {
+    if (ref.item || !this.screen?.show?.(ref)) return this.spot.show(ref, this.v);
+    if (matchMedia('(max-width: 720px)').matches) this.setSide(null); // am Handy läge die Leiste darüber
+  }
 
   renderDrawer(v) {
-    this.el.drawer.classList.toggle('open', this.drawerOpen);
+    this.el.drawer.classList.toggle('open', !!this.side);
+    this.el.drawer.parentElement.classList.toggle('side-on', !!this.side);
+    this.el.drawerBody.hidden = this.side === 'chat';
+    this.chat.el.hidden = this.side !== 'chat';
+    this.el.drawer.querySelectorAll('[data-tab-side]').forEach((b) => {
+      b.classList.toggle('on', b.dataset.tabSide === this.side);
+      b.setAttribute('aria-pressed', b.dataset.tabSide === this.side);
+    });
+    const n = this.chat.update(v, this.side === 'chat');
+    this.el.chatN.hidden = !n;
+    this.el.chatN.textContent = n > 9 ? '9+' : n;
+    this.el.chatBtn.setAttribute('aria-label', n ? `Chat, ${n} neu` : 'Chat');
     const step = FLOWS[v.formatId]?.steps[v.stepIdx];
     const showDone = v.phase === 'retro' && (isEst(v)
       ? (step?.type === 'poker' && !step.noVote) || (step?.type === 'bucket' && step.mode === 'own') || step?.type === 'close'
@@ -354,15 +394,16 @@ export class RoomUI {
       <ul class="dr-list">${rows.map((p) => `
         <li class="${p.online ? '' : 'off'}">${avatar(p)}
           <span class="nm">${esc(p.name)}${p.pid === v.me ? ' <em>du</em>' : ''}</span>
-          ${p.role === 'mod' ? '<span class="tag">Moderation</span>' : !p.online ? '<span class="tag">offline</span>'
+          ${p.role === 'mod' ? '<span class="tag">Moderation</span>' : p.role === 'ai' ? `${aiTagFor(p)}${p.online ? '' : '<span class="tag">offline</span>'}` : !p.online ? '<span class="tag">offline</span>'
             : p.watch && isEst(v) ? `<span class="tag">${icon('eye')} schaut zu</span>`
             : showDone && p.done ? `<span class="tag ok">${icon('check')} ${doneTxt}</span>` : showDone ? '<span class="tag">…</span>' : ''}
-          ${p.hand && p.online ? `<span class="tag hand">${icon('hand')}</span>` : ''}
+          ${p.hand && p.online ? `<span class="tag hand">${icon('hand')}</span>` : ''}${markBtn(v, p)}${kickBtn(v, p)}
         </li>`).join('')}</ul>
+      ${v.people.some((p) => p.role === 'ai') ? `<p class="dr-foot">${icon('eye')} Eine KI ist im Raum. ${AI_NOTE}</p>` : ''}
       <p class="dr-foot">${icon('lock')} ${isEst(v)
-        ? (v.est?.named ? 'Karten bleiben verdeckt, bis alle aufdecken. Notizen sind anonym.' : 'Karten werden anonym aufgedeckt. Notizen sind anonym.')
-        : 'Zettel sind anonym. Niemand sieht, wer was geschrieben hat.'}</p>
-      ${v.phase === 'ended' || v.practice ? '' : `<button class="dr-code" data-copy title="Einladungs-Link kopieren"><span>Code</span><b>${esc(v.code)}</b>${icon('copy')}</button>`}`;
+        ? `${v.est?.named ? 'Karten bleiben verdeckt, bis alle aufdecken.' : 'Karten werden anonym aufgedeckt.'} ${v.names ? 'Notizen tragen Namen.' : 'Notizen sind anonym.'}`
+        : v.names ? 'Nach dem Schreiben steht an jedem Zettel ein Name. Wer wie punktet, bleibt geheim.' : 'Zettel sind anonym. Niemand sieht, wer was geschrieben hat.'}</p>
+      ${v.phase === 'ended' || v.practice ? '' : `<button class="dr-code" data-copy title="Einladungs-Link kopieren"><span>Code</span><b>${esc(v.code)}</b>${icon('copy')}</button>`}${agentInvite(v, this.ctx.inviteLink)}`;
     if (this.sig.drawer !== html) { this.sig.drawer = html; this.el.drawerBody.innerHTML = html; }
   }
 
@@ -375,8 +416,8 @@ export class RoomUI {
     const me = v.people.find((p) => p.pid === v.me);
     const up = !!me?.hand;
     const html = `
-      ${v.isMod || v.phase === 'ended' ? '' : `<button class="dk-hand${up ? ' on' : ''}" data-hand aria-pressed="${up}" title="${up ? 'Hand senken' : 'Melden – du kommst auf die Redeliste'}">${icon('hand')}<span>${up ? 'Gemeldet' : 'Melden'}</span></button>${early ? '' : '<span class="dk-sep"></span>'}`}
-      ${early ? '' : REACTIONS.map((e) => `<button class="dk-rx" data-rx="${e}" aria-label="Reaktion ${e}">${e}</button>`).join('')}`;
+      ${v.isMod || v.phase === 'ended' ? '' : `<button class="dk-hand${up ? ' on' : ''}" data-hand aria-pressed="${up}" title="${up ? 'Hand senken' : 'Melden – du kommst auf die Redeliste'}">${icon('hand')}<span>${up ? 'Gemeldet' : 'Melden'}</span></button>${early || v.isAi ? '' : '<span class="dk-sep"></span>'}`}
+      ${early || v.isAi ? '' : REACTIONS.map((e) => `<button class="dk-rx" data-rx="${e}" aria-label="Reaktion ${e}">${e}</button>`).join('')}`;
     if (this.sig.dock !== html) { this.sig.dock = html; this.el.dock.innerHTML = html; }
   }
 
@@ -521,12 +562,38 @@ export class RoomUI {
       if (!me?.hand) toast('Gemeldet. Die Moderation sieht dich.');
       return;
     }
+    if (b.dataset.kick) {
+      const p = this.v.people.find((x) => x.pid === b.dataset.kick);
+      if (p && confirm(`${p.name} aus dem Raum entfernen?\nBeiträge bleiben stehen. Mit dem Einladungs-Link ist ein neuer Beitritt möglich.`)) this.ctx.send({ t: 'kick', pid: p.pid });
+      return;
+    }
+    if (b.dataset.mark) {
+      const p = this.v.people.find((x) => x.pid === b.dataset.mark);
+      if (p && (p.marked || confirm(`${p.name} als KI kennzeichnen?\nAlle sehen das. Abstimmen und bewerten geht dann nicht mehr.`))) this.ctx.send({ t: 'mark', pid: p.pid, v: !p.marked });
+      return;
+    }
     if (b.dataset.lower) return this.ctx.send({ t: 'lower', pid: b.dataset.lower });
-    if (b.hasAttribute('data-people')) { this.drawerOpen = !this.drawerOpen; this.renderDrawer(this.v); return; }
+    if (b.dataset.side !== undefined) return this.setSide(b.dataset.side === this.side ? null : b.dataset.side);
+    if (b.dataset.tabSide) return this.setSide(b.dataset.tabSide);
     if (b.hasAttribute('data-copy')) { if (await copyText(this.opts.inviteLink)) toast('Einladungs-Link kopiert.'); return; }
     if (b.hasAttribute('data-resume-room')) return this.ctx.send({ t: 'resume' });
+    if (b.hasAttribute('data-agent')) return this.openForAgent(b);
+    if (b.hasAttribute('data-agent-copy')) { if (await copyText(agentTask(this.ctx.inviteLink))) toast('Kopiert. Gib den Satz deinem Agenten.'); return; }
     if (b.hasAttribute('data-real')) return this.opts.onReal?.();
     if (b.hasAttribute('data-leave')) this.opts.onLeave();
+  }
+
+  async openForAgent(b) {
+    if (this.opening) return;
+    this.opening = true;
+    b.disabled = true;
+    try {
+      const link = await this.opts.onAgent();
+      this.ctx.inviteLink = link;
+      this.update(this.s.last); // der Link kommt erst nach dem neuen Stand
+    } catch { toast('Der Proberaum ließ sich nicht öffnen. Prüf deine Verbindung und versuch es noch einmal.'); }
+    this.opening = false;
+    b.disabled = false;
   }
 
   key_(e) {

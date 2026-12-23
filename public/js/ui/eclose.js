@@ -15,7 +15,7 @@ import { toast, confetti, keepNote, endedBar } from './common.js';
 
 export function ecloseScreen(el, ctx) {
   el.innerHTML = `
-  <main class="fin efin">
+  <div class="fin efin">
     <header class="fin-head">
       <span class="eyebrow fin-eyebrow"></span>
       <h1 class="fin-title"></h1>
@@ -57,7 +57,7 @@ export function ecloseScreen(el, ctx) {
         </section>
       </div>
     </div>
-  </main>`;
+  </div>`;
 
   const q = (s) => el.querySelector(s);
   const ul = q('.ef-list');

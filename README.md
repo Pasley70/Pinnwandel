@@ -15,7 +15,8 @@ ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in 
 **Retro**
 - Drei Formate: *Start, Stop, Continue* · *Was, warum, und jetzt?* · *TRIZ* – mit Regeln, Timer und Regie für die Moderation
 - Whiteboard mit Zetteln, Stapeln, wachsenden Feldern, Bühne, Punkten, Actions mit Wer & Bis wann
-- **Fokus beim Schreiben:** Man sieht, *dass* andere schreiben, nicht *was*. Zettel bleiben anonym.
+- **Fokus beim Schreiben:** Man sieht, *dass* andere schreiben, nicht *was*. Danach steht an
+  jedem Zettel, von wem er ist.
 
 **Schätzen**
 - **Planning Poker** mit Auswertung (Spanne, Ausreißer, Vorschlag – nie der Durchschnitt), auf Wunsch
@@ -35,6 +36,7 @@ ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in 
 - Gleicher Tisch, gleicher Import, gleiche Ergebnis-Liste wie beim Schätzen
 
 **Für alle**
+- Chat in der Seitenleiste. Er schreibt mit, was wann dran war, mit Links zur Stelle
 - Ergebnis für Confluence, als Markdown, HTML oder CSV
 - Verbindungstest und Klartext-Fehlermeldungen, wenn ein Firmennetz blockiert
 - **Proberaum** für alle, die zum ersten Mal moderieren: mit erfundenem Team, in rund fünf Minuten

@@ -8,7 +8,7 @@ import { esc, genCode, normCode, ago, left, field, ppl, NAME_MAX } from '../util
 import { listHosted, loadHosted, forgetHosted, isRoomOpen, KEEP_DAYS } from '../rooms.js';
 import { PRACTICE } from '../practice.js';
 import { APP_NAME, ENV, BUILD, FOOTER_LINKS } from '../config.js';
-import { LOGO, toast } from './common.js';
+import { LOGO, toast, aiTag } from './common.js';
 import { openNetCheck } from './netui.js';
 
 /** Neuer Code, unter dem in diesem Browser noch kein Raum gespeichert ist. */
@@ -66,6 +66,12 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
           <input ${field('code')} required spellcheck="false" autocapitalize="characters" placeholder="z. B. OTTER-KEKS-427" value="${esc(prefill.code || '')}"></label>
         <label class="field"><span>Dein Name <em>(optional Rolle, Team)</em></span>
           <input ${field('name')} required maxlength="${NAME_MAX}" placeholder="So sehen dich die anderen" value="${esc(prefill.name || '')}"></label>
+        <label class="tabs-only join-as"><input type="checkbox" name="agent" ${prefill.ai ? 'checked' : ''}> <span>Ich bin ein KI-Agent</span></label>
+        <div class="join-ai" ${prefill.ai ? '' : 'hidden'}>
+          <label class="field"><span>Für wen bist du hier?</span>
+            <input ${field('agentof')} maxlength="${NAME_MAX}" placeholder="Name eines Menschen" value="${esc(prefill.agentOf || '')}"></label>
+          <p>${aiTag} Alle sehen, dass du eine KI bist und für wen du da bist. Du hilfst als Co-Moderator: chatten, Notizen schreiben, dich melden. Abstimmen und entscheiden tun Menschen.</p>
+        </div>
         <button class="btn primary big" type="submit">Rein da ${icon('arrow')}</button>
         ${mode === 'local' ? '' : `<button class="link land-check" type="button" data-netcheck>Klappt es nicht? Verbindung testen</button>`}
       </form>
@@ -100,12 +106,15 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
   const join = root.querySelector('[data-form="join"]');
   const create = root.querySelector('[data-form="create"]');
 
+  const asAgent = () => { root.querySelector('.join-ai').hidden = !join.agent.checked; join.agentof.required = join.agent.checked; };
+  join.agent.addEventListener('change', asAgent);
+  asAgent();
   join.addEventListener('submit', (e) => {
     e.preventDefault();
     const code = normCode(join.code.value);
     const name = join.name.value.trim();
     if (!code) return join.code.focus();
-    onJoin({ code, name });
+    onJoin({ code, name, ai: join.agent.checked, agentOf: join.agent.checked ? join.agentof.value.trim() : '' });
   });
   create.addEventListener('submit', (e) => {
     e.preventDefault();

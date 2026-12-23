@@ -7,8 +7,9 @@ import { METHODS, methodKind, firstMethod } from './estimate.js';
 import { FLOWS, KINDS, estKind } from './flows.js';
 import { overlapZone } from './layout.js';
 import { uid, clamp, debounce, hash, NAME_MAX } from './util.js';
-import { freshEst, applyEst, enterStep, startEst, estDone, projectEst } from './host-est.js';
+import { freshEst, applyEst, deal, enterStep, startEst, estDone, projectEst } from './host-est.js';
 import { roomDor } from './dor.js';
+import { addLog, projectLog, CHAT_MAX } from './log.js';
 import { saveHosted, sealRoom, newRoomId } from './rooms.js';
 
 export const COLORS = ['#D0643F', '#2F7D6D', '#4A6FD1', '#8C62C9', '#B7861C', '#2E8FB0', '#C24F7E', '#5E8C3A',
@@ -18,11 +19,15 @@ export const REACTIONS = ['👏', '😂', '💡', '❤️', '🤔'];
 const FX = new Set(['cursor', 'drag', 'typing', 'react']);
 const MAX_PEOPLE = 30;
 // Beim Schätzen gibt es keine Zettel: nur diese allgemeinen Nachrichten (plus alles mit „e:“).
-const EST_OK = new Set(['start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
+// Eine KI (Co-Moderator) darf fragen, zusammenfassen und vorschlagen, sonst nichts: keine Karten, Punkte, Haken, Actions und keine fremden Zettel.
+const AI_OK = new Set(['chat', 'typing', 'hand', 'note:add', 'note:edit', 'note:del', 'e:note', 'e:unnote', 'e:peek']);
+const MAX_AI = 3;
+const EST_OK = new Set(['chat', 'kick', 'mark', 'start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
 
 const num = (v) => (Number.isFinite(+v) ? Math.round(clamp(+v, -4000, 8000)) : 0);
 const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const cleanText = (s) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 280);
+const chatText = (s) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, CHAT_MAX);
 const alias = (pid, key) => 'a' + hash(pid + '|' + key).toString(36);
 
 function fresh(code, title, modName, kind, practice) {
@@ -32,6 +37,7 @@ function fresh(code, title, modName, kind, practice) {
     v: 1, code, rid: newRoomId(), title: clean(title, 60) || KINDS[kind].name, createdAt: Date.now(), touchedAt: Date.now(), modPid,
     kind, // retro | est (Schätzen) | decide (Ausrichten)
     practice: practice ? { flow: practice, say: '' } : null, // Proberaum (practice.js): festes Format, wird nie gespeichert
+    names: true, // Beiträge tragen Namen. Fehlt das (Räume von früher), bleiben sie anonym: So wurde dort geschrieben.
     phase: 'lobby', // lobby | retro (= läuft, bei Retro wie beim Schätzen) | ended
     people: {
       [modPid]: { pid: modPid, name: clean(modName, NAME_MAX) || 'Moderation', role: 'mod', color: '#1C1F26', online: true, joinedAt: Date.now(), done: false, hand: 0 },
@@ -42,6 +48,7 @@ function fresh(code, title, modName, kind, practice) {
     timer: { dur: 0, left: 0, endsAt: null, running: false, rang: 0 },
     notes: {}, spotlight: null, actions: [], roti: {},
     zTop: 0, siTop: 0,
+    log: [], logTop: 0, // Chat und Protokoll (log.js)
     est: freshEst(roomDor(), kind),
   };
 }
@@ -52,7 +59,7 @@ export class Host {
     this.state = restore || fresh(code, title, modName, kind, practice);
     this.modPid = this.state.modPid;
     const st = this.state;
-    st.zTop ??= 0; st.siTop ??= 0;
+    st.zTop ??= 0; st.siTop ??= 0; st.log ??= [];
     st.kind ??= 'retro';
     st.rid ??= newRoomId();
     st.touchedAt ??= Date.now();
@@ -71,6 +78,7 @@ export class Host {
     // Läuft der Timer hier noch, wurde der Tab nicht sauber geschlossen (Absturz): Restzeit vom letzten Stand.
     this.pauseTimer(st.touchedAt);
 
+    this.topic = this.topicNow(); // zuletzt vermerktes Thema: Wiederherstellen ist kein neues
     this.conns = new Map(); // Verbindungs-ID -> { pid, seen }
     this.acks = {};
     this.local = null;
@@ -97,7 +105,7 @@ export class Host {
   }
 
   // Raum geht zu: Der Timer pausiert, damit nach der Unterbrechung noch Zeit übrig ist.
-  // Ein beendeter Raum wird zum reinen Ergebnis (ohne Zuordnung, wer was geschrieben hat).
+  // Ein beendeter Raum wird zum reinen Ergebnis (ohne Zuordnung, wer wie gepunktet oder bewertet hat).
   shut() {
     this.pauseTimer();
     sealRoom(this.state);
@@ -148,15 +156,23 @@ export class Host {
     if (typeof m.rid === 'string' && m.rid !== s.rid) { this.t.send(id, { t: 'error', code: 'other' }); return; }
     let p = pid ? s.people[pid] : null;
     if (p && (p.role === 'mod' || p.secret !== m.secret)) { this.t.send(id, { t: 'error', code: 'auth' }); return; }
+    if (p?.out) { this.t.send(id, { t: 'error', code: 'kicked' }); return; }
     if (!p) {
       if (s.phase === 'ended') { this.t.send(id, { t: 'error', code: 'ended' }); return; }
       if (!name) { this.t.send(id, { t: 'error', code: 'name' }); return; }
-      if (Object.values(s.people).filter((x) => x.role === 'part').length >= MAX_PEOPLE) { this.t.send(id, { t: 'error', code: 'full' }); return; }
+      if (Object.values(s.people).filter((x) => x.role === 'part' && !x.out).length >= MAX_PEOPLE) { this.t.send(id, { t: 'error', code: 'full' }); return; }
+      // Eigene Rolle statt Merkmal: Wer „part“ zählt (Stimmen, Fertig, Teilnehmende), zählt die KI nie mit.
+      const role = m.ai === true ? 'ai' : 'part';
+      if (role === 'ai' && Object.values(s.people).filter((x) => x.role === 'ai' && !x.out).length >= MAX_AI) { this.t.send(id, { t: 'error', code: 'full' }); return; }
+      const agentOf = role === 'ai' ? clean(m.for, NAME_MAX) : ''; // für wen sie da ist: Eine KI kommt nie ohne Menschen
+      if (role === 'ai' && !agentOf) { this.t.send(id, { t: 'error', code: 'for' }); return; }
       pid = pid || 'p' + uid(8);
       p = s.people[pid] = {
-        pid, secret: String(m.secret || '').slice(0, 40), name, role: 'part',
+        pid, secret: String(m.secret || '').slice(0, 40), name, role,
         color: COLORS[s.colorIdx++ % COLORS.length], online: true, joinedAt: Date.now(), done: false, hand: 0,
+        ...(agentOf ? { for: agentOf } : {}),
       };
+      if (role === 'ai') this.log({ k: 'ai', by: pid, name });
     }
     for (const [cid, c] of this.conns) if (c.pid === pid && cid !== id) { this.conns.delete(cid); this.t.close(cid); }
     p.online = true;
@@ -176,6 +192,37 @@ export class Host {
     this.changed();
   }
 
+  /**
+   * Jemanden aus dem Raum nehmen. Kein Bann: Mit dem Link geht es als neue Person wieder hinein.
+   * Der Eintrag bleibt (out), damit Beiträge ihren Namen behalten und der alte Browser nicht von selbst zurückkommt.
+   */
+  kick(p) {
+    Object.assign(p, { out: true, online: false, hand: 0, done: false });
+    this.dropOpen(p);
+    for (const [id, c] of this.conns) {
+      if (c.pid !== p.pid) continue;
+      this.conns.delete(id);
+      this.t.send(id, { t: 'error', code: 'kicked' });
+      setTimeout(() => this.t.close(id), 300); // erst die Nachricht ankommen lassen
+    }
+  }
+
+  /** Von der Moderation als KI gekennzeichnet (oder zurück). Ab dann gelten die Rechte der Rolle. */
+  mark(p, on) {
+    if (on) { Object.assign(p, { role: 'ai', marked: true, done: false, watch: false }); this.dropOpen(p); this.log({ k: 'ai', by: p.pid, name: p.name }); }
+    else { p.role = 'part'; delete p.marked; this.state.log = this.state.log.filter((e) => e.k !== 'ai' || e.by !== p.pid); } // war ein Irrtum
+  }
+
+  /** Offene Stimmen und Karten einer Person, die nicht mehr mitzählt. */
+  dropOpen(p) {
+    const s = this.state, step = this.step();
+    // Was noch offen ist, zählt nicht mehr. Abgeschlossene Abstimmungen bleiben, wie sie sind.
+    delete s.votes[p.pid]; delete s.est.votes[p.pid]; delete s.est.peek[p.pid];
+    if (s.phase === 'retro' && step?.type === 'vote') for (const n of Object.values(s.notes)) delete n.dots[p.pid];
+    if (s.phase === 'retro' && step?.type === 'close') delete s.roti[p.pid];
+    if (s.phase === 'retro' && step?.type === 'bucket' && step.mode === 'own') deal(s); // offene Karten an die anderen
+  }
+
   sweep() {
     const now = Date.now();
     // Großzügig: Hintergrund-Tabs pingen u. U. nur einmal pro Minute. Echte Abbrüche meldet der Transport selbst.
@@ -186,8 +233,10 @@ export class Host {
 
   receive(pid, m) {
     if (typeof m.seq === 'number') this.acks[pid] = Math.max(this.acks[pid] || 0, m.seq);
+    if (this.state.people[pid]?.role === 'ai' && !AI_OK.has(m.t)) { this.changed(); return; } // changed: Der Gast bekommt seine Quittung
     if (FX.has(m.t)) return this.fx(pid, m);
     this.apply(pid, m);
+    this.trackTopic();
     this.changed();
   }
 
@@ -224,6 +273,25 @@ export class Host {
     if (anon) out.anon = true;
     for (const [cid, c] of this.conns) if (c.pid && c.pid !== pid) this.t.send(cid, out);
     if (pid !== this.modPid) this.local?.fx(out);
+  }
+
+  /* ---------- Protokoll ---------- */
+
+  log(e) { addLog(this.state, e); }
+
+  // Worum geht es gerade? Item beim Poker und beim Klären, Zettel auf der Bühne. Sonst null.
+  topicNow() {
+    const s = this.state, step = this.step();
+    if (s.phase !== 'retro' || !step) return null;
+    if (estKind(s.kind)) return s.est.current ? { item: s.est.current } : null;
+    return step.type === 'discuss' && s.spotlight ? { note: s.spotlight } : null;
+  }
+
+  trackTopic() {
+    const ref = this.topicNow();
+    if (JSON.stringify(ref) === JSON.stringify(this.topic)) return;
+    this.topic = ref;
+    if (ref) this.log({ k: 'topic', ref });
   }
 
   canMove(pid, n) {
@@ -308,6 +376,12 @@ export class Host {
     const inRetro = s.phase === 'retro' && !!step;
 
     switch (m.t) {
+      case 'chat': {
+        const text = chatText(m.text);
+        // Name dazu: Wer vor dem Start wieder geht, verschwindet aus der Liste, die Nachricht bleibt.
+        if (text && !s.sealed) this.log({ k: 'chat', by: pid, name: me.name, text });
+        break;
+      }
       case 'kind':
         if (mod && s.phase === 'lobby' && !s.practice && KINDS[m.k] && m.k !== s.kind) {
           Object.assign(s, { kind: m.k, votes: {}, revealed: false });
@@ -326,16 +400,22 @@ export class Host {
           Object.assign(s, { phase: 'retro', formatId: m.f, notes: {}, actions: [], roti: {} });
           if (estKind(s.kind)) { s.est.method = m.f; startEst(s); }
           // Wer zum Start nicht (mehr) da ist, verschwindet aus der Liste – kommt er zurück, ist er einfach neu.
-          for (const p of Object.values(s.people)) if (p.role === 'part' && !p.online) delete s.people[p.pid];
+          for (const p of Object.values(s.people)) if (p.role === 'part' && !p.online && !p.out) delete s.people[p.pid];
           this.goto(0);
         }
         break;
       case 'goto': if (mod && inRetro) this.goto(clamp(m.i | 0, 0, fmt.steps.length - 1)); break;
       case 'timer': if (mod && inRetro) this.timer(m.c, m.v); break;
-      case 'end': if (mod && s.phase === 'retro') { s.phase = 'ended'; s.timer.running = false; s.timer.endsAt = null; } break;
-      case 'resume': if (mod && s.phase === 'ended' && !s.sealed) s.phase = 'retro'; break; // „Doch weitermachen“: zurück in den Abschluss
+      case 'end': if (mod && s.phase === 'retro') { this.log({ k: 'end' }); s.phase = 'ended'; s.timer.running = false; s.timer.endsAt = null; } break;
+      case 'resume': if (mod && s.phase === 'ended' && !s.sealed) { s.phase = 'retro'; this.log({ k: 'step', i: s.stepIdx }); } break; // „Doch weitermachen“: zurück in den Abschluss
       case 'done': if (inRetro) me.done = !!m.v; break;
       case 'hand': if (!mod) me.hand = m.v ? (me.hand || Date.now()) : 0; break;
+      case 'kick': { const p = mod && !s.sealed && s.people[m.pid]; if (p && p.role !== 'mod' && !p.out) this.kick(p); break; }
+      case 'mark': {
+        const p = mod && !s.sealed && s.people[m.pid];
+        if (p && !p.out && (m.v ? p.role === 'part' : p.marked)) this.mark(p, !!m.v); // Wer selbst als KI kam, bleibt eine
+        break;
+      }
       case 'lower': if (mod && s.people[m.pid]) s.people[m.pid].hand = 0; break;
 
       case 'note:add': {
@@ -352,6 +432,7 @@ export class Host {
         if (!mod && step.type === 'write' && !zone) break; // beim Schreiben immer in ein Feld
         if (zone && !this.zoneOk(pid, zone)) break;
         s.notes[m.id] = { id: m.id, author: pid, text: cleanText(m.text), x, y, zone, az, stepKey: step.key, at: Date.now(), dots: {}, z: ++s.zTop, in: null, si: 0 };
+        if (!step.focus) this.log({ k: 'act', what: 'sticky', by: pid, ref: { note: m.id } }); // beim stillen Schreiben nie
         break;
       }
       case 'note:edit': {
@@ -416,6 +497,7 @@ export class Host {
         const text = clean(m.text, 200);
         if (text && s.actions.length < 50) {
           s.actions.push({ id: uid(8), text, owner: clean(m.owner, 40), due: clean(m.due, 40), ref: s.notes[m.ref] ? this.root(s.notes[m.ref]).id : null, by: pid, at: Date.now() });
+          this.log({ k: 'act', what: 'action', by: pid, ref: { action: s.actions[s.actions.length - 1].id } });
         }
         break;
       }
@@ -434,6 +516,8 @@ export class Host {
   goto(i) {
     const s = this.state;
     const step = FLOWS[s.formatId].steps[i];
+    const again = s.stepIdx === i && s.log.some((e) => e.k === 'step'); // Klick auf den laufenden Schritt
+    if (!again) { this.log({ k: 'step', i }); this.topic = null; }
     s.stepIdx = i;
     s.spotlight = null;
     for (const p of Object.values(s.people)) p.done = false;
@@ -487,13 +571,24 @@ export class Host {
   flush() {
     const now = Date.now();
     for (const [cid, c] of this.conns) {
-      if (c.pid) this.t.send(cid, { t: 'state', s: project(this.state, c.pid, this.acks[c.pid] || 0), now });
+      if (!c.pid) continue;
+      const s = project(this.state, c.pid, this.acks[c.pid] || 0);
+      // Der Chat wird lang: nur mitschicken, wenn sich für diese Person etwas geändert hat (Gegenstück in session.js).
+      const log = JSON.stringify(s.log);
+      if (c.log === log) delete s.log; else c.log = log;
+      this.t.send(cid, { t: 'state', s, now });
     }
     this.local?.state(project(this.state, this.modPid, this.acks[this.modPid] || 0));
   }
 }
 
-// Die Sicht einer Person auf den Raum. Niemals Autor:innen, niemals fremde Stimmen vor dem Aufdecken.
+/** Von wem ist ein Beitrag? { by: Name, ai? } – leer in Räumen von früher (ohne `names`). */
+export function signed(s, pid) {
+  const p = s.names ? s.people[pid] : null;
+  return p ? { by: p.name, ...(p.role === 'ai' ? { ai: true } : {}) } : {};
+}
+
+// Die Sicht einer Person auf den Raum. Namen an Zetteln erst nach dem stillen Schreiben, niemals fremde Stimmen vor dem Aufdecken.
 export function project(s, viewer, ack) {
   const me = s.people[viewer];
   const isMod = me?.role === 'mod';
@@ -508,10 +603,10 @@ export function project(s, viewer, ack) {
   for (const n of Object.values(s.notes)) for (const [p, c] of Object.entries(n.dots)) usedBy[p] = (usedBy[p] || 0) + c;
   const budget = fmt?.steps[voteIdx]?.dots || 0;
 
-  const people = Object.values(s.people)
+  const people = Object.values(s.people).filter((p) => !p.out)
     .sort((a, b) => a.joinedAt - b.joinedAt)
     .map((p) => ({
-      pid: p.pid, name: p.name, role: p.role, color: p.color, online: p.online, hand: p.hand, watch: !!p.watch,
+      pid: p.pid, name: p.name, role: p.role, color: p.color, online: p.online, hand: p.hand, watch: !!p.watch, ...(p.for ? { for: p.for } : {}), ...(p.marked ? { marked: true } : {}),
       voted: !!s.votes[p.pid],
       done: est ? estDone(s, p, step) : step?.type === 'vote' ? (usedBy[p.pid] || 0) >= step.dots : step?.type === 'close' ? !!s.roti[p.pid] : p.done,
     }));
@@ -530,7 +625,7 @@ export function project(s, viewer, ack) {
       return { id: n.id, x: n.x, y: n.y, az: n.az ?? null, z: n.z || 0, in: n.in || null, si: n.si || 0, zone: n.zone, ghost: true, len: n.text.length, mine: false };
     }
     const total = Object.values(n.dots).reduce((a, b) => a + b, 0);
-    return { id: n.id, x: n.x, y: n.y, az: n.az ?? null, z: n.z || 0, in: n.in || null, si: n.si || 0, zone: n.zone, text: n.text, mine, myDots: n.dots[viewer] || 0, dots: showTotals ? total : null };
+    return { id: n.id, x: n.x, y: n.y, az: n.az ?? null, z: n.z || 0, in: n.in || null, si: n.si || 0, zone: n.zone, text: n.text, mine, ...(focus && n.stepKey === step.key ? {} : signed(s, n.author)), myDots: n.dots[viewer] || 0, dots: showTotals ? total : null };
   });
 
   const rv = Object.values(s.roti);
@@ -540,17 +635,19 @@ export function project(s, viewer, ack) {
   return {
     code: s.code, title: s.title, createdAt: s.createdAt, kind: s.kind, practice: s.practice ? { ...s.practice } : null,
     phase: s.phase, formatId: s.formatId, stepIdx: s.stepIdx,
-    est: est ? projectEst(s, viewer, isMod) : null,
-    me: viewer, isMod,
-    people,
+    est: est ? projectEst(s, viewer, isMod, signed) : null,
+    me: viewer, isMod, isAi: me?.role === 'ai',
+    people, names: !!s.names,
+    gone: Object.values(s.people).filter((p) => p.out).map((p) => ({ pid: p.pid, name: p.name, color: p.color })), // entfernt: nur für Namen an Beiträgen
     revealed: s.revealed,
     votes: { mine: s.votes[viewer] || null, count: parts.filter((p) => p.voted).length, of: parts.length, tally },
     timer: { ...s.timer },
     notes,
     spotlight: step?.type === 'discuss' ? s.spotlight : null,
     dots: { budget, used: usedBy[viewer] || 0 },
-    actions: s.actions.map((a) => ({ id: a.id, text: a.text, owner: a.owner, due: a.due, ref: a.ref, mine: a.by === viewer })),
+    actions: s.actions.map((a) => ({ id: a.id, text: a.text, owner: a.owner, due: a.due, ref: a.ref, mine: a.by === viewer, ...signed(s, a.by) })),
     roti: { mine: s.roti[viewer] || 0, count: rv.length, avg: rv.length ? rv.reduce((a, b) => a + b, 0) / rv.length : 0, dist },
+    log: projectLog(s, viewer, signed),
     ack: ack || 0,
   };
 }

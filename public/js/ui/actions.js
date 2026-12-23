@@ -3,13 +3,13 @@
 import { FORMATS, zoneOf, icon } from '../formats.js';
 import { stacks, stackText } from '../stacks.js';
 import { esc, field } from '../util.js';
-import { choice } from './common.js';
+import { choice, byline, flash } from './common.js';
 
 const short = (t, n) => (t.length > n ? t.slice(0, n) + '…' : t);
 
 export function actionsScreen(el, ctx) {
   el.innerHTML = `
-  <main class="acts">
+  <div class="acts">
     <header class="acts-head">
       <span class="eyebrow acts-step"></span>
       <h1 class="acts-title"></h1>
@@ -35,7 +35,7 @@ export function actionsScreen(el, ctx) {
         <ul class="act-list"></ul>
       </section>
     </div>
-  </main>`;
+  </div>`;
 
   const q = (s) => el.querySelector(s);
   const form = q('.act-form');
@@ -95,7 +95,7 @@ export function actionsScreen(el, ctx) {
       return `<li class="topic${ref === n.id ? ' on' : ''}${k ? ' has' : ''}">
         <span class="t-rank">${n.dots > 0 ? i + 1 : '·'}</span>
         <div class="t-body">
-          <div class="t-texts${texts.length > 1 ? ' stack' : ''}">${texts.map((x) => `<p>${esc(x.text)}</p>`).join('')}</div>
+          <div class="t-texts${texts.length > 1 ? ' stack' : ''}">${texts.map((x) => `<p>${esc(x.text)}${byline(x) ? ` <span class="by">${byline(x)}</span>` : ''}</p>`).join('')}</div>
           <span class="t-meta">${z ? `<span class="ztag tone-${z.tone}">${esc(z.label)}</span>` : ''}${texts.length > 1 ? `<span class="t-stack">${icon('stack')} ${texts.length}</span>` : ''}${n.dots > 0 ? `<span class="t-dots">● ${n.dots}</span>` : ''}${k ? `<span class="t-linked">${icon('check')} ${k} Action${k > 1 ? 's' : ''}</span>` : ''}</span>
         </div>
         <button class="t-derive" data-derive="${n.id}" title="Action daraus ableiten">${step.type === 'actions' ? 'Ableiten' : ''} ${icon('arrow')}</button>
@@ -111,13 +111,14 @@ export function actionsScreen(el, ctx) {
   function renderActions() {
     const html = v.actions.length ? v.actions.map((a) => {
       const r = groupOf(a.ref);
-      return `<li class="act${a.mine ? ' mine' : ''}">
+      return `<li class="act${a.mine ? ' mine' : ''}" data-act="${a.id}">
         <span class="a-box">${icon('check')}</span>
         <div class="a-body">
           <p>${esc(a.text)}</p>
           <span class="a-meta">
             ${a.owner ? `<span class="chip">${icon('user')}${esc(a.owner)}</span>` : '<span class="chip warn">Wer?</span>'}
             ${a.due ? `<span class="chip">${icon('clock')}${esc(a.due)}</span>` : ''}
+            ${byline(a) ? `<span class="by">notiert von ${byline(a)}</span>` : ''}
             ${r ? `<span class="a-ref">↳ ${esc(short(stackText(r.items), 60))}</span>` : ''}
           </span>
         </div>
@@ -126,7 +127,7 @@ export function actionsScreen(el, ctx) {
     }).join('') : '<li class="empty">Noch keine Actions. Fang klein an.</li>';
     if (html !== sig.acts) { sig.acts = html; q('.act-list').innerHTML = html; }
     q('.cnt').textContent = v.actions.length ? `· ${v.actions.length}` : '';
-    owner.set([...v.people.map((p) => p.name), 'Alle']);
+    owner.set([...v.people.filter((p) => p.role !== 'ai').map((p) => p.name), 'Alle']);
   }
 
   return {
@@ -142,6 +143,14 @@ export function actionsScreen(el, ctx) {
       if (ref && !groupOf(ref)) setRef(null);
       renderTopics();
       renderActions();
+    },
+    /** Zu einer Action springen (Link im Chat). false: steht hier nicht. */
+    show(to) {
+      const li = to.action && q(`[data-act="${to.action}"]`);
+      if (!li) return false;
+      li.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      flash(li);
+      return true;
     },
   };
 }

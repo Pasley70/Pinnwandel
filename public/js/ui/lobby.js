@@ -3,12 +3,12 @@
 import { FORMATS, FORMAT_ORDER, icon, levelDots } from '../formats.js';
 import { KINDS, KIND_ORDER } from '../flows.js';
 import { esc, avatar, copyText } from '../util.js';
-import { toast } from './common.js';
+import { toast, aiTagFor, kickBtn, agentInvite } from './common.js';
 import { howButton, openAbout } from './about.js';
 
 export function lobbyScreen(el, ctx) {
   el.innerHTML = `
-  <main class="lobby">
+  <div class="lobby">
     <div class="lobby-main">
       <header class="lobby-head">
         <span class="eyebrow lb-eye"></span>
@@ -27,7 +27,7 @@ export function lobbyScreen(el, ctx) {
         <p class="who-empty" hidden>Noch leer hier. Die anderen holen sicher noch Kaffee.</p>
       </section>
     </aside>
-  </main>`;
+  </div>`;
 
   const q = (s) => el.querySelector(s);
   const sig = {};
@@ -58,7 +58,7 @@ export function lobbyScreen(el, ctx) {
       winners = max > 0 ? FORMAT_ORDER.filter((id) => tally[id].length === max) : [];
       total = FORMAT_ORDER.reduce((a, id) => a + tally[id].length, 0);
     }
-    const s = JSON.stringify([v.isMod, v.votes.mine, tally]);
+    const s = JSON.stringify([v.isMod, v.isAi, v.votes.mine, tally]);
     if (s === sig.cards) return;
     sig.cards = s;
     const box = q('.fcards');
@@ -83,7 +83,7 @@ export function lobbyScreen(el, ctx) {
         ${mine ? `<span class="fc-badge">${icon('check')} Deine Wahl</span>` : ''}`;
       const cls = `fcard${mine ? ' chosen' : ''}${win ? ' win' : ''}`;
       if (!v.isMod) {
-        return `<button class="${cls}" style="--i:${i}" data-vote="${id}" ${tally ? 'disabled' : ''} aria-pressed="${mine}">${inner}</button>`;
+        return `<button class="${cls}" style="--i:${i}" data-vote="${id}" ${tally || v.isAi ? 'disabled' : ''} aria-pressed="${mine}">${inner}</button>`;
       }
       const primary = win || (winners.length !== 1 && i === 0);
       return `<div class="${cls} mod" style="--i:${i}">${inner}
@@ -120,7 +120,7 @@ export function lobbyScreen(el, ctx) {
       q('.lobby-title').textContent = v.title;
       q('.lobby-sub').textContent = v.isMod
         ? (v.revealed ? 'Das Team hat gewählt. Du entscheidest.' : v.practice ? 'Das Team wählt ein Format.' : 'Teile den Code. Das Team wählt ein Format.')
-        : (v.revealed ? 'Das Ergebnis ist da.' : 'Welches Format heute? Wähl eine Karte.');
+        : v.isAi ? 'Das Team wählt ein Format.' : (v.revealed ? 'Das Ergebnis ist da.' : 'Welches Format heute? Wähl eine Karte.');
       cards(v, prev);
       bar(v);
       who(v);
@@ -146,7 +146,7 @@ export function whoRenderer(q, tag = () => '') {
     const html = ppl.map((p) => `
       <li class="${known.has(p.pid) ? '' : 'pop'}${p.online ? '' : ' off'}">
         ${avatar(p)}<span class="nm">${esc(p.name)}${p.pid === v.me ? ' <em>du</em>' : ''}</span>
-        ${p.role === 'mod' ? '<span class="tag">Moderation</span>' : !p.online ? '<span class="tag">offline</span>' : tag(p, v)}
+        ${p.role === 'mod' ? '<span class="tag">Moderation</span>' : !p.online ? '<span class="tag">offline</span>' : p.role === 'ai' ? aiTagFor(p) : tag(p, v)}${kickBtn(v, p)}
       </li>`).join('');
     if (html !== sig) {
       sig = html;
@@ -172,13 +172,15 @@ export function inviteRenderer(q, ctx) {
   return (v) => {
     if (!v.isMod || done) return;
     if (v.practice) {
-      if (say === v.practice.say) return;
-      say = v.practice.say;
+      const now = v.practice.say + agentInvite(v, ctx.inviteLink);
+      if (say === now) return;
+      say = now;
       box.hidden = false;
       box.innerHTML = `
         <span class="eyebrow">${icon('spark')} Probier mal</span>
-        <p class="inv-say" aria-live="polite">${esc(say)}</p>
-        <p class="inv-valid">${icon('users')}<span>Dein Team ist erfunden. In echt stehen hier Code und Link zum Einladen.</span></p>`;
+        <p class="inv-say" aria-live="polite">${esc(v.practice.say)}</p>
+        <p class="inv-valid">${icon('users')}<span>Dein Team ist erfunden. In echt stehen hier Code und Link zum Einladen.</span></p>
+        ${agentInvite(v, ctx.inviteLink)}`;
       return;
     }
     done = true;
