@@ -69,7 +69,7 @@ export function estMarkdown(v) {
   for (const p of d.parts) {
     out += p.title ? `\n### ${p.title}\n\n${p.stats}\n\n` : '\n';
     if (d.isW) {
-      out += '| # | Key | Titel | Nutzen | Zeit | Risiko & Chancen | CoD | Größe | WSJF | WSJF-Rang |\n|---|---|---|---|---|---|---|---|---|---|\n';
+      out += '| # | Key | Titel | Nutzen | Zeitkritikalität | Risikoabbau & Chancen | Cost of Delay | Jobgröße | WSJF | WSJF-Rang |\n|---|---|---|---|---|---|---|---|---|---|\n';
       for (const r of p.rows) out += `| ${r.pos} | ${md(r.key)} | ${md(r.title)} | ${r.wsjf.show.bv} | ${r.wsjf.show.tc} | ${r.wsjf.show.rr} | ${num(r.wsjf.cod)} | ${r.wsjf.show.size} | ${num(r.wsjf.score)} | ${r.wsjf.rank ?? ''} |\n`;
     } else {
       out += `| # | Key | Titel | ${d.isD ? 'Status' : d.estHead} | Reife | Notizen |\n|---|---|---|---|---|---|\n`;
@@ -119,7 +119,7 @@ export function estHtml(v) {
   for (const p of d.parts) {
     if (p.title) o.push(`<h3>${esc(p.title)}</h3>`, `<p><strong>${esc(p.stats)}</strong></p>`);
     if (d.isW) {
-      o.push('<table><thead><tr><th>#</th><th>Key</th><th>Titel</th><th>Nutzen</th><th>Zeit</th><th>Risiko &amp; Chancen</th><th>CoD</th><th>Größe</th><th>WSJF</th><th>WSJF-Rang</th></tr></thead><tbody>');
+      o.push('<table><thead><tr><th>#</th><th>Key</th><th>Titel</th><th>Nutzen</th><th>Zeitkritikalität</th><th>Risikoabbau &amp; Chancen</th><th>Cost of Delay</th><th>Jobgröße</th><th>WSJF</th><th>WSJF-Rang</th></tr></thead><tbody>');
       for (const r of p.rows) o.push(`<tr><td>${r.pos}</td><td>${esc(r.key)}</td><td>${esc(r.title)}</td><td>${r.wsjf.show.bv}</td><td>${r.wsjf.show.tc}</td><td>${r.wsjf.show.rr}</td><td>${num(r.wsjf.cod)}</td><td>${r.wsjf.show.size}</td><td><strong>${num(r.wsjf.score)}</strong></td><td>${r.wsjf.rank ?? ''}</td></tr>`);
     } else {
       o.push(`<table><thead><tr><th>#</th><th>Key</th><th>Titel</th><th>${d.isD ? 'Status' : d.estHead}</th><th>Reife</th><th>Fehlt laut DoR</th><th>Notizen</th></tr></thead><tbody>`);
@@ -182,7 +182,7 @@ export function estCsv(v) {
   const d = digest(v);
   const c = (x) => { const s = String(x ?? ''); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const cut = d.cut !== null;
-  const headCols = ['Rang', ...(cut ? ['Über dem Strich'] : []), 'Key', 'Titel', 'Typ', ...(d.isW ? ['WSJF-Rang', 'Nutzen', 'Zeitkritikalität', 'Risiko & Chancen', 'Cost of Delay', 'Jobgröße', 'WSJF'] : [d.estHead, ...(d.isV ? ['Nächster Schritt'] : []), 'Status']), ...(d.brief ? d.brief.fields.map((b) => b.name) : []), 'Jira-Schätzung', 'Reife', 'Fehlt laut DoR', 'Notizen'];
+  const headCols = ['Rang', ...(cut ? ['Über dem Strich'] : []), 'Key', 'Titel', 'Typ', ...(d.isW ? ['WSJF-Rang', 'Nutzen', 'Zeitkritikalität', 'Risikoabbau & Chancen', 'Cost of Delay', 'Jobgröße', 'WSJF'] : [d.estHead, ...(d.isV ? ['Nächster Schritt'] : []), 'Status']), ...(d.brief ? d.brief.fields.map((b) => b.name) : []), 'Jira-Schätzung', 'Reife', 'Fehlt laut DoR', 'Notizen'];
   const lines = [headCols.map(c).join(';')];
   for (const r of d.rows) {
     const w = r.wsjf;

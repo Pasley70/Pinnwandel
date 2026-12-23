@@ -1377,24 +1377,26 @@ select.pick:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4
 .frac b { padding: 2px 8px; font-size: 14px; font-weight: 650; }
 .frac b:first-child { border-bottom: 2px solid var(--ink); }
 .rk-formula em { font-style: normal; font-size: 14px; color: var(--ink-3); }
+.frac i { font-style: normal; font-weight: 500; color: var(--ink-3); }
 .rk-key:empty { display: none; }
+.rk .rk-note { margin-top: 8px; font-size: 14px; color: var(--ink-3); }
 .rk-panel { padding: 8px; }
 .rk-wrap { overflow: auto; }
 .rk-table { width: 100%; border-collapse: collapse; }
-.rk-table th { padding: 10px; text-align: left; white-space: nowrap; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
-.rk-table td { padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: middle; }
+.rk-table th { padding: 10px 8px; text-align: left; vertical-align: bottom; line-height: 1.3; hyphens: manual; font-size: 12.5px; font-weight: 650; color: var(--ink-3); }
+.rk-table td { padding: 8px; border-top: 1px solid var(--line); vertical-align: middle; }
 .rk-table tr.top td { background: var(--surface-2); }
 .rk-table tr.inc td { color: var(--ink-3); }
-.rk-n { width: 40px; font: 800 17px var(--display); color: var(--ink-3); }
+.rk-n { width: 30px; font: 800 17px var(--display); color: var(--ink-3); }
 .rk-table tr.top .rk-n { color: var(--accent); }
-.rk-item { min-width: 280px; }
+.rk-item { min-width: 240px; }
 .rk-open { display: flex; align-items: center; gap: 8px; text-align: left; font-weight: 600; }
 .rk-open > span:last-child { line-height: 1.35; }
 .rk-open:hover > span:last-child { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
 .rk-table td.cod b, .rk-table td.ws b { font: 750 16px var(--display); }
-.rk-table td.ws { min-width: 150px; white-space: nowrap; }
+.rk-table td.ws { min-width: 124px; white-space: nowrap; }
 .rk-v { font-weight: 650; }
-.ws-bar { display: inline-block; width: 72px; height: 8px; margin-right: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; vertical-align: middle; }
+.ws-bar { display: inline-block; width: 60px; height: 8px; margin-right: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; vertical-align: middle; }
 .ws-bar i { display: block; height: 100%; width: var(--w); border-radius: 99px; background: var(--ink-3); animation: grow 1s var(--ease) both; }
 .rk-table tr.top .ws-bar i { background: var(--accent); }
 .rk-table .empty { text-align: center; color: var(--ink-3); padding: 24px; }

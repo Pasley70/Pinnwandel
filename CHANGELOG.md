@@ -6,12 +6,22 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 ## [Unveröffentlicht]
 
 ### Geändert
+- WSJF: Die Regie führt klarer durch jede Spalte. Erst legen alle still, was sie kennen. Der Rest und alles mit ⚑ kommt
+  gemeinsam dran.
 - Besprechen (⚑) in WSJF und Bucket System: Mehrere können eine Karte markieren, ihre Namen stehen daran. Zurücknehmen
   kann jede:r nur die eigene Fahne. Die Moderation hakt mit „Besprochen“ ab.
 - Startseite: „Deine Räume“ zeigt je Raum, wie viele Teilnehmende dabei waren.
 - Raum betreten: Am Namen steht jetzt „optional Rolle, Team“. Namen dürfen 40 statt 24 Zeichen lang sein.
+- WSJF: Die Spalten heißen überall gleich: Nutzen, Zeitkritikalität, Risikoabbau & Chancen, Jobgröße. Vorher standen dort
+  auch „Zeit“, „Risiko & Chancen“ und „Größe“. Auch die Spalten im Export heißen jetzt so.
+- WSJF: Beim Bewerten steht, was in die kleinste Stufe gehört und ob die Spalte zum Cost of Delay zählt. Die Rangfolge
+  zeigt den Cost of Delay in der Formel und erklärt, dass er berechnet wird.
+- WSJF mit mehreren Teams: Die Regie fragt in Rangfolge und Abschluss nach Zuarbeit, Vorarbeit und frei werdender Zeit.
+  Ein Tipp für die Moderation: zu Beginn klären, wer für welches Team spricht.
 
 ### Behoben
+- WSJF-Rangfolge: Die Tabelle ist schmaler, lange Überschriften brechen um. In üblichen Fensterbreiten bleibt der
+  Scrollbalken darunter weg.
 - Vorbereitung: Unter der Startleiste liegt kein Streifen in Hintergrundfarbe mehr. Er schnitt den Schatten und die
   Karten darunter ab.
 

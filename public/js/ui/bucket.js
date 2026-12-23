@@ -4,7 +4,7 @@
 
 import { icon } from '../formats.js';
 import { esc, avatar } from '../util.js';
-import { METHODS, bucketsOf, numOf, sumOf, dimOf, isNumericScale } from '../estimate.js';
+import { METHODS, bucketsOf, numOf, sumOf, dimOf, WSJF_DIMS, isNumericScale } from '../estimate.js';
 import { itemPanel, itemById, keyTag, typeName, matBadge, short } from './estparts.js';
 import { typeTone } from '../estimate.js';
 import { toast } from './common.js';
@@ -211,7 +211,7 @@ export function bucketScreen(el, ctx) {
       const warn = !isPile && b.v === '1' && dim() !== 'est' && !list.length && e.items.some((i) => valOf(i) !== null);
       return `<section class="bk-col${isPile ? ' pile' : ''}${b?.extra ? ' extra' : ''}${warn ? ' need' : ''}" data-b="${isPile ? '' : esc(b.v)}">
         <header class="bk-ch">${head}</header>${b?.limit ? `<p class="bk-limit">${esc(b.limit)}</p>` : ''}
-        <div class="bk-cards">${list.map(card).join('')}${warn ? '<p class="bk-need">Kleinstes Item hierher</p>' : ''}</div>
+        <div class="bk-cards">${list.map(card).join('')}${warn ? `<p class="bk-need">${esc(dimOf(dim())?.need || '')}</p>` : ''}</div>
       </section>`;
     };
     const html = col(null, pile) + buckets.map((b) => col(b, by.get(b.v))).join('');
@@ -231,7 +231,7 @@ export function bucketScreen(el, ctx) {
       sum !== null && placed ? `<span class="chip">Σ ${String(sum).replace('.', ',')}</span>` : '',
       step.mode === 'own' && mineAll.length ? `<span class="chip ${mineLeft ? 'warn' : 'ok'}">${mineLeft ? `Deine Karten: noch ${mineLeft}` : `${icon('check')} Alle deine Karten liegen`}</span>` : '',
       ['own', 'all'].includes(step.mode) && dim() === 'est' ? `<span class="chip">${icon('eyeoff')} Still sein</span>` : '',
-      dim() !== 'est' ? `<span class="chip">Kleinstes = ${esc(buckets[0].label)}</span>` : '',
+      dim() !== 'est' ? `<span class="chip">Kleinste Stufe = ${esc(buckets[0].label)}</span>` : '',
       e.items.some((i) => i.hot) ? `<span class="chip hotc">${icon('flag')} ${e.items.filter((i) => i.hot).length} zu besprechen</span>` : '',
     ].filter(Boolean).join('');
     if (sig.meta !== chips) { sig.meta = chips; q('.bk-meta').innerHTML = chips; }
@@ -291,7 +291,7 @@ export function bucketScreen(el, ctx) {
       const m = METHODS[v.formatId];
       step = m.steps[v.stepIdx];
       const d = dimOf(step.dim);
-      q('.bk-step').textContent = `${v.stepIdx + 1}/${m.steps.length} · ${m.name}${d ? ' · Spalte ' + (['bv', 'tc', 'rr', 'size'].indexOf(step.dim) + 1) + '/4' : ''}`;
+      q('.bk-step').textContent = `${v.stepIdx + 1}/${m.steps.length} · ${m.name}${d ? ` · Spalte ${WSJF_DIMS.indexOf(d) + 1}/${WSJF_DIMS.length} · ${d.cod ? 'zählt zum' : 'teilt den'} Cost of Delay` : ''}`;
       q('.bk-title h1').textContent = d ? d.name : step.title;
       // Moderation bekommt eigene Worte, wenn sie anders handelt (Anker legen, festlegen) – außer sie hat selbst Karten.
       const own = step.mode === 'own' && v.est.items.some((i) => i.mine);

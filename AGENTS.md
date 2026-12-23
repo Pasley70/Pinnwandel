@@ -52,6 +52,7 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 | Planning Poker deckt mit Namen auf, anonym ist eine Option. | Ausreißer erklären ihre Karte. Die Ausnahme gilt nur für Karten, nie für Notizen. |
 | Im Bucket System tragen Karten den Namen der Person, die sie legt. | Karten legen ist keine Urheberschaft einer Notiz. |
 | Wer eine Karte mit ⚑ zum Besprechen markiert, steht mit Namen daran. | Wer etwas anders sieht, begründet es, wie beim Planning Poker. Gilt für Karten, nie für Notizen. |
+| Anweisungen zum Ablauf gibt die Moderation, die Regie erinnert sie daran. Keine Sperren und keine doppelten Hinweise auf dem Board. | Der Fluss soll nicht stocken, und niemand liest dasselbe zweimal. |
 | Namen und Item-Titel sind frei wählbar („Kim, Team A“, „[Team A] …“). Kein Code und kein Text leitet daraus Regeln ab, auch nicht für Rolle, Team oder Zuarbeit. | Jede:r schreibt etwas anderes. Klarheit entsteht im Gespräch, nicht durch Bürokratie. |
 | WSJF: Skalen-Optionen ändern nur die Skala. | Aufbau, Moderationstexte und Einstellungen passen zu jeder Skala. |
 | Einstiegshilfen (Proberaum, Vorschau) sind für die Moderation. | Die Moderation führt das Team. Mehr Lesestoff macht es nicht besser. |

@@ -2,8 +2,8 @@
 
 import { icon } from '../formats.js';
 import { esc } from '../util.js';
-import { METHODS, WSJF_DIMS, wsjfScale, wsjfLabel, wsjfRanking } from '../estimate.js';
-import { itemPanel, itemById, keyTag, typeBadge, modal } from './estparts.js';
+import { METHODS, WSJF_DIMS, COD_SUM, dimOf, wsjfScale, wsjfLabel, wsjfRanking } from '../estimate.js';
+import { itemPanel, itemById, keyTag, typeBadge, typeName, modal } from './estparts.js';
 
 const fmt = (n) => (n === null || n === undefined ? '–' : String(n).replace('.', ','));
 
@@ -13,7 +13,8 @@ export function rankScreen(el, ctx) {
     <header class="acts-head">
       <span class="eyebrow rk-step"></span>
       <h1>Rangfolge</h1>
-      <p class="rk-formula"><span>WSJF</span> = <span class="frac"><b>Nutzen + Zeit + Risiko & Chancen</b><b>Jobgröße</b></span><em>Höchster Wert zuerst.</em><em class="rk-key"></em></p>
+      <p class="rk-formula"><span>WSJF</span> = <span class="frac"><b>Cost of Delay <i>(${esc(COD_SUM)})</i></b><b>Jobgröße</b></span><em>Höchster Wert zuerst.</em><em class="rk-key"></em></p>
+      <p class="rk-note"></p>
     </header>
     <section class="panel rk-panel"><div class="rk-wrap"><table class="rk-table"></table></div></section>
   </main>`;
@@ -49,17 +50,20 @@ export function rankScreen(el, ctx) {
       const lab = (x) => wsjfLabel(v.est, x);
       // Einfache Skala: Umrechnung einmal bei der Formel zeigen, damit die Rechnung nachvollziehbar bleibt.
       q('.rk-key').textContent = sc.labels ? sc.values.map((x) => `${lab(x)} = ${x}`).join(' · ') : '';
+      q('.rk-note').textContent = `Der Cost of Delay ist die Summe der drei Werte davor.${edit ? ' Er rechnet mit, wenn du einen davon änderst.' : ''}`;
+      const mixed = new Set(rows.map((r) => typeName(r.it))).size > 1; // Typ nur, wenn die Liste gemischt ist (wie im Abschluss)
+      const sumOf3 = (r) => (r.cod === null ? 'Es fehlt noch ein Wert' : `${WSJF_DIMS.filter((d) => d.cod).map((d) => `${d.name} ${r.it.wsjf[d.id]}`).join(' + ')} = ${fmt(r.cod)}`);
       const cell = (it, d) => edit
-        ? `<select data-w="${it.id}|${d}" aria-label="${esc(d)}"><option value="">–</option>${sc.values.map((x) => `<option value="${x}" ${it.wsjf[d] === x ? 'selected' : ''}>${esc(lab(x))}</option>`).join('')}</select>`
+        ? `<select data-w="${it.id}|${d}" aria-label="${esc(dimOf(d).name)}"><option value="">–</option>${sc.values.map((x) => `<option value="${x}" ${it.wsjf[d] === x ? 'selected' : ''}>${esc(lab(x))}</option>`).join('')}</select>`
         : `<span class="rk-v">${it.wsjf[d] === null ? '–' : esc(lab(it.wsjf[d]))}</span>`;
       const html = `
-        <thead><tr><th>#</th><th>Item</th>${WSJF_DIMS.slice(0, 3).map((d) => `<th title="${esc(d.q)}">${esc(d.short)}</th>`).join('')}<th class="cod">CoD</th><th title="${esc(WSJF_DIMS[3].q)}">Größe</th><th class="ws">WSJF</th></tr></thead>
+        <thead><tr><th>#</th><th>Item</th>${WSJF_DIMS.slice(0, 3).map((d) => `<th title="${esc(d.q)}">${esc(d.head || d.name)}</th>`).join('')}<th class="cod" title="${esc(COD_SUM)}">Cost\u00A0of Delay</th><th title="${esc(WSJF_DIMS[3].q)}">${esc(WSJF_DIMS[3].head)}</th><th class="ws">WSJF</th></tr></thead>
         <tbody>${rows.map((r) => `
           <tr class="${r.rank && r.rank <= 3 ? 'top' : ''}${r.score === null ? ' inc' : ''}">
             <td class="rk-n">${r.rank ?? '·'}</td>
-            <td class="rk-item"><button class="rk-open" data-open="${r.it.id}">${typeBadge(r.it)}${keyTag(r.it)}<span>${esc(r.it.title)}</span></button></td>
+            <td class="rk-item"><button class="rk-open" data-open="${r.it.id}">${mixed ? typeBadge(r.it) : ''}${keyTag(r.it)}<span>${esc(r.it.title)}</span></button></td>
             ${['bv', 'tc', 'rr'].map((d) => `<td>${cell(r.it, d)}</td>`).join('')}
-            <td class="cod"><b>${fmt(r.cod)}</b></td>
+            <td class="cod" title="${esc(sumOf3(r))}"><b>${fmt(r.cod)}</b></td>
             <td>${cell(r.it, 'size')}</td>
             <td class="ws"><span class="ws-bar"><i style="--w:${r.score ? Math.round((r.score / max) * 100) : 0}%"></i></span><b>${fmt(r.score)}</b></td>
           </tr>`).join('') || '<tr><td colspan="8" class="empty">Keine Items.</td></tr>'}</tbody>`;

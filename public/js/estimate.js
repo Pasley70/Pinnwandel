@@ -195,12 +195,21 @@ export function wsjfLabel(cfg, v) {
   const sc = wsjfScale(cfg);
   return sc.labels?.[sc.values.indexOf(v)] ?? v;
 }
+//   Eine Spalte heißt überall gleich: Schritt, Board, Tabelle, Formel, Regeln, Export.
+//   head = der Name mit erlaubten Umbrüchen für schmale Tabellenköpfe
+//   cod  = zählt zum Cost of Delay. low = was in die kleinste Stufe gehört, need = dasselbe kurz, solange sie leer ist
 export const WSJF_DIMS = [
-  { id: 'bv', short: 'Nutzen', name: 'Nutzen für Kunde & Geschäft', q: 'Wie wertvoll ist das für Nutzer:innen und fürs Geschäft?' },
-  { id: 'tc', short: 'Zeit', name: 'Zeitkritikalität', q: 'Verliert es an Wert, wenn es später kommt? Gibt es feste Termine?' },
-  { id: 'rr', short: 'Risiko & Chancen', name: 'Risiko senken & Chancen öffnen', q: 'Senkt es Risiken oder macht es Neues möglich?' },
-  { id: 'size', short: 'Größe', name: 'Jobgröße', q: 'Wie groß ist der Aufwand – im Vergleich?' },
+  { id: 'bv', name: 'Nutzen', cod: true, q: 'Wie wertvoll ist das für Nutzer:innen und fürs Geschäft?',
+    low: 'Der kleinste Nutzen kommt in die kleinste Stufe.', need: 'Kleinster Nutzen hierher', cue: 'Nur diese Spalte. Andere Werte ausblenden.', tip: 'Business Owner und PM haben hier das letzte Wort.' },
+  { id: 'tc', name: 'Zeitkritikalität', head: 'Zeit\u00ADkritikalität', cod: true, q: 'Wie dringend ist es? Verliert es an Wert, wenn es später kommt?',
+    low: 'Was am ehesten warten kann, kommt in die kleinste Stufe.', need: 'Was am ehesten warten kann, hierher', cue: 'Dringlichkeit, nicht Dauer. Gibt es feste Termine?' },
+  { id: 'rr', name: 'Risikoabbau & Chancen', head: 'Risikoabbau &\u00A0Chancen', cod: true, q: 'Wie stark senkt es Risiken oder macht Neues möglich?',
+    low: 'Was hier am wenigsten bringt, kommt in die kleinste Stufe.', need: 'Was hier am wenigsten bringt, hierher', cue: 'Hoch heißt: senkt viel Risiko oder öffnet viele Chancen. Nicht: ist riskant.' },
+  { id: 'size', name: 'Jobgröße', head: 'Job\u00ADgröße', cod: false, q: 'Wie groß ist der Aufwand im Vergleich?',
+    low: 'Das kleinste Item kommt in die kleinste Stufe.', need: 'Kleinstes Item hierher', cue: 'Aufwand, nicht Dauer. Relativ zueinander.', tip: 'Liegt schon eine Schätzung vor? Als Anhalt nutzen.' },
 ];
+/** „Nutzen + Zeitkritikalität + Risikoabbau & Chancen“ */
+export const COD_SUM = WSJF_DIMS.filter((d) => d.cod).map((d) => d.name).join(' + ');
 export const dimOf = (id) => WSJF_DIMS.find((d) => d.id === id) || null;
 
 export const DEFAULT_CFG = { method: 'poker', scale: 'fib', range: [0, 6], wsjfScale: 'safe', extras: { unsure: true, big: true, coffee: true, oneway: true }, named: true, modVotes: false, timebox: 3 };
@@ -303,7 +312,7 @@ export const VERDICT = {
   none: { t: 'Keine Karten', s: 'Niemand hat gewählt.' },
 };
 
-/** WSJF = Cost of Delay / Jobgröße. Cost of Delay = Nutzen + Zeitkritikalität + Risiko & Chancen. */
+/** WSJF = Cost of Delay / Jobgröße. Cost of Delay = Summe der drei Spalten davor (COD_SUM), nie von Hand gesetzt. */
 export function wsjfOf(w) {
   const [bv, tc, rr, size] = ['bv', 'tc', 'rr', 'size'].map((k) => numOf(w?.[k]));
   const cod = bv !== null && tc !== null && rr !== null ? bv + tc + rr : null;
@@ -355,7 +364,7 @@ export function sliceStats(items, cfg, methodId) {
     tooBig: fit ? vals.filter((v) => v === EXTRAS.big.v).length : 0,
     // ohne eine einzige Zahl kein „Σ 0“
     sum: numeric && nums.length ? Math.round(nums.reduce((a, b) => a + b, 0) * 10) / 10 : null,
-    unit: isW ? 'Größe' : graded ? 'Stufe' : numeric ? 'SP' : '',
+    unit: isW ? 'Jobgröße' : graded ? 'Stufe' : numeric ? 'SP' : '',
     agents: isH ? items.filter((i) => card(i.est) && i.est !== '0').length : 0,
     oneway: isH ? items.filter((i) => i.oneway && card(i.est)).length : 0,
     backed: isV ? items.filter((i) => card(i.est) && +i.est >= 2).length : 0,
@@ -384,7 +393,7 @@ export function sliceText(st) {
   if (st.learn) warns.push(`${st.learn} erst lernen`);
   if (st.drop) warns.push(`${st.drop} ✕ Lassen`);
   if (st.noCheck) warns.push(`${st.noCheck} ${st.miss}`);
-  if (st.noNum) warns.push(st.isFit ? `${st.noNum} offen` : `${st.noNum} ohne ${{ SP: 'Punkte', Stufe: 'Stufe' }[st.unit] || 'Größe'}`);
+  if (st.noNum) warns.push(st.isFit ? `${st.noNum} offen` : `${st.noNum} ohne ${{ SP: 'Punkte', Stufe: 'Stufe', Jobgröße: 'Jobgröße' }[st.unit] || 'Größe'}`);
   if (st.notReady) warns.push(`${st.notReady} ${st.nrLabel}`);
   return { main: main.join(' · '), warns };
 }
@@ -476,11 +485,13 @@ const BUCKET = (x) => ({ type: 'bucket', dim: 'est', ...x });
 const DIM = (id, min) => {
   const d = dimOf(id);
   return BUCKET({
-    key: id, dim: id, mode: 'all', title: d.short, min, q: d.q,
-    hint: `${d.q} Kleinstes Item in die kleinste Stufe, die anderen im Vergleich.`,
-    cue: id === 'size'
-      ? ['Aufwand, nicht Dauer. Relativ zueinander.', 'Das kleinste Item bekommt die kleinste Stufe.', 'Liegt schon eine Schätzung vor? Als Anhalt nutzen.']
-      : ['Nur diese Spalte. Andere Werte ausblenden.', 'Alle dürfen schieben. Dann gemeinsam prüfen.', id === 'bv' ? 'Business Owner und PM haben hier das letzte Wort.' : 'Uneinig? Kurz begründen, dann entscheiden.'],
+    key: id, dim: id, mode: 'all', title: d.name, min, q: d.q,
+    hint: `${d.q} ${d.low}`,
+    cue: [d.cue,
+      'Zum Einstieg gern ein bekanntes Item gemeinsam legen. Dann still: Jede:r legt, was er oder sie gut kennt.',
+      'Bleibt etwas liegen? Vorlesen und gemeinsam legen.',
+      'Dann die Karten mit ⚑: Wer sie gesetzt hat, begründet. Ergebnis als Notiz, dann „Besprochen“.',
+      ...(d.tip ? [d.tip] : [])],
   });
 };
 
@@ -536,16 +547,19 @@ export const METHODS = {
   wsjf: {
     id: 'wsjf', name: 'WSJF', alias: 'Weighted Shortest Job First', level: 3, levelLabel: 'Anspruchsvoll', scope: 'Epics & Features', pace: '≈ 45–90 min',
     tagline: 'Was bringt pro Aufwand am meisten – und was kostet uns Warten?',
-    about: 'Cost of Delay geteilt durch Jobgröße. Wir schätzen Spalte für Spalte relativ: Nutzen, Zeitkritikalität, Risiko & Chancen, Größe. Das kleinste Item jeder Spalte bekommt die kleinste Stufe. Am Ende steht eine Reihenfolge.',
-    rules: ['Eine Spalte nach der anderen – nicht Item für Item.', 'Relativ schätzen: Das kleinste Item bekommt die kleinste Stufe.', 'In jeder Spalte ist die kleinste Stufe besetzt.', 'Cost of Delay = Nutzen + Zeit + Risiko & Chancen.', 'WSJF = Cost of Delay ÷ Größe. Höchster Wert zuerst.'],
-    modTips: ['Für Epics, Features und Enabler – nicht für einzelne Stories.', 'Die richtigen Leute holen: Business Owner, PM, Architektur.', 'Größe ist Aufwand, nicht Dauer. Vorhandene Schätzungen helfen.', 'Das Ergebnis ist Diskussionsgrundlage, kein Urteil.', 'Nach SAFe (Scaled Agile Framework).'],
+    about: 'Cost of Delay geteilt durch Jobgröße. Cost of Delay heißt: Was kostet uns Warten? Er ist die Summe aus Nutzen, Zeitkritikalität sowie Risikoabbau & Chancen. Diese drei und die Jobgröße schätzen wir Spalte für Spalte, relativ zueinander. Den Rest rechnet Pinnwandel.',
+    rules: ['Eine Spalte nach der anderen – nicht Item für Item.', 'Relativ schätzen: In jeder Spalte liegt mindestens ein Item auf der kleinsten Stufe.', 'Erst legt jede:r still, was er oder sie gut kennt. Den Rest und alles mit ⚑ besprechen wir gemeinsam.', 'Verschieben geht jederzeit, wenn wir uns einig sind.', `Cost of Delay = ${COD_SUM}.`, 'WSJF = Cost of Delay ÷ Jobgröße. Höchster Wert zuerst.'],
+    modTips: ['Für Epics, Features und Enabler – nicht für einzelne Stories.', 'Die richtigen Leute holen: Business Owner, PM, Architektur.', 'Mehrere Teams dabei? Klärt zu Beginn kurz, wer für welches Team spricht.', 'Größe ist Aufwand, nicht Dauer. Vorhandene Schätzungen helfen.', 'Das Ergebnis ist Diskussionsgrundlage, kein Urteil.', 'Nach SAFe (Scaled Agile Framework).'],
     steps: [
-      RULES({ min: 5, cue: ['Ziel nennen: Reihenfolge für Epics/Features.', 'Die vier Spalten kurz erklären.', 'In jeder Spalte die kleinste Stufe besetzen. Relativ!'] }),
+      RULES({ min: 5, cue: ['Ziel nennen: Reihenfolge für Epics/Features.', 'Die vier Spalten kurz erklären: drei ergeben den Cost of Delay, die vierte teilt ihn.', 'Zeigen: Karte anklicken. Beschreibung zum Nachlesen, Reife bei Zweifeln, Notizen fürs Ergebnis, ⚑ zum Besprechen.'] }),
       DIM('bv', 10), DIM('tc', 8), DIM('rr', 8), DIM('size', 10),
       { key: 'rank', type: 'rank', title: 'Rangfolge', min: 8,
-        hint: 'WSJF = Cost of Delay ÷ Größe. Passt die Reihenfolge?',
-        cue: ['Top 3 laut vorlesen. Passt das Bauchgefühl?', 'Überraschungen anschauen, nicht wegdiskutieren.', 'Werte nachjustieren nur mit Begründung.'] },
-      CLOSE(),
+        hint: 'WSJF = Cost of Delay ÷ Jobgröße. Passt die Reihenfolge?',
+        cue: ['Top 3 laut vorlesen. Passt das Bauchgefühl?', 'Überraschungen anschauen, nicht wegdiskutieren.', 'Werte nachjustieren nur mit Begründung. Cost of Delay und WSJF rechnen mit.', 'Braucht ein Epic andere Teams? Können alle Beteiligten jetzt damit anfangen?', 'Wartet ein wichtiges Epic auf Vorarbeit? Ziehen wir sie vor?'] },
+      CLOSE({ cue: ['Zusammenfassen: geschätzt, offen, nicht bereit.', 'Reihenfolge ziehen. Strich setzen: Was nehmen wir uns vor?',
+        'Ein Team kann noch nicht? Was müsste vorher fertig sein? Sonst rückt das Epic nach unten.',
+        'Rutscht ein Epic unter den Strich: Wer gewinnt dadurch Zeit? Welchem Epic hilft das?',
+        'Vor der Abstimmung: Trägt jedes beteiligte Team, was über dem Strich steht?', 'Offene Fragen: wer klärt was bis wann?'] }),
     ],
     art: ART.wsjf,
   },

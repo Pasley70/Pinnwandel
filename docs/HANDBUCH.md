@@ -153,7 +153,7 @@ Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für 
 |---|---|---|---|---|
 | ●○○ | **Planning Poker** | Stories | ≈ 3 min pro Item | Regeln · Schätzen (pro Item) · Abschluss |
 | ●●○ | **Bucket System** (oder Magic Estimation) | viele Items | ≈ 20–100 Items/h | Regeln · Anker · Einsortieren · Gegenprüfen · Klären · Abschluss |
-| ●●● | **WSJF** (Weighted Shortest Job First) | Epics, Features, Enabler | ≈ 45–90 min | Regeln · Nutzen · Zeit · Risiko & Chancen · Größe · Rangfolge · Abschluss |
+| ●●● | **WSJF** (Weighted Shortest Job First) | Epics, Features, Enabler | ≈ 45–90 min | Regeln · Nutzen · Zeitkritikalität · Risikoabbau & Chancen · Jobgröße · Rangfolge · Abschluss |
 | ●○○ | **Reife-Check** (Definition of Ready) | Stories & Epics | ≈ 3 min pro Item | Regeln · Prüfen (pro Item) · Abschluss |
 
 - **Planning Poker:** Item vorstellen, alle wählen geheim eine Karte, gemeinsam aufdecken.
@@ -174,15 +174,38 @@ Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für 
   direkt die Notizen. Wer eine Karte nicht schieben darf, erfährt beim Versuch, warum
   (z. B. „Die Moderation legt die Anker“).
 - **WSJF:** Das Eimer-Board als Erweiterung des Bucket Systems – eine Spalte pro Runde
-  (Nutzen, Zeitkritikalität, Risiko & Chancen, Jobgröße). Zwei Skalen stehen zur Wahl:
+  (Nutzen, Zeitkritikalität, Risikoabbau & Chancen, Jobgröße). Zwei Skalen stehen zur Wahl:
   - **Klassisch:** SAFe-Skala 1, 2, 3, 5, 8, 13, 20.
   - **Einfach:** T-Shirt-Größen XS, S, M, L, XL. Gerechnet wird mit 1, 2, 3, 5, 8; die Umrechnung steht bei der Rangliste.
     Bei der Jobgröße ist XL die Grenze: füllt den ganzen Zeitraum (z. B. PI oder Quartal) oder mehr.
     Solche Items später schneiden. Welcher Zeitraum gilt, klärt die Runde zu Beginn im Gespräch.
 
   Ablauf und Rechnung sind bei beiden gleich.
+
+  **Ablauf in jeder Spalte.** Die Regie führt die Moderation durch vier Punkte. Gesperrt ist nichts, das Team kann
+  jederzeit legen und in Absprache verschieben.
+  1. Zum Einstieg gern ein bekanntes Item gemeinsam legen.
+  2. Still: Jede:r legt die Items, die er oder sie gut kennt.
+  3. Was liegen bleibt, liest die Moderation vor. Die Runde legt es gemeinsam.
+  4. Karten mit ⚑ besprechen.
+
   Die Regie warnt, solange in einer Spalte die kleinste Stufe leer ist. Danach die Rangliste:
-  Cost of Delay = Nutzen + Zeit + Risiko, WSJF = CoD ÷ Größe. Die Moderation kann Werte dort noch nachjustieren.
+  WSJF = Cost of Delay ÷ Jobgröße. Der Cost of Delay ist die Summe aus Nutzen, Zeitkritikalität sowie Risikoabbau &
+  Chancen. Er wird immer berechnet und lässt sich nicht direkt setzen. Die Moderation kann die vier geschätzten Werte
+  dort noch nachjustieren, Cost of Delay und WSJF rechnen mit.
+
+  | Spalte | Nach SAFe | Hohe Stufe heißt |
+  |---|---|---|
+  | Nutzen | User-Business Value | bringt viel |
+  | Zeitkritikalität | Time Criticality | ist dringend (nicht: dauert lange) |
+  | Risikoabbau & Chancen | Risk Reduction / Opportunity Enablement | senkt viel Risiko oder macht Neues möglich (nicht: ist riskant) |
+  | Jobgröße | Job Size | viel Aufwand |
+
+  **Mehrere Teams:** WSJF schlägt eine Reihenfolge vor. Ob ein Epic mit Zuarbeit anfangen kann, entscheiden alle
+  beteiligten Teams. Die Regie hat dafür Fragen in den Schritten Rangfolge und Abschluss. Über dem Strich steht nur, was
+  alle mittragen. Wer für welches Team spricht, klärt die Runde zu Beginn. Im Namen ist Platz für Rolle und Team, wer
+  mag (höchstens 40 Zeichen). Die Schreibweise ist frei, Pinnwandel leitet daraus nichts ab.
+  Dasselbe gilt für Titel: „[Team A] …“ bleibt stehen, wie es aus Jira kommt.
 - **Besprechen mit ⚑** (Bucket System und WSJF): Karte anklicken, „Besprechen“. Das geht beim Legen und Gegenprüfen.
   - Mehrere können dieselbe Karte markieren. Die Namen stehen im Detail und als Hinweis am ⚑, ab zwei Personen mit Anzahl.
   - Jede:r nimmt nur die eigene Fahne zurück („Hat sich erledigt“).
