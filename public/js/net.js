@@ -9,6 +9,7 @@
 
 import { PEER_OPTIONS, PEERJS_URLS, ID_PREFIX, ICE_SERVERS, ICE_URL, NS } from './config.js';
 import { uid } from './util.js';
+import { pack, unpacker } from './parts.js';
 
 export function getMode() {
   return new URLSearchParams(location.search).get('net') === 'local' ? 'local' : 'peer';
@@ -176,6 +177,7 @@ async function peerHost(code, { onPhase = noop } = {}) {
       // Erster Versuch mit Plan B: Scheitert er, versucht es der Gast gleich über den Umweg – kein Alarm.
       const quiet = meta.fallback === true;
       let opened = false, failed = false;
+      const whole = unpacker();
       // Kommt die Verbindung nicht zustande, erfährt es die Moderation – sonst wartet der Gast im Stillen.
       const fail = () => {
         if (opened || failed) return;
@@ -186,13 +188,13 @@ async function peerHost(code, { onPhase = noop } = {}) {
       const slow = setTimeout(fail, (viaRelay ? LIMIT.relay : LIMIT.direct) + 5000);
       const gone = () => { if (!opened) return fail(); if (conns.delete(id)) t.onClose(id); };
       conn.on('open', () => { opened = true; clearTimeout(slow); conns.set(id, conn); t.onConnect(id); });
-      conn.on('data', (d) => { if (conns.has(id)) t.onData(id, d); });
+      conn.on('data', (d) => { const m = conns.has(id) && whole(d); if (m) t.onData(id, m); });
       conn.on('close', gone);
       conn.on('error', gone);
       conn.on('iceStateChanged', (s) => { if (s === 'failed' || s === 'closed') gone(); });
     });
 
-    t.send = (id, m) => { const c = conns.get(id); if (c?.open) { try { c.send(m); } catch { /* Kanal zu */ } } };
+    t.send = (id, m) => { const c = conns.get(id); if (c?.open) { try { for (const x of pack(m)) c.send(x); } catch { /* Kanal zu */ } } };
     t.close = (id) => { const c = conns.get(id); conns.delete(id); try { c?.close(); } catch { /* egal */ } };
     t.destroy = () => { clearTimeout(again); try { peer.destroy(); } catch { /* egal */ } };
   });
@@ -252,6 +254,7 @@ async function peerClient(code, { onPhase = noop, name = '', signal } = {}) {
       else if (canRelay) metadata.fallback = true; // scheitert es, kommt gleich ein zweiter Versuch
       const c = peer.connect(hostId(code), { reliable: true, serialization: 'json', metadata });
       conn = c;
+      const whole = unpacker();
       const mine = () => c === conn; // Ereignisse eines aufgegebenen Versuchs zählen nicht
       // Antwort der Moderation da → Raum gefunden, jetzt läuft die Suche nach einem Weg.
       const answered = () => {
@@ -268,7 +271,7 @@ async function peerClient(code, { onPhase = noop, name = '', signal } = {}) {
         onPhase('join');
         resolve(t);
       });
-      c.on('data', (d) => { if (mine()) t.onData(d); });
+      c.on('data', (d) => { const m = mine() && whole(d); if (m) t.onData(m); });
       c.on('close', () => { if (mine()) lost(); });
       c.on('error', () => { if (mine()) lost(); });
       c.on('iceStateChanged', (s) => {
@@ -295,7 +298,7 @@ async function peerClient(code, { onPhase = noop, name = '', signal } = {}) {
       enter('room', 'nohost');
       dial();
     });
-    t.send = (m) => { if (conn?.open) { try { conn.send(m); } catch { /* Kanal zu */ } } };
+    t.send = (m) => { if (conn?.open) { try { for (const x of pack(m)) conn.send(x); } catch { /* Kanal zu */ } } };
     t.destroy = () => { closed = true; clearTimeout(timer); try { peer.destroy(); } catch { /* egal */ } };
   });
 }

@@ -8,6 +8,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 ### Geändert
 - WSJF: Die Regie sagt beim Nutzen klarer, dass Dringlichkeit und Aufwand erst später dran sind.
 
+### Behoben
+- Große Räume: Ab etwa 26 Items oder 74 Zetteln wurde der Stand zu groß für eine einzelne Nachricht, und Gäste konnten die
+  Verbindung verlieren. Er wird jetzt in Teilen verschickt.
+
 ## [0.16.0] – 2026-12-23
 
 WSJF lässt sich üben, die Begriffe sind klarer, und wer eine Karte besprechen will, steht mit Namen daran.
