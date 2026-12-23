@@ -35,7 +35,7 @@ function makeItem(x, order) {
     id: uid(8), key: line(x.key, 40), title: line(x.title, 200) || 'Ohne Titel', type,
     desc: text(x.desc, 3000), ac: text(x.ac, 2000), sp: line(x.sp, 10), status: line(x.status, 30), prio: line(x.prio, 20), parent: line(x.parent, 120),
     kind: x.kind === 'epic' || x.kind === 'story' ? x.kind : EPIC_TYPES.test(type) ? 'epic' : 'story',
-    order, est: null, state: 'open', rounds: 0, owner: null, moves: 0, hot: false, anchor: false, oneway: false,
+    order, est: null, state: 'open', rounds: 0, owner: null, moves: 0, hot: false, flags: [], anchor: false, oneway: false,
     wsjf: { bv: null, tc: null, rr: null, size: null }, dor: {}, notes: [],
     brief: {}, // Steckbrief (Übergabe) oder Wette (Wert-Check), Felder laut briefOf(Methode)
   };
@@ -100,7 +100,7 @@ function deal(s, all = false) {
 export function startEst(s) {
   const e = s.est;
   Object.assign(e, { current: null, round: 1, revealed: false, votes: {}, peek: {}, rank: null, cut: null });
-  for (const it of Object.values(e.items)) Object.assign(it, { owner: null, moves: 0, hot: false });
+  for (const it of Object.values(e.items)) Object.assign(it, { owner: null, moves: 0, hot: false, flags: [] });
 }
 
 export function applyEst(h, pid, m) {
@@ -237,14 +237,18 @@ export function applyEst(h, pid, m) {
       // Gegenprüfen: Wandert eine Karte zum zweiten Mal, bekommt sie ein ⚑ (hot).
       if (step.flagMoves && prev !== null && !mod) { it.moves++; if (it.moves >= 2) it.hot = true; }
       if (step.mode === 'clarify' && mod && it.hot) {
-        it.hot = false;
+        it.hot = false; it.flags = [];
         if (e.current === it.id) e.current = sorted(e).find((i) => i.hot)?.id || null;
       }
       break;
     }
     case 'e:hot':
       if (it && run && (mod || (step.type === 'bucket' && ['all', 'own'].includes(step.mode)))) {
-        it.hot = !!m.v;
+        // Mehrere können dieselbe Karte markieren, jede:r nimmt nur die eigene Fahne zurück. „Besprochen“ sagt die Moderation, dann sind alle weg.
+        const rest = (it.flags || []).filter((f) => f.pid !== pid);
+        if (m.v) it.flags = [...rest, { pid, dim: step.dim || null }];
+        else it.flags = mod ? [] : rest;
+        it.hot = !!m.v || (!mod && it.hot && (it.flags.length > 0 || it.moves >= 2)); // zweimal verschoben: bleibt, bis es besprochen ist
         if (!it.hot && e.current === it.id) e.current = sorted(e).find((i) => i.hot)?.id || null;
         if (it.hot && step.mode === 'clarify' && !e.current) e.current = it.id;
       }
@@ -327,7 +331,7 @@ export function projectEst(s, viewer, isMod) {
     const full = isMod || heavy.has(it.id);
     return {
       id: it.id, key: it.key, title: it.title, type: it.type, kind: it.kind, sp: it.sp, status: it.status, prio: it.prio, parent: it.parent,
-      order: it.order, est: it.est, state: it.state, rounds: it.rounds, moves: it.moves, hot: it.hot, anchor: it.anchor, oneway: !!it.oneway,
+      order: it.order, est: it.est, state: it.state, rounds: it.rounds, moves: it.moves, hot: it.hot, flags: (it.flags || []).map((f) => ({ ...f })), anchor: it.anchor, oneway: !!it.oneway,
       mine: it.owner === viewer, owned: !!it.owner, owner: it.owner, // Bucket: wer die Karte legt (Name steht auf der Karte)
       wsjf: { ...it.wsjf }, dor: { ...it.dor }, brief: { ...(it.brief || {}) },
       notes: it.notes.map((n) => ({ id: n.id, text: n.text, mine: n.by === viewer })),

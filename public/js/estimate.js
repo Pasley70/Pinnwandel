@@ -523,7 +523,7 @@ export const METHODS = {
         cue: ['Auf jeder Karte steht, wer sie legt. Still einsortieren.', 'Unklar? Ab nach „?“. Nicht grübeln.', 'Neue Leute da? Karten neu verteilen.'] }),
       BUCKET({ key: 'check', mode: 'all', title: 'Gegenprüfen', min: 8, flagMoves: true,
         hint: 'Alles anschauen. Was falsch liegt, still verschieben. Ab dem zweiten Verschieben bekommt die Karte ein ⚑.',
-        cue: ['Jede:r darf jede Karte schieben. Still.', 'Wandert eine Karte zweimal, bekommt sie ein ⚑.', 'Ein ⚑ setzen geht auch im Detail: „Besprechen“.'] }),
+        cue: ['Jede:r darf jede Karte schieben. Still.', 'Wandert eine Karte zweimal, bekommt sie ein ⚑.', 'Uneinig? Karte anklicken, „Besprechen“. Der Name steht dann an der Karte.'] }),
       BUCKET({ key: 'clarify', mode: 'clarify', title: 'Klären', min: 10,
         hint: 'Karten mit ⚑ nacheinander besprechen. Die Moderation legt fest.',
         hintMod: 'Karten mit ⚑ nacheinander auf die Bühne holen, besprechen, festlegen.',

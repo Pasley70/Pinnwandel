@@ -46,7 +46,7 @@ export function estStatus(v, st) {
       const placed = items.filter((i) => val(i) !== null).length;
       const hot = items.filter((i) => i.hot).length;
       if (st.mode === 'clarify') return hot ? `${hot} mit ⚑ · noch zu klären` : 'Keine Karte mehr mit ⚑';
-      if (st.dim !== 'est') return `${placed}/${n} gelegt${placed && !items.some((i) => val(i) === '1') ? ` · noch kein${wsjfScale(e).labels ? '' : 'e'} ${wsjfLabel(e, '1')}!` : ''}`;
+      if (st.dim !== 'est') return `${placed}/${n} gelegt${placed && !items.some((i) => val(i) === '1') ? ` · noch kein${wsjfScale(e).labels ? '' : 'e'} ${wsjfLabel(e, '1')}!` : ''}${hot ? ` · ${hot} mit ⚑` : ''}`;
       return `${placed}/${n} gelegt${hot ? ` · ${hot} mit ⚑` : ''}`;
     }
     case 'rank': return `${items.filter((i) => wsjfOf(i.wsjf).score !== null).length}/${n} vollständig`;
@@ -69,7 +69,7 @@ export function estReady(v, st) {
       if (st.mode === 'anchor') return items.some((i) => val(i) !== null);
       if (st.mode === 'clarify') return !items.some((i) => i.hot);
       if (st.mode === 'own') return items.every((i) => val(i) !== null);
-      if (st.dim !== 'est') return items.every((i) => val(i) !== null) && items.some((i) => val(i) === '1'); // kleinste Stufe besetzt
+      if (st.dim !== 'est') return items.every((i) => val(i) !== null) && items.some((i) => val(i) === '1') && !items.some((i) => i.hot); // kleinste Stufe besetzt, alles besprochen
       return false; // Gegenprüfen hat kein messbares Ende: Da zählt die Zeit
     }
     default: return false;
@@ -104,7 +104,7 @@ export function modal({ title, wide = false, onClose } = {}) {
 const para = (t) => esc(t).replace(/\n/g, '<br>');
 
 /**
- * Item-Detail. opts.canDor(v) – darf diese Person Kriterien abhaken?  opts.tab – Start-Reiter.
+ * Item-Detail. opts.dorHint – ein Satz über der Checkliste.  opts.canDor(v) – darf diese Person Kriterien abhaken?  opts.tab – Start-Reiter.
  * update(it, v) zeichnet nur, was sich geändert hat.
  */
 export function itemPanel(ctx, opts = {}) {
@@ -126,7 +126,7 @@ export function itemPanel(ctx, opts = {}) {
     <div class="ipane" data-pane="notes">
       <ul class="inotes"></ul>
       <form class="inote-form" autocomplete="off">
-        <textarea ${field('text')} rows="2" maxlength="280" placeholder="Was fehlt? Was ist offen? Wer klärt es?"></textarea>
+        <textarea ${field('text')} rows="2" maxlength="280" placeholder="Was haben wir geklärt? Was ist offen? Wer kümmert sich?"></textarea>
         <button class="btn sm primary" type="submit">${icon('plus')} Notiz</button>
       </form>
       <p class="inote-foot">${icon('lock')} Notizen sind anonym. Sie bleiben hier und gehen nicht zurück nach Jira.</p>
@@ -227,7 +227,7 @@ export function itemPanel(ctx, opts = {}) {
     const m = maturity(it, dor);
     const crit = critsFor(dor, it.kind);
     const dis = canDor ? '' : 'disabled';
-    const dorHtml = `
+    const dorHtml = `${opts.dorHint ? `<p class="dor-hint">${esc(opts.dorHint)}</p>` : ''}
       <div class="dor-top">${matBadge(it, dor)}
         <span class="seg sm" role="group" aria-label="Checkliste">
           <button data-kind="story" class="${it.kind !== 'epic' ? 'on' : ''}" ${dis}>Story</button><button data-kind="epic" class="${it.kind === 'epic' ? 'on' : ''}" ${dis}>Epic / Feature</button>

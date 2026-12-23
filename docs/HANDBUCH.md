@@ -167,7 +167,7 @@ Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für 
   die sie legt, die eigenen tragen zusätzlich „du“. Danach darf jede:r jede Karte verschieben – still.
   Die Namen verschwinden dann wieder: Ab hier gehört jede Karte allen.
   Wandert eine Karte zweimal, bekommt sie ein ⚑ und kommt im Schritt „Klären“ auf die Bühne;
-  dort legt die Moderation fest. Ein ⚑ setzen geht auch von Hand („Besprechen – das sehe ich anders“).
+  dort legt die Moderation fest. Ein ⚑ setzen geht auch von Hand, siehe „Besprechen mit ⚑“.
   Unklares nach „?“, Riesiges nach „∞“.
   Zeichen auf den Karten (mit Legende über dem Board): farbiger Punkt = Reife laut DoR,
   ⚑ = zu besprechen, Notiz-Symbol mit Zahl = Notizen, ⚓ = Anker. Auf der Bühne öffnet ein Knopf
@@ -183,6 +183,20 @@ Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für 
   Ablauf und Rechnung sind bei beiden gleich.
   Die Regie warnt, solange in einer Spalte die kleinste Stufe leer ist. Danach die Rangliste:
   Cost of Delay = Nutzen + Zeit + Risiko, WSJF = CoD ÷ Größe. Die Moderation kann Werte dort noch nachjustieren.
+- **Besprechen mit ⚑** (Bucket System und WSJF): Karte anklicken, „Besprechen“. Das geht beim Legen und Gegenprüfen.
+  - Mehrere können dieselbe Karte markieren. Die Namen stehen im Detail und als Hinweis am ⚑, ab zwei Personen mit Anzahl.
+  - Jede:r nimmt nur die eigene Fahne zurück („Hat sich erledigt“).
+  - Wer markiert hat, begründet. Das Ergebnis kommt als Notiz ans Item. Dann drückt die Moderation „Besprochen“,
+    und alle Fahnen dieser Karte sind weg.
+  - Bei WSJF bleibt eine offene Fahne in der nächsten Spalte stehen. Im Detail steht dann, aus welcher Spalte sie kommt.
+  - Notizen bleiben anonym. Beim Beenden werden die Namen an den Fahnen gelöscht.
+
+  | Im Item-Detail | Wofür |
+  |---|---|
+  | Beschreibung | Nachlesen, worum es geht. |
+  | Reife | Nur bei Zweifeln: Ist das Item klar genug zum Schätzen? |
+  | Notizen | Ergebnis einer Besprechung, offene Fragen. |
+  | Besprechen (⚑) | Ich sehe es anders oder habe eine Frage. |
 - **Reife-Check:** Item für Item gegen die DoR prüfen – je Kriterium erfüllt / fehlt / trifft nicht zu,
   Fehlendes als Notiz.
 

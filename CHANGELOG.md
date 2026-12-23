@@ -6,6 +6,8 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 ## [Unveröffentlicht]
 
 ### Geändert
+- Besprechen (⚑) in WSJF und Bucket System: Mehrere können eine Karte markieren, ihre Namen stehen daran. Zurücknehmen
+  kann jede:r nur die eigene Fahne. Die Moderation hakt mit „Besprochen“ ab.
 - Startseite: „Deine Räume“ zeigt je Raum, wie viele Teilnehmende dabei waren.
 - Raum betreten: Am Namen steht jetzt „optional Rolle, Team“. Namen dürfen 40 statt 24 Zeichen lang sein.
 

@@ -27,7 +27,7 @@ export function bucketScreen(el, ctx) {
 
   const q = (s) => el.querySelector(s);
   const side = q('.bk-side');
-  const panel = itemPanel(ctx, { canDor: (v) => v.isMod || v.phase === 'retro' });
+  const panel = itemPanel(ctx, { canDor: (v) => v.isMod || v.phase === 'retro', dorHint: 'Ist das Item klar genug zum Schätzen? Nur bei Zweifeln durchgehen.' });
   q('.bk-side-body').appendChild(panel.el);
   const sig = {};
   const pending = new Map(); // id -> { b, seq, at }
@@ -41,6 +41,13 @@ export function bucketScreen(el, ctx) {
   };
   const canMove = (it) => v.phase === 'retro' && (step.mode === 'all' || v.isMod || (step.mode === 'own' && it.mine));
   const personOf = (pid) => v.people.find((p) => p.pid === pid) || null;
+
+  // Wer möchte die Karte besprechen? Bei WSJF mit Spalte, wenn die Fahne aus einer anderen stammt.
+  const flagNames = (it) => it.flags.map((f) => {
+    const d = f.dim !== dim() && dimOf(f.dim);
+    return `${f.pid === v.me ? 'du' : personOf(f.pid)?.name || 'jemand'}${d ? ` (${d.name})` : ''}`;
+  }).join(' · ');
+  const flagText = (it) => (it.flags.length ? `Besprechen: ${flagNames(it)}` : it.moves >= 2 ? 'Zu besprechen: mehrmals verschoben' : 'Zu besprechen');
 
   // Warum lässt sich die Karte nicht schieben? Einmal pro Versuch sagen, nicht bei jedem Zucken.
   function whyNot(it) {
@@ -138,7 +145,7 @@ export function bucketScreen(el, ctx) {
     const b = e.target.closest('button');
     if (!b || !v) return;
     if (b.hasAttribute('data-close-side')) closeDetail();
-    else if (b.dataset.hot) { ctx.send({ t: 'e:hot', id: b.dataset.hot, v: b.dataset.on === '1' }); if (b.dataset.on === '1') toast('⚑ gesetzt. Die Karte wird beim Klären besprochen.'); }
+    else if (b.dataset.hot) { ctx.send({ t: 'e:hot', id: b.dataset.hot, v: b.dataset.on === '1' }); if (b.dataset.on === '1') toast('⚑ gesetzt. Dein Name steht jetzt an der Karte.'); }
     else if (b.dataset.final !== undefined) place(v.est.current, b.dataset.final === '' ? null : b.dataset.final);
     else if (b.dataset.stage) ctx.send({ t: 'e:pick', id: b.dataset.stage });
     else if (b.dataset.open) openDetail(b.dataset.open, b.dataset.tab);
@@ -176,8 +183,8 @@ export function bucketScreen(el, ctx) {
     const other = step.mode === 'own' && it.owned && !it.mine && valOf(it) === null;
     const cls = `bc t-${typeTone(typeName(it))}${mov ? ' movable' : ''}${it.mine && step.mode === 'own' ? ' mine' : ''}${it.hot ? ' hot' : ''}${other ? ' other' : ''}${it.id === v.est.current && step.mode === 'clarify' ? ' now' : ''}${pending.has(it.id) ? ' pend' : ''}`;
     const n = it.notes.length;
-    return `<div class="${cls}" data-id="${it.id}" tabindex="0" role="button" aria-label="${esc(it.key ? it.key + ' ' : '')}${esc(it.title)}${it.hot ? ', zu besprechen' : ''}${n ? `, ${n} ${n === 1 ? 'Notiz' : 'Notizen'}` : ''}">
-      <div class="bc-top">${keyTag(it)}${matBadge(it, v.est.dor, true)}<span class="bc-ic">${it.hot ? `<span class="bc-hot" title="Zu besprechen">${icon('flag')}</span>` : ''}${n ? `<span class="bc-n" title="${n} ${n === 1 ? 'Notiz' : 'Notizen'}">${icon('note')}${n}</span>` : ''}${it.anchor && dim() === 'est' ? '<span class="bc-anchor" title="Anker">⚓</span>' : ''}</span></div>
+    return `<div class="${cls}" data-id="${it.id}" tabindex="0" role="button" aria-label="${esc(it.key ? it.key + ' ' : '')}${esc(it.title)}${it.hot ? `, ${esc(flagText(it))}` : ''}${n ? `, ${n} ${n === 1 ? 'Notiz' : 'Notizen'}` : ''}">
+      <div class="bc-top">${keyTag(it)}${matBadge(it, v.est.dor, true)}<span class="bc-ic">${it.hot ? `<span class="bc-hot" title="${esc(flagText(it))}">${icon('flag')}${it.flags.length > 1 ? it.flags.length : ''}</span>` : ''}${n ? `<span class="bc-n" title="${n} ${n === 1 ? 'Notiz' : 'Notizen'}">${icon('note')}${n}</span>` : ''}${it.anchor && dim() === 'est' ? '<span class="bc-anchor" title="Anker">⚓</span>' : ''}</span></div>
       <p class="bc-t">${esc(short(it.title, 110))}</p>
       ${who(it) ? `<div class="bc-foot">${who(it)}</div>` : ''}
     </div>`;
@@ -235,6 +242,7 @@ export function bucketScreen(el, ctx) {
       dim() === 'est' && has((i) => i.anchor) ? '<span><b>⚓</b> Anker</span>' : '',
       has((i) => i.hot) || ['all', 'clarify'].includes(step.mode) ? `<span class="lg-hot">${icon('flag')} zu besprechen</span>` : '',
       has((i) => i.notes.length) ? `<span>${icon('note')} Notizen</span>` : '',
+      ['own', 'all'].includes(step.mode) ? '<span>Karte anklicken: Details, Notizen, Besprechen</span>' : '',
     ].filter(Boolean).join('');
     if (sig.leg !== leg) { sig.leg = leg; q('.bk-legend').innerHTML = leg; }
   }
@@ -254,7 +262,7 @@ export function bucketScreen(el, ctx) {
         <div class="bs-row"><div class="bs-t">${keyTag(it)} <b>${esc(it.title)}</b></div>
           <span class="bs-btns">${it.notes.length ? `<button class="btn sm" data-open="${it.id}" data-tab="notes">${icon('note')} ${it.notes.length} ${it.notes.length === 1 ? 'Notiz' : 'Notizen'}</button>` : ''}
           <button class="btn sm" data-open="${it.id}">${icon('eye')} Details</button></span></div>
-        <p class="bs-now">Liegt gerade in <b>${esc(valOf(it) ?? 'Offen')}</b>${it.moves ? ` · ${it.moves}× verschoben` : ''}</p>
+        <p class="bs-now">Liegt gerade in <b>${esc(valOf(it) ?? 'Offen')}</b>${it.moves ? ` · ${it.moves}× verschoben` : ''}${it.flags.length ? ` · ${icon('flag')} ${esc(flagNames(it))}` : ''}</p>
         ${v.isMod ? `<div class="pk-accept"><span class="pa-l">Festlegen:</span>${bucketsOf(e, dim()).map((b) => `<button class="vchip${valOf(it) === b.v ? ' sug' : ''}" data-final="${esc(b.v)}">${esc(b.v)}</button>`).join('')}
           <button class="btn ghost sm" data-hot="${it.id}" data-on="0">So lassen</button></div>` : '<p class="muted">Begründen, zuhören. Die Moderation legt fest.</p>'}`;
     if (sig.stage !== html) { sig.stage = html; st.innerHTML = html; }
@@ -266,7 +274,14 @@ export function bucketScreen(el, ctx) {
     if (!it) { closeDetail(); return; }
     panel.update(it, v);
     const canFlag = v.phase === 'retro' && (v.isMod || ['all', 'own'].includes(step.mode));
-    const foot = canFlag ? `<button class="btn ${it.hot ? '' : 'ghost'}" data-hot="${it.id}" data-on="${it.hot ? '0' : '1'}">${icon('flag')} ${it.hot ? '⚑ entfernen' : 'Besprechen – das sehe ich anders'}</button>` : '';
+    const btn = (on, label, cls = '') => `<button class="btn ${cls}" data-hot="${it.id}" data-on="${on}">${label}</button>`;
+    const me = it.flags.some((f) => f.pid === v.me);
+    const say = it.hot ? `<p class="fl-who">${icon('flag')}<span>${esc(flagText(it))}</span></p>` : '';
+    const act = !canFlag ? ''
+      : v.isMod && it.hot ? `<p>Ergebnis als Notiz festhalten, dann abhaken.</p><div class="fl-b">${btn(0, `${icon('check')} Besprochen`, 'primary')}<button class="btn" data-open="${it.id}" data-tab="notes">${icon('note')} Notiz</button></div>`
+      : me ? `<div class="fl-b">${btn(0, 'Hat sich erledigt')}</div>`
+      : `<p>Du siehst es anders oder hast eine Frage? Dein Name steht dann an der Karte.</p><div class="fl-b">${btn(1, `${icon('flag')} ${it.hot ? 'Auch besprechen' : 'Besprechen'}`)}</div>`;
+    const foot = say + act;
     if (sig.foot !== foot) { sig.foot = foot; q('.bk-side-foot').innerHTML = foot; }
   }
 
