@@ -200,7 +200,7 @@ export function wsjfLabel(cfg, v) {
 //   cod  = zählt zum Cost of Delay. low = was in die kleinste Stufe gehört, need = dasselbe kurz, solange sie leer ist
 export const WSJF_DIMS = [
   { id: 'bv', name: 'Nutzen', cod: true, q: 'Wie wertvoll ist das für Nutzer:innen und fürs Geschäft?',
-    low: 'Der kleinste Nutzen kommt in die kleinste Stufe.', need: 'Kleinster Nutzen hierher', cue: 'Nur diese Spalte. Andere Werte ausblenden.', tip: 'Business Owner und PM haben hier das letzte Wort.' },
+    low: 'Der kleinste Nutzen kommt in die kleinste Stufe.', need: 'Kleinster Nutzen hierher', cue: 'Hier zählt nur der Nutzen. Dringlichkeit und Aufwand kommen in eigenen Schritten dran.', tip: 'Business Owner und PM haben hier das letzte Wort.' },
   { id: 'tc', name: 'Zeitkritikalität', head: 'Zeit\u00ADkritikalität', cod: true, q: 'Wie dringend ist es? Verliert es an Wert, wenn es später kommt?',
     low: 'Was am ehesten warten kann, kommt in die kleinste Stufe.', need: 'Was am ehesten warten kann, hierher', cue: 'Dringlichkeit, nicht Dauer. Gibt es feste Termine?' },
   { id: 'rr', name: 'Risikoabbau & Chancen', head: 'Risikoabbau &\u00A0Chancen', cod: true, q: 'Wie stark senkt es Risiken oder macht Neues möglich?',

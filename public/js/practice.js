@@ -331,7 +331,7 @@ const WSJF = {
     if (step.type === 'bucket') {
       const open = items.filter((i) => i.wsjf[step.dim] === null);
       if (open.length === 1 && yours(open[0], step.dim)) return `An „${open[0].title}“ traut sich niemand. In echt liest du es vor und ihr legt es gemeinsam.`;
-      if (open.length) return 'Dein Team sortiert still. Es zählt nur diese eine Spalte.';
+      if (open.length) return `Dein Team sortiert still. Gerade zählt nur „${step.title}“.`;
       if (step.dim === 'tc' && byKey(s, EINV)) {
         if (byKey(s, EINV).hot) return `${TEAM[AYLIN]} will über „${byKey(s, EINV).title}“ sprechen: „Die Frist ist gesetzlich.“ Zieh die Karte weiter nach rechts. Dann anklicken und „Besprochen“ drücken.`;
         if (!r.once.has('frist') && byKey(s, EINV).wsjf.tc === wsjfScale(e).values[EARLY]) return 'Alle Karten liegen. Aber jemand ist noch nicht einverstanden.';

@@ -5,6 +5,9 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Geändert
+- WSJF: Die Regie sagt beim Nutzen klarer, dass Dringlichkeit und Aufwand erst später dran sind.
+
 ## [0.16.0] – 2026-12-23
 
 WSJF lässt sich üben, die Begriffe sind klarer, und wer eine Karte besprechen will, steht mit Namen daran.
