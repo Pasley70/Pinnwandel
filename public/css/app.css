@@ -414,9 +414,10 @@ body:has(> .bc-ghost) .regie { filter: opacity(.2); pointer-events: none; }
 .rg-btn .ic { width: 16px; height: 16px; }
 .rg-nav { display: flex; gap: 6px; }
 .rg-primary { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 12px; background: #F3F1EC; color: var(--ink); font-weight: 700; font-size: 14.5px; transition: transform .15s var(--ease), background .15s; }
-.rg-primary:hover { background: #fff; transform: translateY(-1px); }
+.rg-primary:hover:not(:disabled) { background: #fff; transform: translateY(-1px); }
 .rg-primary.calm { background: rgba(255, 255, 255, .08); color: #F3F1EC; }
-.rg-primary.calm:hover { background: rgba(255, 255, 255, .16); }
+.rg-primary.calm:hover:not(:disabled) { background: rgba(255, 255, 255, .16); }
+.rg-primary:disabled { opacity: .45; }
 .rg-ghost { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: rgba(255, 255, 255, .08); color: #F3F1EC; }
 .rg-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, .16); }
 .rg-ghost:disabled { opacity: .3; }
@@ -1313,11 +1314,10 @@ select.pick:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4
 .pa-l.line { flex-basis: 100%; color: var(--ink-2); }
 .vchip { min-width: 40px; height: 40px; padding: 0 10px; border-radius: 11px; border: 1.5px solid var(--line-2); background: var(--surface); font: 750 16px var(--display); transition: transform .15s var(--ease), border-color .15s, background .15s; }
 .vchip:hover { border-color: var(--ink); transform: translateY(-2px); }
-/* propose = nur ein Vorschlag (grau), sug = gilt gerade (schwarz) */
-.vchip.propose { background: var(--line); border-color: var(--ink-3); }
+/* sug = gewählt (schwarz), es gibt keine Abstufung dazwischen */
 .vchip small, .pkr-sug small { font: 650 12.5px var(--font); color: var(--ink-2); margin-left: 4px; }
-.vchip.propose:hover { border-color: var(--ink); }
 .vchip.sug { background: var(--ink); border-color: var(--ink); color: #fff; box-shadow: 0 6px 16px -6px rgba(28, 31, 38, .5); }
+.vchip.sug small { color: inherit; }
 .pk-warn { font-size: 13.5px; font-weight: 600; color: var(--sand-ink); background: var(--sand); padding: 6px 10px; border-radius: 9px; }
 .pk-say { margin-top: 16px; text-align: center; color: var(--ink-2); display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 15px; }
 .pk-say.ok { color: var(--ok); font-weight: 600; }

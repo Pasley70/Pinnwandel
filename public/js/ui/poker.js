@@ -33,6 +33,7 @@ export function pokerScreen(el, ctx) {
   q('.pk-item').appendChild(panel.el);
   const sig = {};
   let v = null, step = null, lastCur = null, lastRevealed = false, pendingVote, pendingSeq = 0;
+  let choice = null; // Moderation: selbst gewählter Wert nach dem Aufdecken. Ohne eigene Wahl gilt der Vorschlag.
   const mid = () => v?.est.method;
   const lv = () => !!METHODS[mid()]?.cards; // Übergabe, Wert-Check: Stufen mit Namen statt Zahlen
   // Name einer Karte: Stufe („Prüfen“, „Beobachtet“) oder beim Wert-Check „✕ Lassen“.
@@ -70,6 +71,7 @@ export function pokerScreen(el, ctx) {
     switch (cmd) {
       case 'reveal': ctx.send({ t: 'e:reveal' }); break;
       case 'revote': ctx.send({ t: 'e:revote' }); break;
+      case 'choose': choice = val; renderMod(itemById(v, cur)); q(`.pk-accept [data-v="${CSS.escape(val)}"]`)?.focus({ preventScroll: true }); break;
       case 'accept': ctx.send({ t: 'e:accept', id: cur, v: val }); toast(step.noVote ? 'Geprüft. Nächstes Item.' : `${val} übernommen.`); break;
       case 'later': ctx.send({ t: 'e:park', id: cur, why: 'later' }); toast('Zurückgestellt. Kommt später wieder.'); break;
       case 'notready': ctx.send({ t: 'e:park', id: cur, why: 'notready' }); toast(`Als „${METHODS[mid()]?.notReady || 'nicht bereit'}“ markiert.`); break;
@@ -170,11 +172,15 @@ export function pokerScreen(el, ctx) {
       const deck = deckOf(e).filter((x) => (lv() ? !!cardOf(e.method, x) || (x === EXTRAS.drop.v && !!METHODS[e.method].next) : x !== '☕' && x !== '?'));
       // Über dem Deckel bleibt übernehmen möglich – das Team entscheidet. Der Chip sagt nur, was fehlt.
       const over = (x) => (cap && +x > +cap.max ? (cap.why.includes('guard') ? 'Leitplanken fehlen noch' : 'Noch kein Prüfweg im Steckbrief') : '');
-      const more = e.items.some((i) => i.state === 'open' && i.id !== e.current); // Der Klick springt gleich weiter
+      const more = e.items.some((i) => i.state === 'open' && i.id !== e.current);
+      const label = methodFor(e, v.formatId).acceptLabel || 'Schätzung übernehmen:';
+      // Schwarz ist genau ein Wert: der Vorschlag, bis die Moderation einen anderen wählt. Übernommen wird erst mit dem Knopf darunter.
+      const picked = [choice, st.suggest].find((x) => deck.includes(x)) ?? null;
       html = `<div class="pk-bar col">
-        <div class="pk-accept"><span class="pa-l line">${more ? methodFor(e, v.formatId).nextItem || `Übernehmen und nächstes Item ${lv() ? 'einstufen' : 'schätzen'}:` : 'Übernehmen:'}</span>${deck.map((x) => `<button class="vchip${x === st.suggest ? ' propose' : ''}${over(x) ? ' over' : ''}" data-pk="accept" data-v="${esc(x)}" title="${x === st.suggest ? 'Vorschlag: ' : ''}${x === '∞' ? 'Zu groß – als „∞“ festhalten' : `${esc(x)}${cardName(x) ? ` · ${esc(cardName(x))}` : ''} übernehmen`}${over(x) ? ` – ${over(x)}` : ''}">${esc(x)}${lvName(x)}</button>`).join('')}</div>
+        <div class="pk-accept" role="group" aria-label="${esc(label)}"><span class="pa-l line">${esc(label)}</span>${deck.map((x) => `<button class="vchip${x === picked ? ' sug' : ''}${over(x) ? ' over' : ''}" data-pk="choose" aria-pressed="${x === picked}" data-v="${esc(x)}" title="${x === st.suggest ? 'Vorschlag: ' : ''}${x === '∞' ? 'Zu groß – als „∞“ festhalten' : `${esc(x)}${cardName(x) ? ` · ${esc(cardName(x))}` : ''} wählen`}${over(x) ? ` – ${over(x)}` : ''}">${esc(x)}${lvName(x)}</button>`).join('')}</div>
         <div class="pk-bar">
           <button class="btn" data-pk="revote">${icon('reset')} Runde wiederholen</button>
+          <button class="btn primary" data-pk="accept" data-v="${esc(picked ?? '')}" ${picked === null ? 'disabled title="Erst oben einen Wert wählen"' : `title="${esc(picked)} übernehmen${more ? ' und weiter' : ''}"`}>${more ? `Nächster Eintrag ${icon('arrow')}` : `${icon('check')} Übernehmen`}</button>
           ${e.round >= 3 ? `<span class="pk-warn">${esc(methodFor(e, v.formatId).stuck)}</span>` : ''}
           <span class="grow"></span>
           ${nrBtn()}
@@ -216,6 +222,7 @@ export function pokerScreen(el, ctx) {
       step = METHODS[v.formatId].steps[v.stepIdx];
       const e = v.est;
       const it = itemById(v, e.current);
+      if (e.current !== lastCur || !e.revealed) choice = null; // neues Item oder neue Runde: wieder der Vorschlag
       if (e.current !== lastCur) { pendingVote = undefined; q('.pk-scroll').scrollTop = 0; }
       const n = e.items.length, idx = it ? e.items.indexOf(it) + 1 : 0;
       q('.pk-step').textContent = `${v.stepIdx + 1}/${METHODS[v.formatId].steps.length} · ${step.title}${it ? ` · Item ${idx}/${n}` : ''}`;

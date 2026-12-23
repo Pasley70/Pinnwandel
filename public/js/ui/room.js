@@ -452,14 +452,17 @@ export class RoomUI {
     if (this.stageStep !== i) { this.stageStep = i; this.staged = this.stageDone = false; }
     if (v.spotlight) this.staged = true;
     if (this.staged && (!v.spotlight || si === order.length - 1)) this.stageDone = true;
-    // Hell ist nur der nächste sinnvolle Griff. „Weiter“ bleibt ruhig, bis der Schritt erledigt oder die Zeit um ist – klickbar ist es immer.
-    let ready = false;
+    // Hell ist nur der nächste sinnvolle Griff. „Weiter“ bleibt ruhig, bis der Schritt erledigt oder die Zeit um ist.
+    // Klickbar ist es trotzdem, außer in Schritten pro Item: Dort erst, wenn alle Items durch sind. Der Ablauf in der Kopfzeile springt jederzeit.
+    let ready = false, locked = false;
     this.guard('ready', () => {
       const timeUp = !st.perItem && st.type !== 'intro' && v.timer.dur > 0 && !v.timer.running && v.timer.left <= 0;
       ready = timeUp || (st.type === 'discuss' ? this.stageDone || !order.length : isEst(v) ? estReady(v, st) : retroReady(v, st, parts.length, done));
+      locked = !!st.perItem && !ready;
     });
     const look = `rg-primary${ready ? '' : ' calm'}`;
-    const forward = next ? `<button class="${look}" data-rg="next">Weiter: ${esc(next.title)} ${icon('arrow')}</button>` : `<button class="${look}" data-rg="end">${endLabel}</button>`;
+    const lock = locked ? ' disabled title="Erst alle Items durchgehen. „Später“ und „Nicht bereit“ zählen mit."' : '';
+    const forward = next ? `<button class="${look}" data-rg="next"${lock}>Weiter: ${esc(next.title)} ${icon('arrow')}</button>` : `<button class="${look}" data-rg="end"${lock}>${endLabel}</button>`;
     const run = v.timer.running;
     const stage = st.type !== 'discuss' ? '' : `
       <div class="rg-row rg-stage">

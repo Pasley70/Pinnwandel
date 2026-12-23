@@ -73,7 +73,9 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
 
 Die **Regie** (dunkle Karte unten rechts) sagt der Moderation pro Schritt, was zu tun ist:
 höchstens drei Stichworte (beim Schreiben dazu der Fokus-Hinweis), Status („3/5 fertig“), Timer, Weiter. Hell ist immer nur der nächste sinnvolle Griff:
-„Weiter“ wird hell, wenn der Schritt erledigt oder die Zeit um ist, klicken geht jederzeit. Verdeckt sie etwas, lässt sie sich einklappen oder
+„Weiter“ wird hell, wenn der Schritt erledigt oder die Zeit um ist. Klicken geht auch vorher, außer in Schritten pro
+Item (Planning Poker, Reife-Check, Wert-Check, Übergabe): Dort ist „Weiter“ gesperrt, bis alle Items durch sind. „Später“ und
+„Nicht bereit“ zählen mit. Wer früher aufhören will, springt am Desktop über den Ablauf in der Kopfzeile. Verdeckt sie etwas, lässt sie sich einklappen oder
 oben rechts andocken (Knöpfe oben in der Karte).
 
 **Timer-Ton:** In den letzten 5 Sekunden tickt eine Uhr, langsam lauter, dann klingelt es wie bei einer Eieruhr.
@@ -208,8 +210,10 @@ Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für 
 
 - **Planning Poker:** Item vorstellen, alle wählen geheim eine Karte, gemeinsam aufdecken.
   Ergebnis: Spanne, Verteilung, Urteil (einig / nah beieinander / auseinander / keine Zahl) und ein
-  Vorschlag (grau hinterlegt) – nie der Durchschnitt, sondern der häufigste Wert oder der obere Median.
-  Ein Klick auf einen Wert übernimmt ihn und holt das nächste Item, „Runde wiederholen“ schätzt dasselbe noch einmal.
+  Vorschlag – nie der Durchschnitt, sondern der häufigste Wert oder der obere Median.
+  Unter „Schätzung übernehmen“ ist der Vorschlag schon gewählt (schwarz). Die Moderation kann einen anderen Wert
+  anklicken. „Nächster Eintrag“ übernimmt den schwarzen Wert und holt das nächste Item, beim letzten heißt der Knopf
+  „Übernehmen“. „Runde wiederholen“ schätzt dasselbe noch einmal.
   Ausreißer (höchste und niedrigste Karte in der Minderheit) sind markiert. Ab Runde 3 erinnert die
   Regie ans Entscheiden. Items lassen sich zurückstellen oder als „nicht bereit“ markieren.
 - **Bucket System / Magic Estimation:** Erst legt die Moderation 1–3 Anker – das Team sagt, wohin.

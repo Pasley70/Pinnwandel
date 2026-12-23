@@ -22,6 +22,9 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 - **Beiträge tragen Namen:** An Zetteln, Notizen und Actions steht, von wem sie sind, auch im Ergebnis. Zettel zeigen den
   Namen erst nach dem stillen Schreiben. Bei Steckbrief und Wette steht, wer zuletzt geschrieben hat. Punkte, ROTI und
   Confidence Vote bleiben geheim. Räume, die vorher angelegt wurden, bleiben anonym.
+- Planning Poker, Wert-Check und Übergabe: Nach dem Aufdecken ist der gewählte Wert schwarz statt grau. Ein Klick auf einen
+  anderen Wert korrigiert ihn, übernommen wird erst mit „Nächster Eintrag“.
+- Regie: Geht es Item für Item, ist „Weiter“ gesperrt, bis alle Items durch sind.
 - WSJF: Die Regie sagt beim Nutzen klarer, dass Dringlichkeit und Aufwand erst später dran sind.
 
 ### Behoben
