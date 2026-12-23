@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Behoben
+- Vorbereitung: Unter der Startleiste liegt kein Streifen in Hintergrundfarbe mehr. Er schnitt den Schatten und die
+  Karten darunter ab.
+
 ## [0.15.3] – 2026-12-23
 
 Die Auswahl Retro, Schätzen, Ausrichten ist in der Vorbereitung nicht mehr zu übersehen.

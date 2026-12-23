@@ -1143,7 +1143,6 @@ select.pick:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4
 .pr-foot .ic { width: 14px; height: 14px; }
 .pr-warn { font-size: 13.5px; }
 .pr-bar.stick { position: sticky; bottom: 16px; z-index: 5; margin-top: 6px; background: var(--surface); box-shadow: var(--sh-2); }
-.pr-bar.stick::after { content: ''; position: absolute; left: -2px; right: -2px; top: calc(100% + 1px); height: 16px; background: var(--bg); } /* darunter blitzt keine Liste durch */
 .pr-import { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border-radius: 18px; background: var(--bg); animation: rise .35s var(--ease) both; }
 .imp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .imp-head span { display: inline-flex; align-items: center; gap: 8px; }
