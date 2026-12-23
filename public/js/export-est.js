@@ -8,6 +8,7 @@
 import { METHODS, methodFor, fitScale, scaleLabel, wsjfScale, wsjfLabel, wsjfRanking, sumOf, isNumericScale, CONFIDENCE, resultOrder, sliceStats, sliceText, LEVELS, EXTRAS, ONEWAY_MAX, GUARDS, BRIEF, BET, cardOf, nextOf, briefOf, estText, guardCount, guardOk, needsCheck } from './estimate.js';
 import { maturity } from './dor.js';
 import { APP_NAME } from './config.js';
+import { ppl } from './util.js';
 
 const line = (t) => String(t ?? '').replace(/\s*\n\s*/g, ' / ').trim();
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -57,7 +58,7 @@ function digest(v) {
   };
 }
 
-const head = (d) => `${d.date} · ${d.method} · ${d.scale} · ${d.people} ${d.people === 1 ? 'Person' : 'Teilnehmende'}`;
+const head = (d) => `${d.date} · ${d.method} · ${d.scale} · ${ppl(d.people)}`;
 
 /* ---------- Markdown ---------- */
 

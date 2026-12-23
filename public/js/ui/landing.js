@@ -4,7 +4,7 @@
 
 import { icon } from '../formats.js';
 import { KINDS, kindOf, estKind } from '../flows.js';
-import { esc, genCode, normCode, ago, left, field, NAME_MAX } from '../util.js';
+import { esc, genCode, normCode, ago, left, field, ppl, NAME_MAX } from '../util.js';
 import { listHosted, loadHosted, forgetHosted, isRoomOpen, KEEP_DAYS } from '../rooms.js';
 import { APP_NAME, ENV, BUILD, FOOTER_LINKS } from '../config.js';
 import { LOGO, toast } from './common.js';
@@ -24,7 +24,7 @@ function savedRooms() {
       <li class="resume-item">
         <button class="ri-open" data-resume="${esc(r.code)}">
           <b>${icon(k.icon)}<span>${esc(r.title)}</span></b>
-          <span>${k.name} · ${ended ? 'beendet' : `${esc(where)} · ${esc(r.code)}`}</span>
+          <span>${k.name}${r.parts ? ` · ${ppl(r.parts)}` : ''} · ${ended ? 'beendet' : `${esc(where)} · ${esc(r.code)}`}</span>
           <span>${ago(r.at)} · ${left(r.until)} gespeichert</span>
         </button>
         <button class="icon-btn ri-x" data-forget="${esc(r.code)}" title="Löschen" aria-label="„${esc(r.title)}“ löschen">${icon('x')}</button>

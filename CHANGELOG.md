@@ -6,6 +6,7 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 ## [Unveröffentlicht]
 
 ### Geändert
+- Startseite: „Deine Räume“ zeigt je Raum, wie viele Teilnehmende dabei waren.
 - Raum betreten: Am Namen steht jetzt „optional Rolle, Team“. Namen dürfen 40 statt 24 Zeichen lang sein.
 
 ### Behoben

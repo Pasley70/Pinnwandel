@@ -4,13 +4,13 @@
 import { FORMATS } from './formats.js';
 import { stacks } from './stacks.js';
 import { APP_NAME } from './config.js';
+import { ppl } from './util.js';
 
 const line = (t) => String(t || '').replace(/\s*\n\s*/g, ' / ').trim();
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const escBr = (t) => esc(String(t || '').trim()).replace(/\s*\n\s*/g, '<br>');
 const pts = (n) => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
 const votes = (n) => `${n} ${n === 1 ? 'Stimme' : 'Stimmen'}`;
-const ppl = (n) => `${n} ${n === 1 ? 'Person' : 'Teilnehmende'}`;
 const FOOT = `Erstellt mit ${APP_NAME}. Peer-to-Peer, nichts auf einem Server gespeichert.`;
 
 /** Alles, was ins Ergebnis gehört – unabhängig vom Ausgabeformat. */

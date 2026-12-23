@@ -688,6 +688,8 @@ nichts: Bei ihnen liegen nur Name, Kennung und ein Schlüssel zum Wiederverbinde
   Neu laden zählt als Schließen.
 - **Frist:** 7 Tage nach der letzten Änderung. Anschauen verlängert nicht. Gelöscht wird, sobald Pinnwandel danach
   in diesem Browser geöffnet wird. Die Kachel zeigt die Restzeit.
+- **Anzahl:** Die Kachel zeigt, wie viele Teilnehmende dabei waren, ohne die Moderation. Ist noch niemand beigetreten,
+  steht dort nichts.
 - **Löschen:** × an der Kachel. Ist der Raum gerade in einem anderen Tab offen, erst dort schließen.
 - **Einladungs-Code:** gilt, solange der Raum offen ist. Eine Liste vergebener Codes gibt es nicht: Gleichzeitig doppelte
   lehnt die Vermittlung ab, und ist der Code hier schon gespeichert, fragt die App vor dem Überschreiben.

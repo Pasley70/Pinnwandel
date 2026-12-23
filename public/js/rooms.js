@@ -34,6 +34,7 @@ export function loadHosted(code) {
 export function listHosted() {
   return keysOf(localStorage, HOST).map((k) => read(localStorage, k)).filter((r) => alive(r) && r.s).map(({ s, at }) => ({
     code: s.code, title: s.title, kind: s.kind || 'retro', phase: s.phase, at, until: at + TTL,
+    parts: Object.values(s.people || {}).filter((p) => p.role === 'part').length, // ohne Moderation, wie im Abschluss und im Export
     step: s.phase === 'retro' ? FLOWS[s.formatId]?.steps[s.stepIdx]?.title || '' : '',
   })).sort((a, b) => b.at - a.at);
 }

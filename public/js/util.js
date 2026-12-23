@@ -61,6 +61,10 @@ export function fmtTime(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+
+/** Anzahl der Teilnehmenden als Text. */
+export const ppl = (n) => `${n} ${n === 1 ? 'Person' : 'Teilnehmende'}`;
+
 /** So lang darf ein Name sein. Was darin steht, ist frei: Aus Namen wird nichts abgeleitet. */
 export const NAME_MAX = 40;
 
