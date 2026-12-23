@@ -6,7 +6,7 @@ import { FORMATS, NOTE_W, zoneAt } from './formats.js';
 import { METHODS, methodKind, firstMethod } from './estimate.js';
 import { FLOWS, KINDS, estKind } from './flows.js';
 import { overlapZone } from './layout.js';
-import { uid, clamp, debounce, hash } from './util.js';
+import { uid, clamp, debounce, hash, NAME_MAX } from './util.js';
 import { freshEst, applyEst, enterStep, startEst, estDone, projectEst } from './host-est.js';
 import { roomDor } from './dor.js';
 import { saveHosted, sealRoom, newRoomId } from './rooms.js';
@@ -34,7 +34,7 @@ function fresh(code, title, modName, kind, practice) {
     practice: practice ? { flow: practice, say: '' } : null, // Proberaum (practice.js): festes Format, wird nie gespeichert
     phase: 'lobby', // lobby | retro (= läuft, bei Retro wie beim Schätzen) | ended
     people: {
-      [modPid]: { pid: modPid, name: clean(modName, 24) || 'Moderation', role: 'mod', color: '#1C1F26', online: true, joinedAt: Date.now(), done: false, hand: 0 },
+      [modPid]: { pid: modPid, name: clean(modName, NAME_MAX) || 'Moderation', role: 'mod', color: '#1C1F26', online: true, joinedAt: Date.now(), done: false, hand: 0 },
     },
     colorIdx: 0,
     votes: {}, revealed: false,
@@ -81,7 +81,7 @@ export class Host {
     this.t.onData = (id, m) => this.onData(id, m);
     this.t.onClose = (id) => this.drop(id);
     // Jemand wollte rein, aber die Direktverbindung kam nicht zustande: Die Moderation soll es erfahren.
-    this.t.onFail = (info) => this.local?.fx({ t: 'net:fail', name: clean(info?.name, 24), relay: !!info?.relay });
+    this.t.onFail = (info) => this.local?.fx({ t: 'net:fail', name: clean(info?.name, NAME_MAX), relay: !!info?.relay });
 
     this.sweeper = setInterval(() => this.sweep(), 3000);
     this.ticker = setInterval(() => this.checkTimer(), 500);
@@ -142,7 +142,7 @@ export class Host {
 
   join(id, m) {
     const s = this.state;
-    const name = clean(m.name, 24);
+    const name = clean(m.name, NAME_MAX);
     let pid = typeof m.pid === 'string' && /^[a-z0-9]{4,24}$/.test(m.pid) ? m.pid : null;
     // Gleicher Code, anderer Raum: Wer noch auf den alten wartet, soll nicht unbemerkt hier landen.
     if (typeof m.rid === 'string' && m.rid !== s.rid) { this.t.send(id, { t: 'error', code: 'other' }); return; }

@@ -5,6 +5,9 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Raum betreten: Am Namen steht jetzt „optional Rolle, Team“. Namen dürfen 40 statt 24 Zeichen lang sein.
+
 ### Behoben
 - Vorbereitung: Unter der Startleiste liegt kein Streifen in Hintergrundfarbe mehr. Er schnitt den Schatten und die
   Karten darunter ab.

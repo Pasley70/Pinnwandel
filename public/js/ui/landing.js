@@ -4,7 +4,7 @@
 
 import { icon } from '../formats.js';
 import { KINDS, kindOf, estKind } from '../flows.js';
-import { esc, genCode, normCode, ago, left, field } from '../util.js';
+import { esc, genCode, normCode, ago, left, field, NAME_MAX } from '../util.js';
 import { listHosted, loadHosted, forgetHosted, isRoomOpen, KEEP_DAYS } from '../rooms.js';
 import { APP_NAME, ENV, BUILD, FOOTER_LINKS } from '../config.js';
 import { LOGO, toast } from './common.js';
@@ -65,8 +65,8 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
         <h2>Raum betreten</h2>
         <label class="field"><span>Einladungs-Code</span>
           <input ${field('code')} required spellcheck="false" autocapitalize="characters" placeholder="z. B. OTTER-KEKS-427" value="${esc(prefill.code || '')}"></label>
-        <label class="field"><span>Dein Name</span>
-          <input ${field('name')} required maxlength="24" placeholder="So sehen dich die anderen" value="${esc(prefill.name || '')}"></label>
+        <label class="field"><span>Dein Name <em>(optional Rolle, Team)</em></span>
+          <input ${field('name')} required maxlength="${NAME_MAX}" placeholder="So sehen dich die anderen" value="${esc(prefill.name || '')}"></label>
         <button class="btn primary big" type="submit">Rein da ${icon('arrow')}</button>
         ${mode === 'local' ? '' : `<button class="link land-check" type="button" data-netcheck>Klappt es nicht? Verbindung testen</button>`}
       </form>
@@ -80,7 +80,7 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
           <span class="code-row"><input ${field('code')} maxlength="24" spellcheck="false" value="${freeCode()}">
           <button type="button" class="icon-btn" data-reroll title="Neuen Code würfeln" aria-label="Neuen Code würfeln">${icon('dice')}</button></span></label>
         <label class="field"><span>Dein Name <em>optional</em></span>
-          <input ${field('name')} maxlength="24" placeholder="Moderation"></label>
+          <input ${field('name')} maxlength="${NAME_MAX}" placeholder="Moderation"></label>
         <button class="btn big" type="submit">Raum öffnen</button>
         ${prefill.code ? '' : `<div class="probe">
           <p><b>Erst mal ausprobieren?</b> 5 Minuten mit erfundenem Team. Niemand sieht zu.</p>

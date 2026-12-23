@@ -334,7 +334,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink) !important
 .dr-code .ic { width: 14px; height: 14px; margin-left: auto; }
 .dr-code:hover { border-color: var(--ink-3); color: var(--ink); }
 .dr-list li, .who-list li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 12px; }
-.dr-list .nm, .who-list .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.dr-list .nm, .who-list .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; font-weight: 550; } /* bricht um: Rolle und Team stehen hinten im Namen */
 .dr-list em, .who-list em { font-style: normal; color: var(--ink-3); font-weight: 500; font-size: 13px; }
 .dr-list li.off, .who-list li.off { opacity: .45; }
 .dr-foot { display: flex; gap: 8px; font-size: 12.5px; color: var(--ink-3); padding: 4px 8px; }
@@ -579,7 +579,7 @@ svg.deco { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .55
 
 .cursor { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: transform .1s linear, opacity .5s; --c: var(--ink-3); }
 .cursor svg { width: 20px; height: 20px; display: block; fill: var(--c); stroke: #fff; stroke-width: 1.4; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgba(28, 31, 38, .25)); }
-.cursor span { position: absolute; left: 16px; top: 16px; white-space: nowrap; background: var(--c); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 7px 99px 99px 99px; }
+.cursor span { position: absolute; left: 16px; top: 16px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--c); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 7px 99px 99px 99px; }
 .cursor.anon { --c: #A3A7AF; }
 .cursor.anon span { display: none; }
 .cursor.idle { opacity: 0 !important; }

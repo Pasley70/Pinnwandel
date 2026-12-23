@@ -51,6 +51,7 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 | Notizen bleiben anonym. Nur die eigene trägt „du“. | Kritische Stimmen zählen gleich. Auch im Export keine Namen an Notizen. |
 | Planning Poker deckt mit Namen auf, anonym ist eine Option. | Ausreißer erklären ihre Karte. Die Ausnahme gilt nur für Karten, nie für Notizen. |
 | Im Bucket System tragen Karten den Namen der Person, die sie legt. | Karten legen ist keine Urheberschaft einer Notiz. |
+| Namen und Item-Titel sind frei wählbar („Kim, Team A“, „[Team A] …“). Kein Code und kein Text leitet daraus Regeln ab, auch nicht für Rolle, Team oder Zuarbeit. | Jede:r schreibt etwas anderes. Klarheit entsteht im Gespräch, nicht durch Bürokratie. |
 | WSJF: Skalen-Optionen ändern nur die Skala. | Aufbau, Moderationstexte und Einstellungen passen zu jeder Skala. |
 | Einstiegshilfen (Proberaum, Vorschau) sind für die Moderation. | Die Moderation führt das Team. Mehr Lesestoff macht es nicht besser. |
 | Boards nutzen die volle Breite, die Regie darf darüberliegen. | Sie lässt sich einklappen und andocken. |

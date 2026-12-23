@@ -61,6 +61,8 @@ export function fmtTime(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+/** So lang darf ein Name sein. Was darin steht, ist frei: Aus Namen wird nichts abgeleitet. */
+export const NAME_MAX = 40;
 
 export function initials(name) {
   const w = String(name || '?').trim().split(/\s+/);
