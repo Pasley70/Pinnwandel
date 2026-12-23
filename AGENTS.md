@@ -54,6 +54,7 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 | WSJF: Skalen-Optionen ändern nur die Skala. | Aufbau, Moderationstexte und Einstellungen passen zu jeder Skala. |
 | Einstiegshilfen (Proberaum, Vorschau) sind für die Moderation. | Die Moderation führt das Team. Mehr Lesestoff macht es nicht besser. |
 | Boards nutzen die volle Breite, die Regie darf darüberliegen. | Sie lässt sich einklappen und andocken. |
+| Die Bühne zeigt den Zettel als Karte, das Board zoomt nicht. | Beim Besprechen zählt der Überblick: Muster sehen, stapeln. |
 | TURN nur als Plan B: erst direkt, dann über das Relais. | Weniger Daten über Dritte. |
 | Was im Browser gespeichert wird, steht in der Datenschutzerklärung. | Neues dort ergänzen oder nur im Arbeitsspeicher halten. |
 | Doku beschreibt das Selbst-Betreiben allgemein. | Keine Pfade, Hoster oder Ziele einer bestimmten Installation. |

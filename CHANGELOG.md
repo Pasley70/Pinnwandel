@@ -5,6 +5,11 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Regie: Der Knopf „Bühne“ bleibt orange, wenn die Maus darüber ist. Vorher wurde er dunkel und wirkte schon
+  ausgeschaltet.
+- Abschluss: mehr Abstand zwischen Ergebnis-Zahl und Balkendiagramm.
+
 ## [0.15.2] – 2026-12-22
 
 Mehr Ruhe am Retro-Board: weniger zu lesen, weniger, was wie ein Knopf aussieht.
