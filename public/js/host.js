@@ -20,13 +20,15 @@ const FX = new Set(['cursor', 'drag', 'typing', 'react']);
 const MAX_PEOPLE = 30;
 // Beim Schätzen gibt es keine Zettel: nur diese allgemeinen Nachrichten (plus alles mit „e:“).
 // Eine KI (Co-Moderator) darf fragen, zusammenfassen und vorschlagen, sonst nichts: keine Karten, Punkte, Haken, Actions und keine fremden Zettel.
-const AI_OK = new Set(['chat', 'typing', 'hand', 'note:add', 'note:edit', 'note:del', 'e:note', 'e:unnote', 'e:peek']);
+const AI_OK = new Set(['chat', 'typing', 'hand', 'note:add', 'note:edit', 'note:del', 'e:note', 'e:unnote', 'e:peek', 'ask']);
 const MAX_AI = 3;
 // Wer bekommt einen eigenen KI-Link? Fürs Erste nur die Moderation. Für alle: 'part' ergänzen, mehr braucht es nicht.
 export const AI_INVITERS = new Set(['mod']);
 const AI_GRACE = 150000; // so lange darf der Mensch hinter einer KI weg sein (neu laden, Netz weg), dann geht sie auch
+// Private Frage einer KI an ihren Menschen, mit fertigen Antworten. Eine auf einmal.
+export const ASK = { text: 200, opt: 40, opts: 3 };
 const KI_SELF = '1'; // Selbstauskunft ohne KI-Link
-const EST_OK = new Set(['chat', 'agent', 'kick', 'mark', 'start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
+const EST_OK = new Set(['chat', 'agent', 'ask', 'answer', 'kick', 'mark', 'start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
 
 const num = (v) => (Number.isFinite(+v) ? Math.round(clamp(+v, -4000, 8000)) : 0);
 const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -207,6 +209,7 @@ export class Host {
    */
   kick(p) {
     Object.assign(p, { out: true, online: false, hand: 0, done: false });
+    delete p.ask;
     this.dropOpen(p);
     for (const [id, c] of this.conns) {
       if (c.pid !== p.pid) continue;
@@ -255,6 +258,7 @@ export class Host {
     if (FX.has(m.t)) return this.fx(pid, m);
     this.apply(pid, m);
     this.trackTopic();
+    this.trackAsks();
     this.changed();
   }
 
@@ -310,6 +314,16 @@ export class Host {
     if (JSON.stringify(ref) === JSON.stringify(this.topic)) return;
     this.topic = ref;
     if (ref) this.log({ k: 'topic', ref });
+  }
+
+  // Private Fragen gelten nur für den Schritt, in dem sie gestellt wurden. Am Ende bleibt nichts davon übrig.
+  stepKey() { return `${this.state.phase}:${this.state.stepIdx}`; }
+  trackAsks() {
+    for (const p of Object.values(this.state.people)) {
+      if (!p.ask) continue;
+      if (this.state.phase === 'ended') delete p.ask;
+      else if (p.ask.pick === null && p.ask.step !== this.stepKey()) p.ask.pick = 'gone';
+    }
   }
 
   canMove(pid, n) {
@@ -430,6 +444,18 @@ export class Host {
       case 'hand': if (!mod) me.hand = m.v ? (me.hand || Date.now()) : 0; break;
       case 'kick': { const p = mod && !s.sealed && s.people[m.pid]; if (p && p.role !== 'mod' && !p.out) { this.kick(p); this.kickAiOf(p); delete p.ticket; if (s.people[p.from]) delete s.people[p.from].ticket; } break; } // Der KI-Link gilt danach nicht mehr
       case 'agent': if (AI_INVITERS.has(me.role) && !s.sealed && s.phase !== 'ended') me.ticket ??= uid(12); break; // Schlüssel für den eigenen KI-Link
+      // Private Frage: nur von einer KI an den Menschen, der sie dazugeholt hat. Niemand sonst bekommt sie zu sehen.
+      case 'ask': {
+        const text = clean(m.text, ASK.text), opts = (Array.isArray(m.opts) ? m.opts : []).slice(0, ASK.opts).map((o) => clean(o, ASK.opt)).filter(Boolean);
+        if (!s.people[me.from] || s.phase === 'ended' || me.ask?.pick === null || !text || !opts.length) break;
+        me.ask = { id: uid(6), text, opts, step: this.stepKey(), pick: null };
+        break;
+      }
+      case 'answer': { // i: Nummer der Antwort, -1 = „Nicht jetzt“
+        const a = this.aiOf(me).find((p) => p.ask?.id === m.id)?.ask;
+        if (a?.pick === null && (m.i === -1 || (Number.isInteger(m.i) && a.opts[m.i]))) a.pick = m.i;
+        break;
+      }
       case 'mark': {
         const p = mod && !s.sealed && s.people[m.pid];
         if (p && !p.out && (m.v ? p.role === 'part' : p.marked)) this.mark(p, !!m.v); // Wer selbst als KI kam, bleibt eine
@@ -610,6 +636,16 @@ export function signed(s, pid) {
 /** Woher eine KI kommt: from/by = wer sie dazugeholt hat, marked = von der Moderation gekennzeichnet, sonst selbst angemeldet. */
 const aiInfo = (s, p) => (p.role !== 'ai' ? {} : { ...(p.from ? { from: p.from, by: s.people[p.from]?.name || '' } : {}), ...(p.marked ? { marked: true } : {}) });
 
+/** Private Frage: Die KI sieht ihre letzte samt Antwort, ihr Mensch nur die offene. Alle anderen nichts. */
+function askView(s, me) {
+  if (me?.role === 'ai') {
+    const to = !me.out && s.people[me.from]?.name;
+    return to ? { to, ask: me.ask ? { text: me.ask.text, opts: me.ask.opts, pick: me.ask.pick } : null } : null;
+  }
+  const p = me && Object.values(s.people).find((x) => x.from === me.pid && !x.out && x.ask?.pick === null);
+  return p ? { from: p.name, pid: p.pid, ask: { id: p.ask.id, text: p.ask.text, opts: p.ask.opts } } : null;
+}
+
 // Die Sicht einer Person auf den Raum. Namen an Zetteln erst nach dem stillen Schreiben, niemals fremde Stimmen vor dem Aufdecken.
 export function project(s, viewer, ack) {
   const me = s.people[viewer];
@@ -670,6 +706,7 @@ export function project(s, viewer, ack) {
     actions: s.actions.map((a) => ({ id: a.id, text: a.text, owner: a.owner, due: a.due, ref: a.ref, mine: a.by === viewer, ...signed(s, a.by) })),
     roti: { mine: s.roti[viewer] || 0, count: rv.length, avg: rv.length ? rv.reduce((a, b) => a + b, 0) / rv.length : 0, dist },
     log: projectLog(s, viewer, signed),
+    whisper: askView(s, me),
     ack: ack || 0,
   };
 }

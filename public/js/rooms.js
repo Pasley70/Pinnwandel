@@ -62,7 +62,7 @@ export function sealRoom(s) {
     for (const it of Object.values(s.est.items || {})) { it.owner = null; it.flags = []; if (!s.names) { it.briefBy = {}; for (const n of it.notes || []) n.by = null; } }
   }
   // „online“ heißt hier: war dabei. Der Schlüssel zum Wiederverbinden hat keinen Zweck mehr.
-  for (const p of Object.values(s.people)) { delete p.secret; delete p.ticket; p.online = true; p.hand = 0; }
+  for (const p of Object.values(s.people)) { delete p.secret; delete p.ticket; delete p.ask; p.online = true; p.hand = 0; }
   s.sealed = true;
   return s;
 }

@@ -14,7 +14,7 @@ export const LOGO = `<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="tru
 export const aiTag = '<span class="ai-tag">KI</span>';
 /** Dasselbe zum Anklicken, für Leute-Liste und Chat. Den Klick behandelt room.js mit aiInfoText. */
 export const aiTagBtn = (pid) => `<button type="button" class="ai-tag" data-ai="${esc(pid)}" title="Woher kommt diese KI?" aria-label="KI. Woher kommt sie?">KI</button>`;
-export const aiInfoText = (p) => `${p.name} ist eine KI. ${p.by ? `Dazugeholt von ${p.by}.` : p.marked ? 'Die Moderation hat sie gekennzeichnet.' : 'Sie hat sich selbst so angemeldet. Wer sie schickt, ist nicht bekannt.'}`;
+export const aiInfoText = (p) => `${p.name} ist eine KI. ${p.by ? `Dazugeholt von ${p.by}. Kann ${p.by} privat etwas fragen.` : p.marked ? 'Die Moderation hat sie gekennzeichnet.' : 'Sie hat sich selbst so angemeldet. Wer sie schickt, ist nicht bekannt.'}`;
 /** Name an einem Beitrag: „du“ oder der Name, bei einer KI mit Kennzeichen. Leer, solange er noch nicht zu sehen ist. */
 export const byline = (n) => (n.mine ? `<em>du</em>${n.ai ? ` ${aiTag}` : ''}` : n.by ? `<span>${esc(n.by)}</span>${n.ai ? ` ${aiTag}` : ''}` : '');
 

@@ -191,6 +191,9 @@ Ein KI-Agent mit eigenem Browser kann dem Raum beitreten. Pinnwandel selbst ruft
 - **Rolle:** Co-Moderator. Die Rollenkarte steht nach dem Beitritt über dem Chat: helfen, nur auf Ansprache antworten,
   Aufträge nur von der Moderation annehmen. Das sind Regeln, keine Sperren.
 - **Darf:** lesen, was Teilnehmende sehen, chatten, Zettel und Notizen schreiben, eigene löschen, sich melden.
+- **Private Fragen:** Fällt der KI etwas auf, kann sie nur dich fragen, mit bis zu drei Antworten zum Anklicken. Die Frage steht im
+  Chat, gestrichelt umrandet, und zählt am Chat-Knopf mit. „Nicht jetzt“ geht immer. Es gibt höchstens eine offene Frage, beim nächsten
+  Schritt verfällt sie. Sie steht nicht im Export und wird beim Beenden gelöscht. Eine KI, die sich selbst angemeldet hat, kann das nicht.
 - **Darf nicht:** Karten legen, punkten, bewerten, Kriterien abhaken, Actions anlegen, fremde Zettel bewegen. Sie zählt auch
   nirgends mit, niemand wartet auf sie.
 - **Nicht zu erkennen gegeben?** In der Leute-Liste „KI?“ anklicken. Ab dann gelten die Rechte der KI. Mit × lässt sie sich entfernen.

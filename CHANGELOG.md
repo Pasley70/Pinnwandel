@@ -5,6 +5,11 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Private Fragen der KI:** Eine KI kann den Menschen, der sie dazugeholt hat, im Chat etwas fragen, ohne dass es die anderen sehen.
+  Er antwortet mit einem Klick auf eine fertige Antwort oder „Nicht jetzt“. Beim nächsten Schritt verfällt die Frage, nach dem
+  Beenden wird sie gelöscht.
+
 ### Geändert
 - **Keine KI ohne ihren Menschen:** Ein KI-Link gilt nur, solange der Mensch dahinter im Raum ist. Ist er zwei bis drei Minuten weg
   oder entfernt ihn die Moderation, geht seine KI mit. Das zählt, sobald auch Teilnehmende eine KI dazuholen dürfen.

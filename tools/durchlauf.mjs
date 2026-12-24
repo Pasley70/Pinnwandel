@@ -853,6 +853,31 @@ async function kiGast() {
       ok(sicht(ki).isAi && !sicht(ki).isMod, 'Die KI hat die Sicht der Moderation');
       return 'als „KI“';
     });
+    await schritt('Private Frage: sieht nur der eigene Mensch', async () => {
+      const ben = wer('Ben').pid, ki = sicht(s.modPid).people.find((x) => x.name === 'Klara').pid, frage = 'Soll ich die offenen Punkte notieren?';
+      await als(ki, { t: 'ask', text: frage, opts: [] });
+      ok(!sicht(ki).whisper.ask, 'Frage ohne Antworten geht durch');
+      await als(ki, { t: 'ask', text: frage, opts: ['Ja', 'Nein', ' ', 'Vier'] });
+      const w = sicht(ben).whisper;
+      gleich([w.from, w.ask.text, w.ask.opts], ['Klara', frage, ['Ja', 'Nein']], 'Frage beim eigenen Menschen');
+      ok(![s.modPid, wer('Mira').pid].some((p) => JSON.stringify(sicht(p)).includes(frage)), 'Andere sehen die private Frage');
+      await als(ki, { t: 'ask', text: 'Noch eine?', opts: ['Ja'] });
+      gleich(sicht(ben).whisper.ask.text, frage, 'Zweite Frage, solange die erste offen ist');
+      await als(wer('Mira').pid, { t: 'answer', id: w.ask.id, i: 0 });
+      await als(ben, { t: 'answer', id: w.ask.id, i: 7 });
+      gleich(sicht(ki).whisper.ask.pick, null, 'Antwort von Fremden oder eine, die es nicht gibt');
+      await als(ben, { t: 'answer', id: w.ask.id, i: 1 });
+      gleich([sicht(ki).whisper.ask.pick, sicht(ben).whisper], [1, null], 'Antwort bei der KI, Frage beim Menschen weg');
+      await als(ki, { t: 'ask', text: 'Gilt nur jetzt', opts: ['Ok'] });
+      const i = s.stepIdx;
+      await send({ t: 'goto', i: i - 1 });
+      gleich([sicht(ki).whisper.ask.pick, sicht(ben).whisper], ['gone', null], 'Frage nach dem Schrittwechsel');
+      await send({ t: 'goto', i });
+      await als(wer('Mira').pid, { t: 'ask', text: 'x', opts: ['y'] });
+      ok(!s.people[wer('Mira').pid].ask, 'Ein Mensch kann private Fragen stellen');
+      ok(!JSON.stringify([s.log, estMarkdown(sicht(ben))]).includes('Gilt nur jetzt'), 'Private Frage steht im Protokoll oder im Export');
+      return 'Antwort kommt an, danach weg';
+    });
     await schritt('Selbst angemeldet, und der Link nach dem Entfernen', async () => {
       await rein('ki2', { name: 'Kora', ki: '1' });
       const k = sicht(s.modPid).people.find((x) => x.name === 'Kora');
@@ -912,7 +937,11 @@ async function kiGast() {
       await send({ t: 'mark', pid: klara, v: false });
       gleich([p(mira).role, p(klara).role], ['part', 'ai'], 'Zurücknehmen geht nur beim Kennzeichen der Moderation');
       ok(!s.log.some((e) => e.k === 'ai' && e.by === mira), 'Nach dem Zurücknehmen steht noch „als KI dabei“ im Protokoll');
+      const kl = klara;
+      await als(kl, { t: 'ask', text: 'Zusammenfassen?', opts: ['Ja'] });
+      ok(s.people[kl].ask, 'Private Frage nicht gestellt');
       await send({ t: 'end' });
+      ok(!s.people[kl].ask, 'Private Frage bleibt nach dem Ende gespeichert');
       return 'Karte zählt nicht mehr';
     });
     await aufraeumen(r);

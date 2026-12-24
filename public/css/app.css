@@ -581,9 +581,21 @@ svg.deco { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .55
 .join-ai { font-size: 14px; line-height: 1.45; }
 button.ai-tag { position: relative; cursor: pointer; }
 button.ai-tag::after { content: ''; position: absolute; inset: -10px -6px; } /* größer zu treffen, als es aussieht */
-.ch-act .ai-tag { display: inline-block; vertical-align: -4px; }
+.ch-act .ai-tag { display: inline-block; vertical-align: baseline; line-height: 16px; }
 .role-card { max-height: 32vh; overflow-y: auto; margin: 4px 14px 8px; padding: 12px 14px; border-radius: 14px; background: var(--sky-note); font-size: 13px; line-height: 1.42; }
 .role-end { margin: 8px 14px 14px; padding: 12px 14px; border-radius: 14px; background: var(--sky-note); font-size: 13.5px; line-height: 1.42; }
+/* Private Frage der KI an ihren Menschen: gestrichelt wie alles, was nur eine Person sieht */
+.ask-card { display: grid; gap: 8px; margin: 4px 14px 10px; padding: 12px 14px; border: 1px dashed var(--ink-3); border-radius: 14px; background: var(--sky-note); font-size: 14px; line-height: 1.42; overflow-wrap: anywhere; }
+.ask-card header { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.ask-card header span { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--ink-2); font-size: 12.5px; }
+.ask-card header .ic { width: 13px; height: 13px; }
+.ask-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ask-state { margin: 0 14px 8px; font-size: 13px; line-height: 1.42; color: var(--ink-2); overflow-wrap: anywhere; }
+.ask-new { padding: 0 14px 12px; font-size: 13px; }
+.ask-new summary { font-weight: 650; cursor: pointer; }
+.ask-new form { display: grid; gap: 6px; justify-items: start; margin-top: 8px; }
+.ask-new form span { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+.ask-new input { width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); font-size: 14px; }
 .role-card summary { font-weight: 700; cursor: pointer; }
 .role-card ul { display: grid; gap: 5px; margin-top: 8px; padding-left: 16px; list-style: disc; }
 /* Was nur Menschen tun: Eine KI sieht die Ergebnisse, aber keine Bedienung dafür. Der Host lehnt es ohnehin ab (AI_OK). */
