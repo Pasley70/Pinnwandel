@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.17.0] – 2026-12-24
+
+Beiträge tragen Namen, es gibt einen Chat, und die Moderation kann ihre eigene KI als Co-Moderation dazuholen.
+
 ### Neu
 - **Chat in der Seitenleiste:** Alle können schreiben, niemand muss. Dazwischen steht klein, was im Raum passiert: neue
   Notizen, Zettel und Actions mit Link zur Stelle, das aktuelle Item und je Schritt eine Linie mit Uhrzeit. Neue Nachrichten
@@ -315,7 +319,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.16.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.3...v0.16.0
 [0.15.3]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.1...v0.15.2
