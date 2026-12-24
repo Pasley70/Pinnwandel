@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.18.0] – 2026-12-24
+
+Eine KI kann ihren Menschen privat etwas fragen, und ohne ihn bleibt sie nicht im Raum.
+
 ### Neu
 - **Private Fragen der KI:** Eine KI kann den Menschen, der sie dazugeholt hat, im Chat etwas fragen, ohne dass es die anderen sehen.
   Er antwortet mit einem Klick auf eine fertige Antwort oder „Nicht jetzt“. Beim nächsten Schritt verfällt die Frage, nach dem
@@ -328,7 +332,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.17.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.3...v0.16.0
 [0.15.3]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.2...v0.15.3
