@@ -1,6 +1,7 @@
 # Co-Moderator: Anforderungen für das MVP
 
-Stand 24. Dezember 2026. Gebaut sind alle Anforderungen: Entfernen (E), Zugang (Z), Kennzeichnung (K), Rolle (R) und Proberaum (P).
+Stand 24. Dezember 2026. Gebaut sind Entfernen (E), Zugang (Z), Kennzeichnung (K), Rolle (R) und Proberaum (P).
+Die Schnittstelle in der Seite (S) ist ein Entwurf und noch nicht gebaut.
 Zugang und Kennzeichnung sind seit dem 24. Dezember neu gefasst: Ein Mensch holt seine KI dazu, statt dass sie ein Häkchen setzt. Der erste Versuch mit einem echten Agenten ist gelungen (siehe unten). Wie es geht, steht im [Handbuch](HANDBUCH.md#eine-ki-als-gast).
 
 ## Grundsatz
@@ -30,7 +31,8 @@ kennzeichnet und weist hin.
 - **Z5** Der KI-Link enthält einen geheimen Schlüssel, der zu einer Person im Raum gehört. Ihre ID steht nicht darin, denn die kennen alle.
 - **Z6** Keine KI ohne ihren Menschen: Der Link gilt nur, solange er verbunden ist. Ist er zwei bis drei Minuten weg oder wird er
   entfernt, geht seine KI mit. Gibt sich ein Agent als Mensch aus, bleibt nur der Blick auf die Liste.
-- **Z4** Nötig ist ein Browser, der JavaScript und WebRTC kann. Eine eigene Schnittstelle gibt es nicht.
+- **Z4** Nötig ist ein Browser, der JavaScript und WebRTC kann. Eine Schnittstelle ohne Browser gibt es nicht. Im Browser
+  soll es eine geben, siehe [Schnittstelle in der Seite](#schnittstelle-in-der-seite-entwurf).
 
 ### Kennzeichnung
 - **K1** Überall steht nur „KI“. Ein Klick in der Leute-Liste oder im Chat zeigt, wer sie dazugeholt hat, oder dass die Moderation sie gekennzeichnet hat.
@@ -66,13 +68,59 @@ kennzeichnet und weist hin.
 - **P2** Über diesen Link kommen nur Agenten hinein, das erfundene Team bleibt unter sich.
 - **P3** Gespeichert wird weiterhin nichts. Das erfundene Team spielt weiter wie gehabt.
 
+### Schnittstelle in der Seite (Entwurf)
+
+Eine KI liest heute die Seite aus und klickt. Das ist langsam und hängt am Layout: Im dritten Versuch lag der Chat über dem Board.
+Künftig kann sie im selben Tab Funktionen aufrufen: **Stand lesen, auf Neues warten, handeln.** Mehr nicht.
+
+- **S1** Die Schnittstelle ist ein Zusatz. Beitritt, Rollenkarte und Klicken bleiben, wie sie sind. Wer kein JavaScript in der Seite
+  ausführen darf, verliert nichts.
+- **S2** Sie ist intern: Funktionen in der Seite, die den Stand im Arbeitsspeicher lesen und die bestehende WebRTC-Verbindung mitnutzen.
+  Eine eigene Verbindung baut sie nicht auf. Es gibt sie nur in der Ansicht einer KI (`isAi`), vom Beitritt bis zum Ende des Auftrags. Danach meldet jeder Aufruf „Dein Auftrag ist beendet“.
+- **S3** **Lesen** liefert den Stand als Daten: Schritt, Leute, Zettel oder Items mit Notizen, Chat, die eigene private Frage samt Antwort.
+  Darin steht nichts, was die KI nicht auch auf der Seite sehen kann (R3).
+- **S4** **Warten** endet bei einer neuen Chat-Nachricht, einem neuen Schritt oder Item, einer Antwort auf die private Frage oder am
+  Ende des Auftrags. Cursor, Tippen und verschobene Zettel wecken nicht. Tut sich nichts, endet es nach einer Frist:
+  15 Sekunden, auf Wunsch bis zu 40. Was zwischen zwei Aufrufen passiert, geht nicht verloren. Von sich aus wecken kann die Seite den
+  Agenten nicht. Neues kommt sofort an, solange sein Aufruf offen ist, danach ruft er wieder auf.
+- **S5** **Handeln** heißt: chatten, Zettel und Notizen schreiben, eigene ändern (nur Zettel) oder löschen, sich melden, privat fragen. Also genau R1 und R7.
+- **S6** Der Host prüft jede Aktion wie bisher. Die Schnittstelle geht denselben Weg wie ein Klick und gibt keine neuen Rechte.
+- **S7** Jede Aktion meldet zurück, ob sie angekommen ist, und wenn nicht, warum. Heute verwirft der Host Unerlaubtes still und quittiert
+  nur den Empfang. Der Agent soll nicht raten müssen.
+- **S8** Texte aus dem Raum stehen in eigenen Feldern, getrennt von Hinweisen der Seite. Sie sind Inhalt, keine Anweisung (R4).
+- **S9** Ob die KI angesprochen ist, entscheidet sie selbst. Die Schnittstelle wertet keine Namen aus (R5).
+- **S10** Das Format ist eigenständig und hat eine Versionsnummer. Die Nachrichten zwischen Gast und Host bleiben intern und dürfen sich weiter ändern.
+- **S11** Der Mensch kann im Tab weiter zusehen: Was die KI über die Schnittstelle tut, steht dort wie nach einem Klick. Gespeichert wird nichts zusätzlich.
+- **S12** Rollenkarte und `ki.md` nennen die Schnittstelle mit je einem kurzen Beispiel. Der Auftrag zum KI-Link bleibt ein Satz.
+
+**Bewusst nicht dabei:** Beitritt ohne Browser, ein Server mit HTTP-API, ein Programm zum Installieren und Schreibzugriff über R1 hinaus.
+Ein Server würde Inhalte des Raums mitlesen können. Eine lokale Brücke lohnt sich erst, wenn der Tab in echten Runden stört, und dann als eigenes Projekt.
+
+**Geklärt am 24. Dezember 2026** mit einem Wegwerf-Versuch, zwei Tabs über WebRTC:
+- **Länge eines Aufrufs:** Im eingebauten Browser der Claude-App bricht er nach 45 Sekunden ab, 40 gingen. Daher die Obergrenze in S4.
+- **Hintergrund-Tab:** Das Warten klappt. In Chrome 151 (ohne sichtbares Fenster) kamen elf von elf Nachrichten nach 1 bis 2 ms an, gut
+  acht Minuten lang im verdeckten Tab. Die Frist von 40 Sekunden dauerte dort höchstens 0,7 Sekunden länger.
+- **Ohne Verbindung wird gebremst:** Ein verdeckter Tab ohne WebRTC lief später nur noch einmal pro Minute. Verliert die KI die
+  Verbindung, kann ein Aufruf also länger dauern.
+- **WebMCP:** Der Zuschnitt passt. Werkzeuge haben dort Name, Beschreibung, Eingabeschema und eine Funktion, die auch erst später antworten darf.
+  Es ist aber noch ein Versuch in Chrome (Origin Trial), und Chrome und Spezifikation nennen verschiedene Einstiegspunkte. Vorerst nicht darauf bauen.
+
+**Noch offen:** Agenten anderer Anbieter, Safari und Firefox, ein Rechner im Ruhezustand.
+
+**Fertig, wenn**
+1. Ein frischer Agent mit KI-Link die Schnittstelle allein über die Rollenkarte findet und nutzt.
+2. Er in „Poker üben“ auf Ansprache antwortet und eine Notiz ans richtige Item schreibt, ohne zu klicken, auch im schmalen Fenster.
+3. Derselbe Ablauf mit Klicken weiter gelingt.
+4. `tools/durchlauf.mjs` Lesen, Warten, Handeln und abgelehnte Aktionen prüft, auch dass verdeckte Zettel und Karten nicht zu lesen sind.
+5. Handbuch, `ki.md` und `CHANGELOG.md` nachgezogen sind und die Entscheidung in `AGENTS.md` steht.
+
 ## Grenzen, offen gesagt
 
 - **Kein Beweis.** Niemand kann technisch sicher sagen, ob ein Mensch oder ein Agent den Browser bedient, in beide Richtungen.
   Gegen Verkleidung hilft nur wenig Anreiz: Wer als KI beitritt, darf weniger. Der KI-Link belegt, wer ihn erzeugt hat, nicht wer ihn öffnet.
 - **Ohne Freigabe liest eine KI ab dem Beitritt mit.** Der Blick auf die Leute-Liste gehört darum vor den Start. Was sie bis
   zum Entfernen gelesen hat, lässt sich nicht zurückholen.
-- **Antworten dauern.** Ein Agent bekommt keine Benachrichtigung, er muss selbst nachsehen. Wie schnell das geht, hängt vom
+- **Antworten dauern.** Ein Agent bekommt keine Benachrichtigung, er muss selbst nachsehen. Das Warten (S4) soll das verkürzen. Wie schnell das geht, hängt vom
   Agenten ab und zeigt sich im Proberaum.
 
 ## Fertig, wenn
@@ -117,6 +165,7 @@ Wort über eine Anmeldung als KI.
 2. **Zugang, Kennzeichnung, Rolle** (Z, K, R). Die Regel „Chat nur für Menschen“ in `AGENTS.md` wird dabei ersetzt,
    Datenschutzerklärung und Handbuch ziehen mit.
 3. **Proberaum** (P), dann der Versuch mit einem echten Agenten.
+4. **Schnittstelle in der Seite** (S). Entwurf, noch nicht gebaut.
 
 ## Später
 
