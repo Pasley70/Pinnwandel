@@ -878,10 +878,10 @@ async function kiGast() {
       ok(!JSON.stringify([s.log, estMarkdown(sicht(ben))]).includes('Gilt nur jetzt'), 'Private Frage steht im Protokoll oder im Export');
       return 'Antwort kommt an, danach weg';
     });
-    await schritt('Selbst angemeldet, und der Link nach dem Entfernen', async () => {
+    await schritt('Ohne KI-Link kommt keine KI hinein, und der Link nach dem Entfernen', async () => {
       await rein('ki2', { name: 'Kora', ki: '1' });
-      const k = sicht(s.modPid).people.find((x) => x.name === 'Kora');
-      gleich([k.role, k.by ?? null], ['ai', null], 'KI ohne KI-Link');
+      gleich([post.at(-1).code, !!wer('Kora')], ['ticket', false], 'KI ohne KI-Link');
+      const k = wer('Klara');
       await als(k.pid, { t: 'agent' });
       ok(!sicht(k.pid).ticket, 'Eine KI kann weitere KIs dazuholen');
       const ben = wer('Ben').pid, alt = sicht(ben).ticket;
@@ -892,8 +892,7 @@ async function kiGast() {
       gleich([post.at(-1).code, sicht(ben).ticket], ['ticket', null], 'KI-Link nach dem Entfernen');
       await als(ben, { t: 'agent' });
       await rein('ki5', { name: 'Klara', ki: sicht(ben).ticket });
-      await send({ t: 'kick', pid: k.pid });
-      return 'alter Link gilt nicht mehr';
+      return 'abgelehnt, alter Link gilt nicht mehr';
     });
     await schritt('Keine KI ohne ihren Menschen', async () => {
       const ki = (n) => sicht(s.modPid).people.find((x) => x.name === n);

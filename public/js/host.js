@@ -27,7 +27,6 @@ export const AI_INVITERS = new Set(['mod']);
 const AI_GRACE = 150000; // so lange darf der Mensch hinter einer KI weg sein (neu laden, Netz weg), dann geht sie auch
 // Private Frage einer KI an ihren Menschen, mit fertigen Antworten. Eine auf einmal.
 export const ASK = { text: 200, opt: 40, opts: 3 };
-const KI_SELF = '1'; // Selbstauskunft ohne KI-Link
 const EST_OK = new Set(['chat', 'agent', 'ask', 'answer', 'kick', 'mark', 'start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
 
 const num = (v) => (Number.isFinite(+v) ? Math.round(clamp(+v, -4000, 8000)) : 0);
@@ -168,11 +167,11 @@ export class Host {
       if (!name) { this.t.send(id, { t: 'error', code: 'name' }); return; }
       if (Object.values(s.people).filter((x) => x.role === 'part' && !x.out).length >= MAX_PEOPLE) { this.t.send(id, { t: 'error', code: 'full' }); return; }
       // Eigene Rolle statt Merkmal: Wer „part“ zählt (Stimmen, Fertig, Teilnehmende), zählt die KI nie mit.
-      // ki: der Schlüssel aus dem KI-Link einer Person im Raum, oder „1“, wenn sich eine KI selbst anmeldet (ki.md).
+      // ki: der Schlüssel aus dem KI-Link einer Person im Raum. Ohne gültigen Schlüssel kommt keine KI hinein (ki.md).
       const ki = typeof m.ki === 'string' ? m.ki : '';
       const role = ki ? 'ai' : 'part';
-      const from = ki && ki !== KI_SELF ? Object.values(s.people).find((x) => x.ticket === ki && !x.out) : null;
-      if (ki && ki !== KI_SELF && !from) { this.t.send(id, { t: 'error', code: 'ticket' }); return; }
+      const from = ki ? Object.values(s.people).find((x) => x.ticket === ki && !x.out) : null;
+      if (ki && !from) { this.t.send(id, { t: 'error', code: 'ticket' }); return; }
       if (from && !from.online) { this.t.send(id, { t: 'error', code: 'away' }); return; } // keine KI ohne ihren Menschen
       // Eine KI pro Person: Kommt über denselben Link eine neue, löst sie die alte ab.
       if (from) this.kickAiOf(from);
@@ -633,7 +632,7 @@ export function signed(s, pid) {
   return p ? { by: p.name, ...(p.role === 'ai' ? { ai: true } : {}) } : {};
 }
 
-/** Woher eine KI kommt: from/by = wer sie dazugeholt hat, marked = von der Moderation gekennzeichnet, sonst selbst angemeldet. */
+/** Woher eine KI kommt: from/by = wer sie dazugeholt hat, marked = von der Moderation gekennzeichnet, sonst selbst angemeldet (ging bis 0.18, gespeicherte Räume kennen es noch). */
 const aiInfo = (s, p) => (p.role !== 'ai' ? {} : { ...(p.from ? { from: p.from, by: s.people[p.from]?.name || '' } : {}), ...(p.marked ? { marked: true } : {}) });
 
 /** Private Frage: Die KI sieht ihre letzte samt Antwort, ihr Mensch nur die offene. Alle anderen nichts. */

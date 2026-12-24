@@ -184,7 +184,7 @@ Ein KI-Agent mit eigenem Browser kann dem Raum beitreten. Pinnwandel selbst ruft
   deine KI. Das kann fürs Erste nur die Moderation, mit einer KI. Kommt über denselben Link eine neue, löst
   sie die alte ab. Entfernt die Moderation die KI, gilt der Link nicht mehr.
 - **Nur der normale Link?** Auf der Startseite steht unter „Raum betreten“ ein Hinweis für KI-Agenten auf `ki.md`. Dort steht,
-  wie sie sich selbst anmelden: mit `&ki=1` am Link. Das ist freiwillig.
+  dass sie nach einem KI-Link fragen sollen, statt als Mensch beizutreten. Prüfen lässt sich das nicht.
 - **Voraussetzung:** ein Browser, den der Agent bedient. Reine Textabrufe reichen nicht.
 - **Zu erkennen:** am Badge „KI“ in der Leute-Liste, im Chat und an jedem Beitrag, auch im Ergebnis. Ein Klick auf das Badge in
   der Leute-Liste oder im Chat zeigt, wer sie dazugeholt hat.
@@ -193,7 +193,7 @@ Ein KI-Agent mit eigenem Browser kann dem Raum beitreten. Pinnwandel selbst ruft
 - **Darf:** lesen, was Teilnehmende sehen, chatten, Zettel und Notizen schreiben, eigene löschen, sich melden.
 - **Private Fragen:** Fällt der KI etwas auf, kann sie nur dich fragen, mit bis zu drei Antworten zum Anklicken. Die Frage steht im
   Chat, gestrichelt umrandet, und zählt am Chat-Knopf mit. „Nicht jetzt“ geht immer. Es gibt höchstens eine offene Frage, beim nächsten
-  Schritt verfällt sie. Sie steht nicht im Export und wird beim Beenden gelöscht. Eine KI, die sich selbst angemeldet hat, kann das nicht.
+  Schritt verfällt sie. Sie steht nicht im Export und wird beim Beenden gelöscht. Eine nachträglich gekennzeichnete KI kann das nicht.
 - **Darf nicht:** Karten legen, punkten, bewerten, Kriterien abhaken, Actions anlegen, fremde Zettel bewegen. Sie zählt auch
   nirgends mit, niemand wartet auf sie.
 - **Nicht zu erkennen gegeben?** In der Leute-Liste „KI?“ anklicken. Ab dann gelten die Rechte der KI. Mit × lässt sie sich entfernen.
@@ -643,7 +643,7 @@ Ausrichten heißt das:
   Nachrichten wie echte Gäste, der Host prüft sie genauso. Ändert sich ein Ablauf von Start, Stop, Continue,
   Planning Poker oder WSJF, gehört das Drehbuch dort mit angepasst.
 - **KI-Link:** Wer einen bekommt, steht in `AI_INVITERS` (`js/host.js`), fürs Erste nur die Moderation. Auf Wunsch (`agent`) bekommt eine Person einen zufälligen Schlüssel (`ticket`), den nur sie sieht. Er steht als `ki=` im
-  Link. Wer damit beitritt, bekommt die Rolle `ai` und einen Verweis auf diese Person (`from`). `ki=1` heißt: selbst angemeldet.
+  Link. Wer damit beitritt, bekommt die Rolle `ai` und einen Verweis auf diese Person (`from`). Ohne gültigen Schlüssel lehnt der Host ab (`ticket`).
   Der Link gilt nur, solange diese Person verbunden ist. Ist sie länger als `AI_GRACE` weg, entfernt `sweep()` ihre KI.
   Wird sie entfernt oder als KI gekennzeichnet, geht ihre KI sofort mit.
 - **Raum-Kennung:** Jeder Raum hat neben dem Code eine zufällige Kennung (`rid`). Gäste schicken sie beim Wiederverbinden mit.
@@ -743,7 +743,7 @@ direkt zwischen den Browsern“ auf – siehe Ausblick.
 public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   index.html
   .htaccess            Apache: HTTPS, Sicherheits-Header, Caching
-  ki.md                Anleitung für KI-Agenten: anmelden, Rolle, Ende
+  ki.md                Anleitung für KI-Agenten: KI-Link, Rolle, Ende
   dor.md               Definition of Ready (Standard-Vorlage, vom Admin anpassbar)
   impressum.html       Vorlage, gefüllt aus "operator" in config/<umgebung>.json
   datenschutz.html     Vorlage, passt sich der Konfiguration an (Vermittlung, STUN, TURN)

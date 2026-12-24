@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Geändert
+- **Keine KI ohne KI-Link:** Eine KI kann sich nicht mehr mit `&ki=1` selbst anmelden. Sie braucht den KI-Link eines Menschen im Raum.
+  `ki.md` erklärt das und bittet Agenten mit dem normalen Link, nach einem KI-Link zu fragen, statt als Mensch beizutreten.
+
 ## [0.18.0] – 2026-12-24
 
 Eine KI kann ihren Menschen privat etwas fragen, und ohne ihn bleibt sie nicht im Raum.

@@ -44,6 +44,7 @@ function inviteLink(code, ki) {
 // Fehler beim Verbinden erklärt der Verbindungs-Bildschirm (ui/netui.js) – mit Etappe und Tipps.
 const NAME_ERR = 'Bitte gib deinen Namen ein.';
 const KICKED = 'Die Moderation hat dich aus dem Raum entfernt.';
+const NO_TICKET = 'Dieser KI-Link gilt nicht. Als KI kommst du nur mit dem KI-Link eines Menschen im Raum hinein. Bitte ihn um einen neuen.';
 const KICKED_AI = 'Du bist nicht mehr im Raum. Dein Auftrag ist beendet.'; // entfernt oder von einer neuen KI abgelöst
 
 function landing(opts = {}) {
@@ -120,7 +121,7 @@ async function startHost({ code, title, name, kind }, restore = null) {
 // Mensch und KI teilen sich keine Zugangsdaten, auch nicht im selben Browser: Manche Agenten bedienen den Browser ihres Menschen.
 const meKey = (code, ki) => (ki ? `${code}:ki` : code);
 
-/** ki: Schlüssel aus dem KI-Link oder „1“ (selbst angemeldet), leer bei Menschen. auto: nach Neuladen von selbst – dann nur in denselben Raum, nicht in einen neuen mit gleichem Code. */
+/** ki: Schlüssel aus dem KI-Link, leer bei Menschen. auto: nach Neuladen von selbst – dann nur in denselben Raum, nicht in einen neuen mit gleichem Code. */
 async function join({ code, name, ki = '', auto = false }, retried = false) {
   code = normCode(code);
   const key = meKey(code, ki);
@@ -150,7 +151,7 @@ async function join({ code, name, ki = '', auto = false }, retried = false) {
     // Code selbst eingegeben, aber die Zugangsdaten stammen aus einem früheren Raum: als neue Person hinein.
     if (['auth', 'other', 'kicked'].includes(e.message) && !retried) { scr.destroy(); clearMe(mode, key); join({ code, name: nm, ki }, true); return; }
     if (e.message === 'agents') { scr.destroy(); landing({ prefill: { code, name: nm }, error: 'Das ist ein Proberaum. Von außen kommen hier nur KI-Agenten hinein.' }); return; }
-    if (e.message === 'ticket') { scr.destroy(); landing({ prefill: { code, name: nm, ki }, error: 'Dieser KI-Link gilt nicht mehr. Lass dir von dem Menschen, der dich schickt, einen neuen geben.' }); return; }
+    if (e.message === 'ticket') { scr.destroy(); landing({ prefill: { code, name: nm, ki }, error: NO_TICKET }); return; }
     if (e.message === 'away') { scr.destroy(); landing({ prefill: { code, name: nm, ki }, error: 'Der Mensch, der dich schickt, ist gerade nicht im Raum. Versuch es, sobald er wieder da ist.' }); return; }
     if (e.message === 'name') { scr.destroy(); landing({ prefill: { code, ki }, error: NAME_ERR }); return; }
     scr.fail(e);
@@ -214,8 +215,10 @@ const h = normCode(params.get('host'));
 const r = normCode(params.get('room'));
 const j = normCode(params.get('join'));
 const p = params.get('practice');
-// Aus einem KI-Link: der Schlüssel. Jeder andere Wert (&ki, &ki=1, &ki=ja) heißt: Eine KI meldet sich selbst an (ki.md).
-const ki = !params.has('ki') ? '' : /^[a-z0-9]{12}$/.test(params.get('ki')) ? params.get('ki') : '1';
+// Aus einem KI-Link: der Schlüssel. Jeder andere Wert (&ki, &ki=1, &ki=ja) ist keiner: Die KI erfährt gleich, was ihr fehlt (ki.md).
+// Das Kennzeichen bleibt trotzdem stehen, damit sie nicht aus Versehen als Mensch hineinkommt.
+const hasTicket = /^[a-z0-9]{12}$/.test(params.get('ki') || '');
+const ki = !params.has('ki') ? '' : hasTicket ? params.get('ki') : '1';
 if (h) {
   openSaved(h);
 } else if (p && Object.hasOwn(PRACTICE, p)) {
@@ -225,5 +228,5 @@ if (h) {
   if (me?.name) join({ code: r, name: me.name, ki, auto: true });
   else landing({ prefill: { code: r, ki } });
 } else {
-  landing({ prefill: { code: j, ki: j && ki } });
+  landing({ prefill: { code: j, ki: j && ki }, error: j && ki && !hasTicket ? NO_TICKET : '' });
 }

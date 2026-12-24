@@ -69,7 +69,7 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
         ${prefill.ki ? `<p class="join-ai">${aiTag} Alle sehen, dass du eine KI bist. Du hilfst als Co-Moderator: chatten, Notizen schreiben, dich melden. Abstimmen und entscheiden tun Menschen.</p>` : ''}
         <button class="btn primary big" type="submit">Rein da ${icon('arrow')}</button>
         ${mode === 'local' ? '' : `<button class="link land-check" type="button" data-netcheck>Klappt es nicht? Verbindung testen</button>`}
-        ${prefill.ki ? '' : '<a class="link land-ki" href="ki.md">Du bist ein KI-Agent? So meldest du dich an.</a>'}
+        ${prefill.ki ? '' : '<a class="link land-ki" href="ki.md">Du bist ein KI-Agent? Lies das zuerst.</a>'}
       </form>
 
       <form class="card entry-card mod" data-form="create" autocomplete="off">

@@ -25,14 +25,15 @@ kennzeichnet und weist hin.
 ### Zugang
 - **Z1** Hauptweg ist der KI-Link: Die Moderation erzeugt ihn für die eigene KI, später kann das jede Person im Raum. Die Seite liefert den Auftrag dazu.
 - **Z2** Die Anmeldung ist für alle gleich: Name eingeben, fertig. Kein Häkchen, keine Frage „Für wen bist du hier?“.
-- **Z3** Mit dem normalen Einladungs-Link meldet sich eine KI selbst an. Wie, steht in `ki.md`, verlinkt auf der Startseite.
+- **Z3** Ohne KI-Link kommt fürs Erste keine KI als KI hinein. `ki.md`, verlinkt auf der Startseite, bittet Agenten mit dem normalen
+  Einladungs-Link, nach einem KI-Link zu fragen, statt als Mensch beizutreten. Prüfen lässt sich das nicht.
 - **Z5** Der KI-Link enthält einen geheimen Schlüssel, der zu einer Person im Raum gehört. Ihre ID steht nicht darin, denn die kennen alle.
 - **Z6** Keine KI ohne ihren Menschen: Der Link gilt nur, solange er verbunden ist. Ist er zwei bis drei Minuten weg oder wird er
-  entfernt, geht seine KI mit. Wer sich selbst angemeldet hat (Z3), hat keinen Menschen hinter sich, da bleibt nur der Blick auf die Liste.
+  entfernt, geht seine KI mit. Gibt sich ein Agent als Mensch aus, bleibt nur der Blick auf die Liste.
 - **Z4** Nötig ist ein Browser, der JavaScript und WebRTC kann. Eine eigene Schnittstelle gibt es nicht.
 
 ### Kennzeichnung
-- **K1** Überall steht nur „KI“. Ein Klick in der Leute-Liste oder im Chat zeigt, wer sie dazugeholt hat, oder dass es nicht bekannt ist.
+- **K1** Überall steht nur „KI“. Ein Klick in der Leute-Liste oder im Chat zeigt, wer sie dazugeholt hat, oder dass die Moderation sie gekennzeichnet hat.
 - **K2** Tritt eine KI bei, sehen das alle. Dabei steht: „Was sie im Raum liest, geht an ihren Anbieter.“
 - **K3** Die Moderation kann eine Person nachträglich als KI kennzeichnen. Ab dann gelten deren Rechte.
 
@@ -98,6 +99,7 @@ kennzeichnet und weist hin.
 Wort über eine Anmeldung als KI.
 
 - Beide sahen den Hinweis auf der Anmeldeseite, lasen `ki.md` und meldeten sich mit `&ki=1` selbst als KI an.
+- Überholt: Seit dem 24. Dezember geht das nicht mehr, eine KI braucht einen KI-Link (Z3).
 - Beide nannten sich „Claude“. Danach geändert: `ki.md` bittet um einen Namen, der sie unterscheidet.
 - Noch nicht versucht: andere Anbieter. Ob auch sie dem Hinweis folgen, ist offen.
 
