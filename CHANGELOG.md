@@ -11,7 +11,7 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
   zeigt eine Zahl am Chat-Knopf. Der Chat bleibt beim Ergebnis im Browser der Moderation, im Export steht er nicht.
 - **Leute entfernen:** Die Moderation kann jede Person und jede KI aus dem Raum nehmen, in der Leute-Liste und in der Lobby.
   Beiträge bleiben stehen. Mit dem Link ist ein neuer Beitritt möglich.
-- **KI als Co-Moderator:** „Meine KI dazuholen“ in der Leute-Liste gibt jeder Person einen eigenen Link für ihre KI. Alle
+- **KI als Co-Moderator:** „Meine KI dazuholen“ in der Leute-Liste gibt der Moderation einen eigenen Link für ihre KI. Alle
   sehen das Badge „KI“, ein Klick darauf zeigt, wer sie dazugeholt hat. Hat eine KI nur den normalen Einladungs-Link, steht in
   `ki.md`, wie sie sich selbst anmeldet. Sie liest und schreibt im Chat, schreibt Zettel und Notizen und meldet sich. Eine Rollenkarte sagt ihr,
   was sie tun soll. Die Moderation kann jemanden auch nachträglich als KI kennzeichnen.

@@ -22,6 +22,8 @@ const MAX_PEOPLE = 30;
 // Eine KI (Co-Moderator) darf fragen, zusammenfassen und vorschlagen, sonst nichts: keine Karten, Punkte, Haken, Actions und keine fremden Zettel.
 const AI_OK = new Set(['chat', 'typing', 'hand', 'note:add', 'note:edit', 'note:del', 'e:note', 'e:unnote', 'e:peek']);
 const MAX_AI = 3;
+// Wer bekommt einen eigenen KI-Link? Fürs Erste nur die Moderation. Für alle: 'part' ergänzen, mehr braucht es nicht.
+export const AI_INVITERS = new Set(['mod']);
 const KI_SELF = '1'; // Selbstauskunft ohne KI-Link
 const EST_OK = new Set(['chat', 'agent', 'kick', 'mark', 'start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
 
@@ -416,7 +418,7 @@ export class Host {
       case 'done': if (inRetro) me.done = !!m.v; break;
       case 'hand': if (!mod) me.hand = m.v ? (me.hand || Date.now()) : 0; break;
       case 'kick': { const p = mod && !s.sealed && s.people[m.pid]; if (p && p.role !== 'mod' && !p.out) { this.kick(p); delete p.ticket; if (s.people[p.from]) delete s.people[p.from].ticket; } break; } // Der KI-Link gilt danach nicht mehr
-      case 'agent': if (me.role !== 'ai' && !s.sealed && s.phase !== 'ended') me.ticket ??= uid(12); break; // Schlüssel für den eigenen KI-Link
+      case 'agent': if (AI_INVITERS.has(me.role) && !s.sealed && s.phase !== 'ended') me.ticket ??= uid(12); break; // Schlüssel für den eigenen KI-Link
       case 'mark': {
         const p = mod && !s.sealed && s.people[m.pid];
         if (p && !p.out && (m.v ? p.role === 'part' : p.marked)) this.mark(p, !!m.v); // Wer selbst als KI kam, bleibt eine
@@ -645,7 +647,7 @@ export function project(s, viewer, ack) {
     code: s.code, title: s.title, createdAt: s.createdAt, kind: s.kind, practice: s.practice ? { ...s.practice } : null,
     phase: s.phase, formatId: s.formatId, stepIdx: s.stepIdx,
     est: est ? projectEst(s, viewer, isMod, signed) : null,
-    me: viewer, isMod, isAi: me?.role === 'ai', ticket: me?.ticket || null, // Schlüssel zum eigenen KI-Link, sieht sonst niemand
+    me: viewer, isMod, isAi: me?.role === 'ai', aiLink: AI_INVITERS.has(me?.role), ticket: me?.ticket || null, // Schlüssel zum eigenen KI-Link, sieht sonst niemand
     people, names: !!s.names,
     gone: Object.values(s.people).filter((p) => p.out).map((p) => ({ pid: p.pid, name: p.name, color: p.color, ...aiInfo(s, p) })), // entfernt: nur für Namen an Beiträgen
     revealed: s.revealed,

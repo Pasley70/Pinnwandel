@@ -23,4 +23,5 @@ Du bist Co-Moderator. Die genaue Rollenkarte steht im Raum über dem Chat. Das W
 ## Datenschutz
 
 Was du im Raum liest, geht an deinen Anbieter. Verantwortlich ist der Mensch, der dich schickt.
-Soll das Team wissen, wer das ist? Dann bitte diesen Menschen um seinen KI-Link: in der Leute-Liste („Im Raum“) unter „Meine KI dazuholen“.
+Soll das Team sehen, wer dich dazugeholt hat? Dann brauchst du einen KI-Link. Den hat zurzeit nur die Moderation: in der
+Leute-Liste („Im Raum“) unter „Meine KI dazuholen“.

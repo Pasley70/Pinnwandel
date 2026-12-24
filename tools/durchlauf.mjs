@@ -106,7 +106,7 @@ writeFileSync(join(tmp, 'js', 'package.json'), '{ "type": "module" }\n');
 const mod = (f) => import(pathToFileURL(join(tmp, 'js', f)).href);
 
 const { openPractice } = await mod('practice.js');
-const { project } = await mod('host.js');
+const { project, AI_INVITERS } = await mod('host.js');
 const { FLOWS, flowOf } = await mod('flows.js');
 const { pokerStats, deckOf, scaleValues, scalesFor, sliceStats, sliceText, resultOrder, handoverCap, guardCount, guardOk, needsCheck, nextOf } = await mod('estimate.js');
 const { estReady } = await mod('ui/estparts.js');
@@ -810,6 +810,9 @@ async function kiGast() {
       gleich([post.at(-1).code, !!wer('Klara')], ['ticket', false], 'KI mit falschem Schlüssel');
       const ben = wer('Ben').pid;
       await als(ben, { t: 'agent' });
+      gleich([sicht(ben).aiLink, sicht(ben).ticket, sicht(s.modPid).aiLink], [false, null, true], 'Fürs Erste bekommt nur die Moderation einen KI-Link');
+      AI_INVITERS.add('part'); // Ab hier für alle: Der Weg für Teilnehmende ist fertig und soll es bleiben.
+      await als(ben, { t: 'agent' });
       const ki = sicht(ben).ticket;
       await als(ben, { t: 'agent' });
       ok(ki && sicht(ben).ticket === ki, 'Der KI-Link bleibt nicht derselbe');
@@ -886,6 +889,7 @@ async function kiGast() {
   } catch (e) {
     if (!(e instanceof Abbruch)) throw e;
   } finally {
+    AI_INVITERS.delete('part');
     if (!s.sealed) await r.schliessen().catch(() => {});
     clock.q.clear();
   }

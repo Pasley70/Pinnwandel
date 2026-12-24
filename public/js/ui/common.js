@@ -28,7 +28,7 @@ export const markBtn = (v, p) => (!v.isMod || v.archive || v.practice || p.role 
   : `<button class="p-mark" data-mark="${esc(p.pid)}" title="${p.marked ? `${esc(p.name)} ist doch keine KI` : `${esc(p.name)} als KI kennzeichnen`}">${p.marked ? 'Keine KI' : 'KI?'}</button>`);
 /** „Meine KI dazuholen“: erst der Knopf, dann der Auftrag mit dem eigenen KI-Link. linkOf(code, schlüssel) baut den Link. */
 export function agentInvite(v, linkOf) {
-  if (v.isAi || v.archive || v.phase === 'ended') return '';
+  if (!v.aiLink || v.archive || v.phase === 'ended') return '';
   const mine = v.people.find((p) => p.role === 'ai' && p.from === v.me && p.online);
   if (mine) return `<div class="ag-inv"><span><b>${esc(mine.name)}</b> ist als deine KI dabei.</span></div>`;
   if (!v.ticket) return `<div class="ag-inv"><button class="btn sm" data-agent>${icon('plus')} Meine KI dazuholen</button>

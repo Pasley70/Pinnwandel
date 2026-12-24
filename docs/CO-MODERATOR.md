@@ -17,13 +17,13 @@ kennzeichnet und weist hin.
 | Wer kann entfernt werden? | Alle außer der Moderation, Menschen wie Agenten. |
 | Wer kommt in den Proberaum? | Ein echter Agent, kein Drehbuch. |
 | Wie weist sich eine KI aus? | Ein Mensch im Raum bürgt für sie, über seinen eigenen KI-Link. Einen Handshake, den nur eine KI schließen kann, gibt es nicht. |
-| Wer darf eine KI dazuholen? | Alle im Raum, eine pro Person. |
+| Wer darf eine KI dazuholen? | Fürs Erste nur die Moderation. Später alle im Raum, eine pro Person. Das ist schon gebaut, aber nicht freigeschaltet (`AI_INVITERS`). |
 | Wann spricht die KI? | Nur auf Ansprache. Von selbst erst später, wenn klar ist, welche Hinweise wirklich helfen. |
 
 ## Anforderungen
 
 ### Zugang
-- **Z1** Hauptweg ist der KI-Link: Jede Person im Raum kann einen für die eigene KI erzeugen. Die Seite liefert den Auftrag dazu.
+- **Z1** Hauptweg ist der KI-Link: Die Moderation erzeugt ihn für die eigene KI, später kann das jede Person im Raum. Die Seite liefert den Auftrag dazu.
 - **Z2** Die Anmeldung ist für alle gleich: Name eingeben, fertig. Kein Häkchen, keine Frage „Für wen bist du hier?“.
 - **Z3** Mit dem normalen Einladungs-Link meldet sich eine KI selbst an. Wie, steht in `ki.md`, verlinkt auf der Startseite.
 - **Z4** Nötig ist ein Browser, der JavaScript und WebRTC kann. Eine eigene Schnittstelle gibt es nicht.
@@ -103,4 +103,4 @@ Wort über eine Anmeldung als KI.
 
 ## Später
 
-Weitere Rollen als eigene Dateien, Rollenauswahl für Menschen, Beitritt über WebMCP, Vorstellung durch den Agenten selbst, Hinweise ohne Ansprache, stummschalten, stärkerer Schutz beim Zugang.
+KI-Link für alle Teilnehmenden, weitere Rollen als eigene Dateien, Rollenauswahl für Menschen, Beitritt über WebMCP, Vorstellung durch den Agenten selbst, Hinweise ohne Ansprache, stummschalten, stärkerer Schutz beim Zugang.

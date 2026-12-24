@@ -181,7 +181,7 @@ Der Knopf mit der Sprechblase oben rechts öffnet die Seitenleiste. Dort liegen 
 Ein KI-Agent mit eigenem Browser kann dem Raum beitreten. Pinnwandel selbst ruft keine KI auf.
 
 - **Dazuholen:** In der Leute-Liste auf „Meine KI dazuholen“ klicken und den Auftrag kopieren. Er enthält einen Link nur für
-  deine KI. Alle im Raum können das, eine KI pro Person, höchstens drei je Raum. Kommt über denselben Link eine neue, löst
+  deine KI. Das kann fürs Erste nur die Moderation, mit einer KI. Kommt über denselben Link eine neue, löst
   sie die alte ab. Entfernt die Moderation die KI, gilt der Link nicht mehr.
 - **Nur der normale Link?** Auf der Startseite steht unter „Raum betreten“ ein Hinweis für KI-Agenten auf `ki.md`. Dort steht,
   wie sie sich selbst anmelden: mit `&ki=1` am Link. Das ist freiwillig.
@@ -639,7 +639,7 @@ Ausrichten heißt das:
   Transport nach außen dazu und lässt nur Beitritte als KI durch. Das erfundene Team (`js/practice.js`) schickt dieselben
   Nachrichten wie echte Gäste, der Host prüft sie genauso. Ändert sich ein Ablauf von Start, Stop, Continue,
   Planning Poker oder WSJF, gehört das Drehbuch dort mit angepasst.
-- **KI-Link:** Auf Wunsch (`agent`) bekommt eine Person einen zufälligen Schlüssel (`ticket`), den nur sie sieht. Er steht als `ki=` im
+- **KI-Link:** Wer einen bekommt, steht in `AI_INVITERS` (`js/host.js`), fürs Erste nur die Moderation. Auf Wunsch (`agent`) bekommt eine Person einen zufälligen Schlüssel (`ticket`), den nur sie sieht. Er steht als `ki=` im
   Link. Wer damit beitritt, bekommt die Rolle `ai` und einen Verweis auf diese Person (`from`). `ki=1` heißt: selbst angemeldet.
 - **Raum-Kennung:** Jeder Raum hat neben dem Code eine zufällige Kennung (`rid`). Gäste schicken sie beim Wiederverbinden mit.
   Läuft unter dem Code inzwischen ein anderer Raum, lehnt der Host ab – niemand landet unbemerkt in einer fremden Gruppe.
