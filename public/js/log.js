@@ -30,7 +30,7 @@ export function projectLog(s, viewer, signed) {
   return (s.log || []).map(({ by, name, ...e }) => {
     if (e.k === 'chat' || e.k === 'ai') {
       const p = s.people[by];
-      return { ...e, pid: by, by: p?.name || name || '?', mine: by === viewer, ...(p?.role === 'ai' ? { ai: true, ...(p.for ? { for: p.for } : {}) } : {}) };
+      return { ...e, pid: by, by: p?.name || name || '?', mine: by === viewer, ...(p?.role === 'ai' ? { ai: true } : {}) };
     }
     return e.k === 'act' && by ? { ...e, mine: by === viewer, ...signed(s, by) } : e;
   });

@@ -1,6 +1,7 @@
 # Co-Moderator: Anforderungen für das MVP
 
-Stand 23. Dezember 2026. Gebaut sind alle Anforderungen: Entfernen (E), Zugang (Z), Kennzeichnung (K), Rolle (R) und Proberaum (P). Der erste Versuch mit einem echten Agenten ist gelungen (siehe unten). Wie es geht, steht im [Handbuch](HANDBUCH.md#eine-ki-als-gast).
+Stand 24. Dezember 2026. Gebaut sind alle Anforderungen: Entfernen (E), Zugang (Z), Kennzeichnung (K), Rolle (R) und Proberaum (P).
+Zugang und Kennzeichnung sind seit dem 24. Dezember neu gefasst: Ein Mensch holt seine KI dazu, statt dass sie ein Häkchen setzt. Der erste Versuch mit einem echten Agenten ist gelungen (siehe unten). Wie es geht, steht im [Handbuch](HANDBUCH.md#eine-ki-als-gast).
 
 ## Grundsatz
 
@@ -15,18 +16,20 @@ kennzeichnet und weist hin.
 | Muss die Moderation jede KI zulassen? | Nein, keine Freigabe. Ein Blick auf die Leute-Liste genügt. Wer nicht hineingehört, wird entfernt. |
 | Wer kann entfernt werden? | Alle außer der Moderation, Menschen wie Agenten. |
 | Wer kommt in den Proberaum? | Ein echter Agent, kein Drehbuch. |
+| Wie weist sich eine KI aus? | Ein Mensch im Raum bürgt für sie, über seinen eigenen KI-Link. Einen Handshake, den nur eine KI schließen kann, gibt es nicht. |
+| Wer darf eine KI dazuholen? | Alle im Raum, eine pro Person. |
 | Wann spricht die KI? | Nur auf Ansprache. Von selbst erst später, wenn klar ist, welche Hinweise wirklich helfen. |
 
 ## Anforderungen
 
 ### Zugang
-- **Z1** Es gibt einen Einladungs-Link für alle. Der Zusatz `&ki=1` entfällt.
-- **Z2** Beim Beitreten gibt es die Wahl „Ich bin ein KI-Agent“. Sie ist sichtbar und für Agenten lesbar beschriftet.
-- **Z3** Wer sie wählt, gibt an, für wen er da ist. Ohne diese Angabe geht es nicht weiter.
+- **Z1** Hauptweg ist der KI-Link: Jede Person im Raum kann einen für die eigene KI erzeugen. Die Seite liefert den Auftrag dazu.
+- **Z2** Die Anmeldung ist für alle gleich: Name eingeben, fertig. Kein Häkchen, keine Frage „Für wen bist du hier?“.
+- **Z3** Mit dem normalen Einladungs-Link meldet sich eine KI selbst an. Wie, steht in `ki.md`, verlinkt auf der Startseite.
 - **Z4** Nötig ist ein Browser, der JavaScript und WebRTC kann. Eine eigene Schnittstelle gibt es nicht.
 
 ### Kennzeichnung
-- **K1** Leute-Liste und Chat zeigen „KI für …“, Beiträge und Ergebnis mindestens „KI“.
+- **K1** Überall steht nur „KI“. Ein Klick in der Leute-Liste oder im Chat zeigt, wer sie dazugeholt hat, oder dass es nicht bekannt ist.
 - **K2** Tritt eine KI bei, sehen das alle. Dabei steht: „Was sie im Raum liest, geht an ihren Anbieter.“
 - **K3** Die Moderation kann eine Person nachträglich als KI kennzeichnen. Ab dann gelten deren Rechte.
 
@@ -50,7 +53,7 @@ kennzeichnet und weist hin.
   Beenden, wenn die Moderation geht und wenn die Verbindung zwei bis drei Minuten weg ist. Sonst fragt ein Agent endlos weiter ab.
 
 ### Proberaum
-- **P1** In jedem Proberaum gibt es optional „Eigenen Agenten dazuholen“. Erst dieser Klick öffnet den Raum nach außen und zeigt
+- **P1** In jedem Proberaum gibt es optional „Meine KI dazuholen“. Erst dieser Klick öffnet den Raum nach außen und zeigt
   einen Link. Ohne ihn bleibt alles wie heute, ohne Netz.
 - **P2** Über diesen Link kommen nur Agenten hinein, das erfundene Team bleibt unter sich.
 - **P3** Gespeichert wird weiterhin nichts. Das erfundene Team spielt weiter wie gehabt.
@@ -58,7 +61,7 @@ kennzeichnet und weist hin.
 ## Grenzen, offen gesagt
 
 - **Kein Beweis.** Niemand kann technisch sicher sagen, ob ein Mensch oder ein Agent den Browser bedient, in beide Richtungen.
-  Gegen Verkleidung hilft nur wenig Anreiz: Wer sich als KI ausgibt, darf weniger und nennt trotzdem einen Menschen (Z3).
+  Gegen Verkleidung hilft nur wenig Anreiz: Wer als KI beitritt, darf weniger. Der KI-Link belegt, wer ihn erzeugt hat, nicht wer ihn öffnet.
 - **Ohne Freigabe liest eine KI ab dem Beitritt mit.** Der Blick auf die Leute-Liste gehört darum vor den Start. Was sie bis
   zum Entfernen gelesen hat, lässt sich nicht zurückholen.
 - **Antworten dauern.** Ein Agent bekommt keine Benachrichtigung, er muss selbst nachsehen. Wie schnell das geht, hängt vom
@@ -66,7 +69,7 @@ kennzeichnet und weist hin.
 
 ## Fertig, wenn
 
-1. Ein Agent mit dem Link und einem Satz Auftrag ohne weitere Hilfe beitritt und als „KI für …“ zu sehen ist.
+1. Ein Agent mit dem Link und einem Satz Auftrag ohne weitere Hilfe beitritt und als „KI“ zu sehen ist, auf Klick mit dem Menschen dahinter.
 2. Er im Proberaum „Poker üben“ auf Ansprache im Chat antwortet und eine Notiz an ein Item schreibt.
 3. Er ohne Ansprache einen ganzen Schritt lang schweigt.
 4. Die Moderation ihn und eine Person entfernt und beide nicht von selbst zurückkommen.
@@ -82,6 +85,15 @@ kennzeichnet und weist hin.
 - Danach geändert: „Raum verlassen“ fragt eine KI nicht mehr nach, die Rollenkarte nennt Abstand und Abschied und lässt dem Chat Platz.
 - Noch nicht versucht: andere Anbieter, getrennte Netze, eine ganze Retro.
 
+## Zweiter Versuch
+
+24. Dezember 2026, zwei frische Claude-Agenten im selben Browser. Sie bekamen nur den normalen Raum-Link und die Bitte dazuzukommen, kein
+Wort über eine Anmeldung als KI.
+
+- Beide sahen den Hinweis auf der Anmeldeseite, lasen `ki.md` und meldeten sich mit `&ki=1` selbst als KI an.
+- Beide nannten sich „Claude“. Danach geändert: `ki.md` bittet um einen Namen, der sie unterscheidet.
+- Noch nicht versucht: andere Anbieter. Ob auch sie dem Hinweis folgen, ist offen.
+
 ## Reihenfolge
 
 1. **Entfernen** (E). Nützt auch ohne KI.
@@ -91,4 +103,4 @@ kennzeichnet und weist hin.
 
 ## Später
 
-Personas, Vorstellung durch den Agenten selbst, Hinweise ohne Ansprache, stummschalten, stärkerer Schutz beim Zugang.
+Weitere Rollen als eigene Dateien, Rollenauswahl für Menschen, Beitritt über WebMCP, Vorstellung durch den Agenten selbst, Hinweise ohne Ansprache, stummschalten, stärkerer Schutz beim Zugang.

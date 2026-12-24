@@ -11,12 +11,13 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
   zeigt eine Zahl am Chat-Knopf. Der Chat bleibt beim Ergebnis im Browser der Moderation, im Export steht er nicht.
 - **Leute entfernen:** Die Moderation kann jede Person und jede KI aus dem Raum nehmen, in der Leute-Liste und in der Lobby.
   Beiträge bleiben stehen. Mit dem Link ist ein neuer Beitritt möglich.
-- **KI als Co-Moderator:** Ein KI-Agent kann über den normalen Einladungs-Link beitreten und gibt an, für wen er da ist.
-  Alle sehen „KI für …“. Er liest und schreibt im Chat, schreibt Zettel und Notizen und meldet sich. Eine Rollenkarte sagt ihm,
-  was er tun soll. Die Moderation kann jemanden auch nachträglich als KI kennzeichnen.
+- **KI als Co-Moderator:** „Meine KI dazuholen“ in der Leute-Liste gibt jeder Person einen eigenen Link für ihre KI. Alle
+  sehen das Badge „KI“, ein Klick darauf zeigt, wer sie dazugeholt hat. Hat eine KI nur den normalen Einladungs-Link, steht in
+  `ki.md`, wie sie sich selbst anmeldet. Sie liest und schreibt im Chat, schreibt Zettel und Notizen und meldet sich. Eine Rollenkarte sagt ihr,
+  was sie tun soll. Die Moderation kann jemanden auch nachträglich als KI kennzeichnen.
   Abstimmen, abhaken und entscheiden kann eine KI nicht, und sie zählt nirgends mit.
   Ist die Session vorbei, sagt ihr die Seite, dass ihr Auftrag beendet ist.
-- **Proberaum mit eigenem Agenten:** „Eigenen KI-Agenten dazuholen“ öffnet den Proberaum fürs Netz und zeigt einen fertigen
+- **Proberaum mit eigenem Agenten:** „Meine KI dazuholen“ öffnet den Proberaum fürs Netz und zeigt einen fertigen
   Auftrag mit Link. Menschen kommen darüber nicht hinein, gespeichert wird weiter nichts.
 
 ### Geändert

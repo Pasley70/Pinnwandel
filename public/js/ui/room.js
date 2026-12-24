@@ -6,7 +6,7 @@ import { FLOWS, flowOf, isEst, kindOf } from '../flows.js';
 import { METHODS } from '../estimate.js';
 import { esc, avatar, fmtTime, copyText } from '../util.js';
 import { REACTIONS } from '../host.js';
-import { toast, floatReaction, LOGO, aiTagFor, kickBtn, markBtn, agentInvite, agentTask, AI_NOTE } from './common.js';
+import { toast, floatReaction, LOGO, aiTagBtn, aiInfoText, personOf, kickBtn, markBtn, agentInvite, agentTask, AI_NOTE } from './common.js';
 import { lobbyScreen } from './lobby.js';
 import { boardScreen } from './board.js';
 import { actionsScreen } from './actions.js';
@@ -109,7 +109,7 @@ export class RoomUI {
     this.ctx = {
       send: (m) => this.s.send(m),
       view: () => this.v,
-      inviteLink: opts.inviteLink,
+      inviteLink: opts.inviteLink, agentLink: opts.agentLink,
       isLocal: opts.mode === 'local',
       ui: this,
     };
@@ -170,7 +170,7 @@ export class RoomUI {
     }
     // Eine KI ist da: Alle erfahren es, egal ob der Chat offen ist. Dort und in der Leute-Liste steht es dauerhaft.
     if (prev) v.people.filter((p) => p.role === 'ai' && p.pid !== v.me && prev.people.find((x) => x.pid === p.pid)?.role !== 'ai')
-      .forEach((p) => toast(`${p.name} ist als KI${p.for ? ` für ${p.for}` : ''} dabei.`));
+      .forEach((p) => toast(`${p.name} ist als KI dabei.${p.by ? ` Dazugeholt von ${p.by}.` : ''}`));
     if (v.isAi && !prev?.isAi) this.setSide('chat'); // dort steht ihre Rollenkarte
     if (prev && v.isMod) {
       v.people.filter((p) => p.hand && !prev.people.find((x) => x.pid === p.pid)?.hand)
@@ -394,7 +394,7 @@ export class RoomUI {
       <ul class="dr-list">${rows.map((p) => `
         <li class="${p.online ? '' : 'off'}">${avatar(p)}
           <span class="nm">${esc(p.name)}${p.pid === v.me ? ' <em>du</em>' : ''}</span>
-          ${p.role === 'mod' ? '<span class="tag">Moderation</span>' : p.role === 'ai' ? `${aiTagFor(p)}${p.online ? '' : '<span class="tag">offline</span>'}` : !p.online ? '<span class="tag">offline</span>'
+          ${p.role === 'mod' ? '<span class="tag">Moderation</span>' : p.role === 'ai' ? `${aiTagBtn(p.pid)}${p.online ? '' : '<span class="tag">offline</span>'}` : !p.online ? '<span class="tag">offline</span>'
             : p.watch && isEst(v) ? `<span class="tag">${icon('eye')} schaut zu</span>`
             : showDone && p.done ? `<span class="tag ok">${icon('check')} ${doneTxt}</span>` : showDone ? '<span class="tag">…</span>' : ''}
           ${p.hand && p.online ? `<span class="tag hand">${icon('hand')}</span>` : ''}${markBtn(v, p)}${kickBtn(v, p)}
@@ -403,7 +403,7 @@ export class RoomUI {
       <p class="dr-foot">${icon('lock')} ${isEst(v)
         ? `${v.est?.named ? 'Karten bleiben verdeckt, bis alle aufdecken.' : 'Karten werden anonym aufgedeckt.'} ${v.names ? 'Notizen tragen Namen.' : 'Notizen sind anonym.'}`
         : v.names ? 'Nach dem Schreiben steht an jedem Zettel ein Name. Wer wie punktet, bleibt geheim.' : 'Zettel sind anonym. Niemand sieht, wer was geschrieben hat.'}</p>
-      ${v.phase === 'ended' || v.practice ? '' : `<button class="dr-code" data-copy title="Einladungs-Link kopieren"><span>Code</span><b>${esc(v.code)}</b>${icon('copy')}</button>`}${agentInvite(v, this.ctx.inviteLink)}`;
+      ${v.phase === 'ended' || v.practice ? '' : `<button class="dr-code" data-copy title="Einladungs-Link kopieren"><span>Code</span><b>${esc(v.code)}</b>${icon('copy')}</button>`}${agentInvite(v, this.ctx.agentLink)}`;
     if (this.sig.drawer !== html) { this.sig.drawer = html; this.el.drawerBody.innerHTML = html; }
   }
 
@@ -570,6 +570,7 @@ export class RoomUI {
       if (p && confirm(`${p.name} aus dem Raum entfernen?\nBeiträge bleiben stehen. Mit dem Einladungs-Link ist ein neuer Beitritt möglich.`)) this.ctx.send({ t: 'kick', pid: p.pid });
       return;
     }
+    if (b.dataset.ai) { const p = personOf(this.v, b.dataset.ai); if (p) toast(aiInfoText(p)); return; }
     if (b.dataset.mark) {
       const p = this.v.people.find((x) => x.pid === b.dataset.mark);
       if (p && (p.marked || confirm(`${p.name} als KI kennzeichnen?\nAlle sehen das. Abstimmen und bewerten geht dann nicht mehr.`))) this.ctx.send({ t: 'mark', pid: p.pid, v: !p.marked });
@@ -581,7 +582,7 @@ export class RoomUI {
     if (b.hasAttribute('data-copy')) { if (await copyText(this.opts.inviteLink)) toast('Einladungs-Link kopiert.'); return; }
     if (b.hasAttribute('data-resume-room')) return this.ctx.send({ t: 'resume' });
     if (b.hasAttribute('data-agent')) return this.openForAgent(b);
-    if (b.hasAttribute('data-agent-copy')) { if (await copyText(agentTask(this.ctx.inviteLink))) toast('Kopiert. Gib den Satz deinem Agenten.'); return; }
+    if (b.hasAttribute('data-agent-copy')) { if (await copyText(agentTask(this.ctx.agentLink(this.v.code, this.v.ticket)))) toast('Kopiert. Gib den Satz deiner KI.'); return; }
     if (b.hasAttribute('data-real')) return this.opts.onReal?.();
     if (b.hasAttribute('data-leave')) this.opts.onLeave();
   }
@@ -591,9 +592,8 @@ export class RoomUI {
     this.opening = true;
     b.disabled = true;
     try {
-      const link = await this.opts.onAgent();
-      this.ctx.inviteLink = link;
-      this.update(this.s.last); // der Link kommt erst nach dem neuen Stand
+      if (this.v.practice && !this.v.practice.open) await this.opts.onAgent(); // Proberaum: jetzt erst ins Netz
+      this.ctx.send({ t: 'agent' });
     } catch { toast('Der Proberaum ließ sich nicht öffnen. Prüf deine Verbindung und versuch es noch einmal.'); }
     this.opening = false;
     b.disabled = false;

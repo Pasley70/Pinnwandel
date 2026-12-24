@@ -3,7 +3,7 @@
 import { FORMATS, FORMAT_ORDER, icon, levelDots } from '../formats.js';
 import { KINDS, KIND_ORDER } from '../flows.js';
 import { esc, avatar, copyText } from '../util.js';
-import { toast, aiTagFor, kickBtn, agentInvite } from './common.js';
+import { toast, aiTagBtn, kickBtn, agentInvite } from './common.js';
 import { howButton, openAbout } from './about.js';
 
 export function lobbyScreen(el, ctx) {
@@ -146,7 +146,7 @@ export function whoRenderer(q, tag = () => '') {
     const html = ppl.map((p) => `
       <li class="${known.has(p.pid) ? '' : 'pop'}${p.online ? '' : ' off'}">
         ${avatar(p)}<span class="nm">${esc(p.name)}${p.pid === v.me ? ' <em>du</em>' : ''}</span>
-        ${p.role === 'mod' ? '<span class="tag">Moderation</span>' : !p.online ? '<span class="tag">offline</span>' : p.role === 'ai' ? aiTagFor(p) : tag(p, v)}${kickBtn(v, p)}
+        ${p.role === 'mod' ? '<span class="tag">Moderation</span>' : !p.online ? '<span class="tag">offline</span>' : p.role === 'ai' ? aiTagBtn(p.pid) : tag(p, v)}${kickBtn(v, p)}
       </li>`).join('');
     if (html !== sig) {
       sig = html;
@@ -172,7 +172,7 @@ export function inviteRenderer(q, ctx) {
   return (v) => {
     if (!v.isMod || done) return;
     if (v.practice) {
-      const now = v.practice.say + agentInvite(v, ctx.inviteLink);
+      const now = v.practice.say + agentInvite(v, ctx.agentLink);
       if (say === now) return;
       say = now;
       box.hidden = false;
@@ -180,7 +180,7 @@ export function inviteRenderer(q, ctx) {
         <span class="eyebrow">${icon('spark')} Probier mal</span>
         <p class="inv-say" aria-live="polite">${esc(v.practice.say)}</p>
         <p class="inv-valid">${icon('users')}<span>Dein Team ist erfunden. In echt stehen hier Code und Link zum Einladen.</span></p>
-        ${agentInvite(v, ctx.inviteLink)}`;
+        ${agentInvite(v, ctx.agentLink)}`;
       return;
     }
     done = true;

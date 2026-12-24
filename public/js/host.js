@@ -22,7 +22,8 @@ const MAX_PEOPLE = 30;
 // Eine KI (Co-Moderator) darf fragen, zusammenfassen und vorschlagen, sonst nichts: keine Karten, Punkte, Haken, Actions und keine fremden Zettel.
 const AI_OK = new Set(['chat', 'typing', 'hand', 'note:add', 'note:edit', 'note:del', 'e:note', 'e:unnote', 'e:peek']);
 const MAX_AI = 3;
-const EST_OK = new Set(['chat', 'kick', 'mark', 'start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
+const KI_SELF = '1'; // Selbstauskunft ohne KI-Link
+const EST_OK = new Set(['chat', 'agent', 'kick', 'mark', 'start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
 
 const num = (v) => (Number.isFinite(+v) ? Math.round(clamp(+v, -4000, 8000)) : 0);
 const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -162,15 +163,19 @@ export class Host {
       if (!name) { this.t.send(id, { t: 'error', code: 'name' }); return; }
       if (Object.values(s.people).filter((x) => x.role === 'part' && !x.out).length >= MAX_PEOPLE) { this.t.send(id, { t: 'error', code: 'full' }); return; }
       // Eigene Rolle statt Merkmal: Wer „part“ zählt (Stimmen, Fertig, Teilnehmende), zählt die KI nie mit.
-      const role = m.ai === true ? 'ai' : 'part';
+      // ki: der Schlüssel aus dem KI-Link einer Person im Raum, oder „1“, wenn sich eine KI selbst anmeldet (ki.md).
+      const ki = typeof m.ki === 'string' ? m.ki : '';
+      const role = ki ? 'ai' : 'part';
+      const from = ki && ki !== KI_SELF ? Object.values(s.people).find((x) => x.ticket === ki && !x.out) : null;
+      if (ki && ki !== KI_SELF && !from) { this.t.send(id, { t: 'error', code: 'ticket' }); return; }
+      // Eine KI pro Person: Kommt über denselben Link eine neue, löst sie die alte ab.
+      if (from) Object.values(s.people).filter((x) => x.from === from.pid && !x.out).forEach((x) => this.kick(x));
       if (role === 'ai' && Object.values(s.people).filter((x) => x.role === 'ai' && !x.out).length >= MAX_AI) { this.t.send(id, { t: 'error', code: 'full' }); return; }
-      const agentOf = role === 'ai' ? clean(m.for, NAME_MAX) : ''; // für wen sie da ist: Eine KI kommt nie ohne Menschen
-      if (role === 'ai' && !agentOf) { this.t.send(id, { t: 'error', code: 'for' }); return; }
       pid = pid || 'p' + uid(8);
       p = s.people[pid] = {
         pid, secret: String(m.secret || '').slice(0, 40), name, role,
         color: COLORS[s.colorIdx++ % COLORS.length], online: true, joinedAt: Date.now(), done: false, hand: 0,
-        ...(agentOf ? { for: agentOf } : {}),
+        ...(from ? { from: from.pid } : {}), // wer sie dazugeholt hat. Das weiß der Raum, niemand tippt es ein.
       };
       if (role === 'ai') this.log({ k: 'ai', by: pid, name });
     }
@@ -209,7 +214,7 @@ export class Host {
 
   /** Von der Moderation als KI gekennzeichnet (oder zurück). Ab dann gelten die Rechte der Rolle. */
   mark(p, on) {
-    if (on) { Object.assign(p, { role: 'ai', marked: true, done: false, watch: false }); this.dropOpen(p); this.log({ k: 'ai', by: p.pid, name: p.name }); }
+    if (on) { delete p.ticket; Object.assign(p, { role: 'ai', marked: true, done: false, watch: false }); this.dropOpen(p); this.log({ k: 'ai', by: p.pid, name: p.name }); }
     else { p.role = 'part'; delete p.marked; this.state.log = this.state.log.filter((e) => e.k !== 'ai' || e.by !== p.pid); } // war ein Irrtum
   }
 
@@ -410,7 +415,8 @@ export class Host {
       case 'resume': if (mod && s.phase === 'ended' && !s.sealed) { s.phase = 'retro'; this.log({ k: 'step', i: s.stepIdx }); } break; // „Doch weitermachen“: zurück in den Abschluss
       case 'done': if (inRetro) me.done = !!m.v; break;
       case 'hand': if (!mod) me.hand = m.v ? (me.hand || Date.now()) : 0; break;
-      case 'kick': { const p = mod && !s.sealed && s.people[m.pid]; if (p && p.role !== 'mod' && !p.out) this.kick(p); break; }
+      case 'kick': { const p = mod && !s.sealed && s.people[m.pid]; if (p && p.role !== 'mod' && !p.out) { this.kick(p); delete p.ticket; if (s.people[p.from]) delete s.people[p.from].ticket; } break; } // Der KI-Link gilt danach nicht mehr
+      case 'agent': if (me.role !== 'ai' && !s.sealed && s.phase !== 'ended') me.ticket ??= uid(12); break; // Schlüssel für den eigenen KI-Link
       case 'mark': {
         const p = mod && !s.sealed && s.people[m.pid];
         if (p && !p.out && (m.v ? p.role === 'part' : p.marked)) this.mark(p, !!m.v); // Wer selbst als KI kam, bleibt eine
@@ -588,6 +594,9 @@ export function signed(s, pid) {
   return p ? { by: p.name, ...(p.role === 'ai' ? { ai: true } : {}) } : {};
 }
 
+/** Woher eine KI kommt: from/by = wer sie dazugeholt hat, marked = von der Moderation gekennzeichnet, sonst selbst angemeldet. */
+const aiInfo = (s, p) => (p.role !== 'ai' ? {} : { ...(p.from ? { from: p.from, by: s.people[p.from]?.name || '' } : {}), ...(p.marked ? { marked: true } : {}) });
+
 // Die Sicht einer Person auf den Raum. Namen an Zetteln erst nach dem stillen Schreiben, niemals fremde Stimmen vor dem Aufdecken.
 export function project(s, viewer, ack) {
   const me = s.people[viewer];
@@ -606,7 +615,7 @@ export function project(s, viewer, ack) {
   const people = Object.values(s.people).filter((p) => !p.out)
     .sort((a, b) => a.joinedAt - b.joinedAt)
     .map((p) => ({
-      pid: p.pid, name: p.name, role: p.role, color: p.color, online: p.online, hand: p.hand, watch: !!p.watch, ...(p.for ? { for: p.for } : {}), ...(p.marked ? { marked: true } : {}),
+      pid: p.pid, name: p.name, role: p.role, color: p.color, online: p.online, hand: p.hand, watch: !!p.watch, ...aiInfo(s, p),
       voted: !!s.votes[p.pid],
       done: est ? estDone(s, p, step) : step?.type === 'vote' ? (usedBy[p.pid] || 0) >= step.dots : step?.type === 'close' ? !!s.roti[p.pid] : p.done,
     }));
@@ -636,9 +645,9 @@ export function project(s, viewer, ack) {
     code: s.code, title: s.title, createdAt: s.createdAt, kind: s.kind, practice: s.practice ? { ...s.practice } : null,
     phase: s.phase, formatId: s.formatId, stepIdx: s.stepIdx,
     est: est ? projectEst(s, viewer, isMod, signed) : null,
-    me: viewer, isMod, isAi: me?.role === 'ai',
+    me: viewer, isMod, isAi: me?.role === 'ai', ticket: me?.ticket || null, // Schlüssel zum eigenen KI-Link, sieht sonst niemand
     people, names: !!s.names,
-    gone: Object.values(s.people).filter((p) => p.out).map((p) => ({ pid: p.pid, name: p.name, color: p.color })), // entfernt: nur für Namen an Beiträgen
+    gone: Object.values(s.people).filter((p) => p.out).map((p) => ({ pid: p.pid, name: p.name, color: p.color, ...aiInfo(s, p) })), // entfernt: nur für Namen an Beiträgen
     revealed: s.revealed,
     votes: { mine: s.votes[viewer] || null, count: parts.filter((p) => p.voted).length, of: parts.length, tally },
     timer: { ...s.timer },

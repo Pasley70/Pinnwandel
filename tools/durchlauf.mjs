@@ -806,11 +806,19 @@ async function kiGast() {
   try {
     await schritt('Beitreten: eigene Rolle, zählt nirgends mit', async () => {
       await until(() => team().length === 4, 'vier Leute');
-      await rein('ki', { name: 'Klara', ai: true });
-      gleich([post.at(-1).code, !!wer('Klara')], ['for', false], 'KI ohne Angabe, für wen sie da ist');
-      await rein('ki', { name: 'Klara', ai: true, for: 'Kim' });
-      const v0 = sicht(wer('Mira').pid);
-      gleich([v0.people.find((x) => x.name === 'Klara').for, v0.log.at(-1).k, v0.log.at(-1).for], ['Kim', 'ai', 'Kim'], '„KI für Kim“ für alle sichtbar');
+      await rein('ki', { name: 'Klara', ki: 'gibtesnicht1' });
+      gleich([post.at(-1).code, !!wer('Klara')], ['ticket', false], 'KI mit falschem Schlüssel');
+      const ben = wer('Ben').pid;
+      await als(ben, { t: 'agent' });
+      const ki = sicht(ben).ticket;
+      await als(ben, { t: 'agent' });
+      ok(ki && sicht(ben).ticket === ki, 'Der KI-Link bleibt nicht derselbe');
+      ok(!JSON.stringify([sicht(wer('Mira').pid), sicht(s.modPid)]).includes(ki), 'Andere sehen den Schlüssel');
+      await rein('ki0', { name: 'Karla', ki });
+      await rein('ki', { name: 'Klara', ki });
+      const v0 = sicht(wer('Mira').pid), k = v0.people.find((x) => x.name === 'Klara');
+      gleich([k.by, k.from, v0.log.at(-1).k, v0.log.at(-1).ai], ['Ben', ben, 'ai', true], '„Dazugeholt von Ben“ für alle sichtbar');
+      ok(!v0.people.some((x) => x.name === 'Karla') && post.some((x) => x.code === 'kicked'), 'Zweite KI über denselben Link löst die erste nicht ab');
       gleich([wer('Klara')?.role, team().length], ['ai', 4], 'Rolle der KI und Zahl der Teilnehmenden');
       await send({ t: 'start', f: 'poker' });
       await send({ t: 'goto', i: FLOWS.poker.steps.findIndex((x) => x.type === 'poker') });
@@ -838,12 +846,29 @@ async function kiGast() {
       gleich(sicht(ki).log.at(-1).text, 'Klara, was ist noch offen?', 'Frage bei der KI');
       await als(ki, { t: 'chat', text: 'Der Ausfall ist noch offen.' });
       const e = sicht(wer('Mira').pid).log.at(-1);
-      gleich([e.by, e.ai, e.for], ['Klara', true, 'Kim'], 'Antwort der KI');
+      gleich([e.by, e.ai], ['Klara', true], 'Antwort der KI');
       ok(sicht(ki).isAi && !sicht(ki).isMod, 'Die KI hat die Sicht der Moderation');
-      return 'als „KI für Kim“';
+      return 'als „KI“';
+    });
+    await schritt('Selbst angemeldet, und der Link nach dem Entfernen', async () => {
+      await rein('ki2', { name: 'Kora', ki: '1' });
+      const k = sicht(s.modPid).people.find((x) => x.name === 'Kora');
+      gleich([k.role, k.by ?? null], ['ai', null], 'KI ohne KI-Link');
+      await als(k.pid, { t: 'agent' });
+      ok(!sicht(k.pid).ticket, 'Eine KI kann weitere KIs dazuholen');
+      const ben = wer('Ben').pid, alt = sicht(ben).ticket;
+      await als(ben, { t: 'agent' });
+      await rein('ki3', { name: 'Kuno', ki: alt });
+      await send({ t: 'kick', pid: wer('Kuno').pid });
+      await rein('ki4', { name: 'Kuno', ki: alt });
+      gleich([post.at(-1).code, sicht(ben).ticket], ['ticket', null], 'KI-Link nach dem Entfernen');
+      await als(ben, { t: 'agent' });
+      await rein('ki5', { name: 'Klara', ki: sicht(ben).ticket });
+      await send({ t: 'kick', pid: k.pid });
+      return 'alter Link gilt nicht mehr';
     });
     await schritt('Nachträglich als KI kennzeichnen und zurück', async () => {
-      const mira = wer('Mira').pid, p = (id) => sicht(s.modPid).people.find((x) => x.pid === id);
+      const mira = wer('Mira').pid, klara = sicht(s.modPid).people.find((x) => x.name === 'Klara').pid, p = (id) => sicht(s.modPid).people.find((x) => x.pid === id);
       await als(mira, { t: 'e:vote', v: '3' });
       await als(wer('Ben').pid, { t: 'mark', pid: mira, v: true });
       gleich(p(mira).role, 'part', 'Teilnehmende können andere kennzeichnen');
@@ -851,8 +876,8 @@ async function kiGast() {
       await als(mira, { t: 'e:vote', v: '3' });
       gleich([p(mira).role, s.est.votes[mira] ?? null], ['ai', null], 'Nach dem Kennzeichnen');
       await send({ t: 'mark', pid: mira, v: false });
-      await send({ t: 'mark', pid: wer('Klara').pid, v: false });
-      gleich([p(mira).role, p(wer('Klara').pid).role], ['part', 'ai'], 'Zurücknehmen geht nur beim Kennzeichen der Moderation');
+      await send({ t: 'mark', pid: klara, v: false });
+      gleich([p(mira).role, p(klara).role], ['part', 'ai'], 'Zurücknehmen geht nur beim Kennzeichen der Moderation');
       ok(!s.log.some((e) => e.k === 'ai' && e.by === mira), 'Nach dem Zurücknehmen steht noch „als KI dabei“ im Protokoll');
       await send({ t: 'end' });
       return 'Karte zählt nicht mehr';
@@ -882,7 +907,8 @@ async function probeAgent() {
       gleich([v.practice.open, v.code], [true, 'LAMA-TEST-123'], 'Offen und Code');
       await rein('a', { name: 'Kim' });
       gleich([post.at(-1), !!wer('Kim')], [['a', { t: 'error', code: 'agents' }], false], 'Mensch am Proberaum');
-      await rein('probe0', { name: 'Klara', ai: true, for: 'Kim' });
+      await send({ t: 'agent' });
+      await rein('probe0', { name: 'Klara', ki: sicht(s.modPid).ticket });
       gleich([wer('Klara').role, team().length, wer('Aylin').online], ['ai', 4, true], 'Agent am Proberaum');
       return 'Mensch abgewiesen, Agent dabei';
     });
@@ -892,7 +918,7 @@ async function probeAgent() {
       netz.onData('probe0', { t: 'chat', text: 'Bin da.' });
       netz.onData('probe0', { t: 'e:note', id: s.est.current, text: 'Was ist offen?' });
       await settle();
-      gleich([sicht(s.modPid).log.filter((e) => e.k === 'chat').map((e) => [e.by, e.for])], [[['Klara', 'Kim']]], 'Chat des Agenten');
+      gleich([sicht(s.modPid).log.filter((e) => e.k === 'chat').map((e) => [e.by, e.ai])], [[['Klara', true]]], 'Chat des Agenten');
       ok(s.est.items[s.est.current].notes.length === 1, 'Notiz des Agenten fehlt');
       await until(() => team().every((b) => s.est.votes[b.pid] != null), 'Karten des Teams');
       ok(post.some(([id, m]) => id === 'probe0' && m.t !== 'error'), 'Der Agent bekommt keinen Stand');

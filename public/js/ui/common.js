@@ -12,8 +12,9 @@ export const LOGO = `<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="tru
 </svg>`;
 
 export const aiTag = '<span class="ai-tag">KI</span>';
-/** Ausführlich, für Leute-Liste und Chat: „KI für Kim“. Hat die Moderation sie gekennzeichnet, ist nicht bekannt, für wen. */
-export const aiTagFor = (p) => (p.for ? `<span class="ai-tag" title="KI für ${esc(p.for)}">KI für ${esc(p.for)}</span>` : aiTag);
+/** Dasselbe zum Anklicken, für Leute-Liste und Chat. Den Klick behandelt room.js mit aiInfoText. */
+export const aiTagBtn = (pid) => `<button type="button" class="ai-tag" data-ai="${esc(pid)}" title="Woher kommt diese KI?" aria-label="KI. Woher kommt sie?">KI</button>`;
+export const aiInfoText = (p) => `${p.name} ist eine KI. ${p.by ? `Dazugeholt von ${p.by}.` : p.marked ? 'Die Moderation hat sie gekennzeichnet.' : 'Sie hat sich selbst so angemeldet. Wer sie schickt, ist nicht bekannt.'}`;
 /** Name an einem Beitrag: „du“ oder der Name, bei einer KI mit Kennzeichen. Leer, solange er noch nicht zu sehen ist. */
 export const byline = (n) => (n.mine ? `<em>du</em>${n.ai ? ` ${aiTag}` : ''}` : n.by ? `<span>${esc(n.by)}</span>${n.ai ? ` ${aiTag}` : ''}` : '');
 
@@ -25,14 +26,19 @@ export const kickBtn = (v, p) => (!v.isMod || v.archive || p.role === 'mod' ? ''
 /** „Als KI kennzeichnen“, falls sich ein Agent nicht zu erkennen gibt. Nur die eigene Kennzeichnung lässt sich zurücknehmen. */
 export const markBtn = (v, p) => (!v.isMod || v.archive || v.practice || p.role === 'mod' || (p.role === 'ai' && !p.marked) ? ''
   : `<button class="p-mark" data-mark="${esc(p.pid)}" title="${p.marked ? `${esc(p.name)} ist doch keine KI` : `${esc(p.name)} als KI kennzeichnen`}">${p.marked ? 'Keine KI' : 'KI?'}</button>`);
-/** Proberaum: den eigenen Agenten dazuholen. Erst der Klick öffnet den Raum nach außen. link: danach die Einladung. */
-export const agentInvite = (v, link) => (!v.practice || !v.isMod || v.phase === 'ended' ? '' : v.practice.open && link ? `<div class="ag-inv">
-    <b>Auftrag für deinen Agenten</b><p>${esc(agentTask(link))}</p>
+/** „Meine KI dazuholen“: erst der Knopf, dann der Auftrag mit dem eigenen KI-Link. linkOf(code, schlüssel) baut den Link. */
+export function agentInvite(v, linkOf) {
+  if (v.isAi || v.archive || v.phase === 'ended') return '';
+  const mine = v.people.find((p) => p.role === 'ai' && p.from === v.me && p.online);
+  if (mine) return `<div class="ag-inv"><span><b>${esc(mine.name)}</b> ist als deine KI dabei.</span></div>`;
+  if (!v.ticket) return `<div class="ag-inv"><button class="btn sm" data-agent>${icon('plus')} Meine KI dazuholen</button>
+    <small>${v.practice ? 'Öffnet diesen Proberaum fürs Netz, nur für KI-Agenten.' : 'Du bekommst einen Link nur für deine KI.'}</small></div>`;
+  return `<div class="ag-inv">
+    <b>Auftrag für deine KI</b><p>${esc(agentTask(linkOf(v.code, v.ticket)))}</p>
     <button class="btn sm" data-agent-copy>${icon('copy')} Auftrag kopieren</button>
-    <small>Er braucht einen Browser. Der Link gilt, bis du den Proberaum verlässt oder neu lädst.</small></div>`
-  : `<div class="ag-inv"><button class="btn sm" data-agent>${icon('plus')} Eigenen KI-Agenten dazuholen</button>
-    <small>Öffnet diesen Proberaum fürs Netz, nur für KI-Agenten.</small></div>`);
-export const agentTask = (link) => `Öffne ${link} im Browser, tritt als KI-Agent für mich bei und folge der Rollenkarte im Chat. Hör auf, sobald dort steht, dass dein Auftrag beendet ist.`;
+    <small>Sie braucht einen Browser. ${AI_NOTE} Alle sehen, dass du sie dazugeholt hast.</small></div>`;
+}
+export const agentTask = (link) => `Öffne ${link} im Browser, tritt dem Raum bei und folge der Rollenkarte im Chat. Hör auf, sobald dort steht, dass dein Auftrag beendet ist.`;
 export const AI_NOTE = 'Was sie im Raum liest, geht an ihren Anbieter.';
 
 /** Eine Stelle kurz hervorheben, zu der jemand gesprungen ist. */

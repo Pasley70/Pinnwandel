@@ -7,7 +7,7 @@ import { flowOf } from '../flows.js';
 import { briefOf, cardOf, scaleName, EXTRAS } from '../estimate.js';
 import { esc, avatar, field } from '../util.js';
 import { CHAT_MAX } from '../log.js';
-import { byline, personOf, aiTagFor, AI_NOTE } from './common.js';
+import { byline, personOf, aiTagBtn, AI_NOTE } from './common.js';
 import { itemPanel, itemById, modal, short, stateLabel } from './estparts.js';
 
 const GROUP = 5 * 60000; // so lange gehören Nachrichten einer Person zusammen
@@ -43,11 +43,11 @@ function entryHtml(e, prev, v) {
     const st = e.k === 'step' && flowOf(v)?.steps[e.i];
     return `<div class="ch-step"><span>${esc(e.k === 'end' ? 'Beendet' : st ? `${e.i + 1} · ${st.title}` : 'Neuer Schritt')}</span><time>${clock(e.at)}</time></div>`;
   }
-  if (e.k === 'ai') return `<div class="ch-act"><b>${esc(e.by)}</b> ${aiTagFor(e)} ist dabei. ${AI_NOTE}</div>`;
+  if (e.k === 'ai') return `<div class="ch-act"><b>${esc(e.by)}</b> ${aiTagBtn(e.pid)} ist dabei. ${AI_NOTE}</div>`;
   if (e.k === 'chat') {
     const more = prev?.k === 'chat' && prev.pid === e.pid && e.at - prev.at < GROUP;
     const p = personOf(v, e.pid) || { name: e.by, color: 'var(--ink-3)' };
-    return `<div class="ch-msg${more ? ' more' : ''}${e.mine ? ' mine' : ''}">${more ? '' : `<header>${avatar(p, 'sm')}<b>${esc(e.by)}</b>${e.ai ? aiTagFor(e) : p.role === 'mod' ? '<span class="tag">Moderation</span>' : ''}${e.mine ? '<em>du</em>' : ''}<time>${clock(e.at)}</time></header>`}<p>${esc(e.text)}</p></div>`;
+    return `<div class="ch-msg${more ? ' more' : ''}${e.mine ? ' mine' : ''}">${more ? '' : `<header>${avatar(p, 'sm')}<b>${esc(e.by)}</b>${e.ai ? aiTagBtn(e.pid) : p.role === 'mod' ? '<span class="tag">Moderation</span>' : ''}${e.mine ? '<em>du</em>' : ''}<time>${clock(e.at)}</time></header>`}<p>${esc(e.text)}</p></div>`;
   }
   const t = titleOf(v, e.ref);
   if (!t) return '';

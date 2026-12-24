@@ -92,7 +92,7 @@ export function openPractice(id) {
     net.onClose = (cid) => line.onClose(NET + cid);
     net.onFail = (info) => line.onFail(info);
     net.onData = (cid, m) => {
-      if (m?.t === 'join' && m.ai !== true) { net.send(cid, { t: 'error', code: 'agents' }); return; }
+      if (m?.t === 'join' && !m.ki) { net.send(cid, { t: 'error', code: 'agents' }); return; }
       line.onData(NET + cid, m);
     };
     host.state.code = code;

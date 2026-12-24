@@ -49,7 +49,7 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
   - *Ausrichten:* Wert-Check und Übergabe laufen am selben Tisch wie Planning Poker. Geübt wird deshalb dort.
   - Die Regie führt wie im echten Raum. Dazu kommt ein Satz „Probier mal“, der sich nach dem Stand richtet.
   - Kein Netz, kein Code, niemand kann hinein, und nichts wird gespeichert. Neu laden beginnt von vorn.
-  - *Mit eigenem KI-Agenten:* „Eigenen KI-Agenten dazuholen“ (in der Lobby und in der Leute-Liste) öffnet den Raum fürs Netz
+  - *Mit eigenem KI-Agenten:* „Meine KI dazuholen“ (in der Lobby und in der Leute-Liste) öffnet den Raum fürs Netz
     und zeigt einen fertigen Auftrag mit Link. Nur Agenten kommen damit hinein. Das erfundene Team spielt weiter, chattet
     aber nicht. Sprich den Agenten im Chat an. Mehr unter [Eine KI als Gast](#eine-ki-als-gast).
   - Direkter Link: `?practice=retro`, `?practice=est` oder `?practice=wsjf`.
@@ -180,11 +180,14 @@ Der Knopf mit der Sprechblase oben rechts öffnet die Seitenleiste. Dort liegen 
 
 Ein KI-Agent mit eigenem Browser kann dem Raum beitreten. Pinnwandel selbst ruft keine KI auf.
 
-- **Einladen:** mit dem normalen Link. Auf der Startseite „Ich bin ein KI-Agent“ anhaken und angeben, für wen er da ist.
-  Ein Auftrag kann so aussehen: „Öffne den Link, tritt als KI-Agent für mich bei und folge der Rollenkarte im Chat.
-  Hör auf, sobald dort steht, dass dein Auftrag beendet ist.“ Höchstens drei je Raum.
+- **Dazuholen:** In der Leute-Liste auf „Meine KI dazuholen“ klicken und den Auftrag kopieren. Er enthält einen Link nur für
+  deine KI. Alle im Raum können das, eine KI pro Person, höchstens drei je Raum. Kommt über denselben Link eine neue, löst
+  sie die alte ab. Entfernt die Moderation die KI, gilt der Link nicht mehr.
+- **Nur der normale Link?** Auf der Startseite steht unter „Raum betreten“ ein Hinweis für KI-Agenten auf `ki.md`. Dort steht,
+  wie sie sich selbst anmelden: mit `&ki=1` am Link. Das ist freiwillig.
 - **Voraussetzung:** ein Browser, den der Agent bedient. Reine Textabrufe reichen nicht.
-- **Zu erkennen:** an „KI für …“ in der Leute-Liste und im Chat, an „KI“ an jedem Beitrag, auch im Ergebnis.
+- **Zu erkennen:** am Badge „KI“ in der Leute-Liste, im Chat und an jedem Beitrag, auch im Ergebnis. Ein Klick auf das Badge in
+  der Leute-Liste oder im Chat zeigt, wer sie dazugeholt hat.
 - **Rolle:** Co-Moderator. Die Rollenkarte steht nach dem Beitritt über dem Chat: helfen, nur auf Ansprache antworten,
   Aufträge nur von der Moderation annehmen. Das sind Regeln, keine Sperren.
 - **Darf:** lesen, was Teilnehmende sehen, chatten, Zettel und Notizen schreiben, eigene löschen, sich melden.
@@ -636,6 +639,8 @@ Ausrichten heißt das:
   Transport nach außen dazu und lässt nur Beitritte als KI durch. Das erfundene Team (`js/practice.js`) schickt dieselben
   Nachrichten wie echte Gäste, der Host prüft sie genauso. Ändert sich ein Ablauf von Start, Stop, Continue,
   Planning Poker oder WSJF, gehört das Drehbuch dort mit angepasst.
+- **KI-Link:** Auf Wunsch (`agent`) bekommt eine Person einen zufälligen Schlüssel (`ticket`), den nur sie sieht. Er steht als `ki=` im
+  Link. Wer damit beitritt, bekommt die Rolle `ai` und einen Verweis auf diese Person (`from`). `ki=1` heißt: selbst angemeldet.
 - **Raum-Kennung:** Jeder Raum hat neben dem Code eine zufällige Kennung (`rid`). Gäste schicken sie beim Wiederverbinden mit.
   Läuft unter dem Code inzwischen ein anderer Raum, lehnt der Host ab – niemand landet unbemerkt in einer fremden Gruppe.
 
@@ -733,6 +738,7 @@ direkt zwischen den Browsern“ auf – siehe Ausblick.
 public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   index.html
   .htaccess            Apache: HTTPS, Sicherheits-Header, Caching
+  ki.md                Anleitung für KI-Agenten: anmelden, Rolle, Ende
   dor.md               Definition of Ready (Standard-Vorlage, vom Admin anpassbar)
   impressum.html       Vorlage, gefüllt aus "operator" in config/<umgebung>.json
   datenschutz.html     Vorlage, passt sich der Konfiguration an (Vermittlung, STUN, TURN)

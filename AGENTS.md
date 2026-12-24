@@ -51,8 +51,9 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 | Zettel, Notizen und Actions tragen den Namen der Person, auch im Export. Beim stillen Schreiben noch nicht. | Wer etwas Konkretes sagt, bekommt Rückfragen und Feedback. Wer das nicht möchte, schreibt nichts. |
 | Räume, die noch mit anonymen Zetteln angelegt wurden, bleiben anonym (`names` fehlt im Raumzustand). | Dort wurde unter einem anderen Versprechen geschrieben. |
 | Punkte, ROTI und Confidence Vote bleiben geheim. | Das sind Stimmen, keine Beiträge. |
-| Eine KI im Raum hat eine eigene Rolle (`ai`) und ist überall gekennzeichnet. Sie nennt den Menschen, für den sie da ist, chattet, schreibt Notizen und meldet sich, sonst nichts. | Alle wissen, wer spricht. Entscheiden tun Menschen. |
-| Ein Einladungs-Link für alle. Ob jemand eine KI ist, bleibt Selbstauskunft, die Moderation kann nachträglich kennzeichnen. | Was ein Mensch im Browser bedienen kann, kann auch ein Agent. Beweisen lässt sich weder das eine noch das andere. |
+| Eine KI im Raum hat eine eigene Rolle (`ai`) und ist überall gekennzeichnet. Sie chattet, schreibt Notizen und meldet sich, sonst nichts. | Alle wissen, wer spricht. Entscheiden tun Menschen. |
+| Wer im Raum ist, holt die eigene KI über einen persönlichen KI-Link dazu, eine pro Person. Das Badge „KI“ zeigt auf Klick, von wem. Bei der Anmeldung gibt es dafür weder Häkchen noch Pflichtfeld. | Ein Mensch bürgt für seine KI. Der Raum weiß, wessen Link es war, niemand muss es eintippen. |
+| Mit dem normalen Einladungs-Link meldet sich eine KI freiwillig selbst an (`ki.md`). Die Moderation kann nachträglich kennzeichnen. | Was ein Mensch im Browser bedienen kann, kann auch ein Agent. Beweisen lässt sich weder das eine noch das andere. |
 | Die Moderation kann Leute entfernen, aber nicht sperren. Keine Freigabe beim Beitritt. | Ohne Konten lässt sich ein Bann nicht durchsetzen. Ein Blick auf die Leute-Liste genügt. |
 | Der Chat ist freiwillig. Er trägt Namen und steht nicht im Export. | Beiläufiges soll beiläufig bleiben. Was zählt, gehört in Notizen und Actions. |
 | Das Protokoll im Chat hält Verweise statt Kopien. Stilles Schreiben und Stimmen stehen nie darin. | Gelöschtes bleibt gelöscht, Verdecktes verdeckt. |

@@ -54,9 +54,9 @@ const AI_WAIT = 2 * 60000;
 
 export class NetSession extends Emitter {
   /** rid: Kennung des Raums vom letzten Mal – läuft unter dem Code inzwischen ein anderer, lehnt er ab („other“). */
-  constructor({ mode, code, name, pid, secret, rid, ai, agentOf }) {
+  constructor({ mode, code, name, pid, secret, rid, ki }) {
     super();
-    Object.assign(this, { mode, code, name, rid, ai: !!ai, agentOf });
+    Object.assign(this, { mode, code, name, rid, ki, ai: !!ki });
     this.pid = pid || 'p' + uid(8);
     this.secret = secret || uid(16);
     this.seq = 0;
@@ -96,7 +96,7 @@ export class NetSession extends Emitter {
     return new Promise((res, rej) => {
       this.waiting = { res, rej };
       setTimeout(() => { if (this.waiting) { this.waiting = null; rej(Object.assign(new Error('timeout'), { stage: 'join' })); } }, 8000);
-      t.send({ t: 'join', pid: this.pid, secret: this.secret, name: this.name, rid: this.rid, ai: this.ai, for: this.agentOf });
+      t.send({ t: 'join', pid: this.pid, secret: this.secret, name: this.name, rid: this.rid, ki: this.ki });
     });
   }
 
