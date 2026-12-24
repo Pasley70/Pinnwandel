@@ -870,6 +870,36 @@ async function kiGast() {
       await send({ t: 'kick', pid: k.pid });
       return 'alter Link gilt nicht mehr';
     });
+    await schritt('Keine KI ohne ihren Menschen', async () => {
+      const ki = (n) => sicht(s.modPid).people.find((x) => x.name === n);
+      await rein('leo', { name: 'Leo' });
+      const leo = ki('Leo').pid, geh = async () => { h.drop('leo'); await settle(); }, komm = () => rein('leo', { name: 'Leo', pid: leo });
+      await als(leo, { t: 'agent' });
+      const link = sicht(leo).ticket;
+      await send({ t: 'kick', pid: ki('Klara').pid }); // Platz schaffen, Klara kommt unten wieder
+      const lebt = async (ms, ...wer) => { for (let i = 0; i < ms; i += 30000) { for (const c of ['luna', ...wer]) h.onData(c, { t: 'ping' }); await advance(30000); } };
+      await rein('luna', { name: 'Luna', ki: link });
+      await geh();
+      await lebt(120000);
+      ok(!!ki('Luna'), 'Die KI geht schon bei einer kurzen Unterbrechung');
+      await komm();
+      await lebt(180000, 'leo');
+      ok(!!ki('Luna'), 'Die KI geht, obwohl ihr Mensch zurück ist');
+      await geh();
+      await rein('lara', { name: 'Lara', ki: link });
+      gleich([post.at(-1).code, !!ki('Lara')], ['away', false], 'KI-Link, während der Mensch weg ist');
+      await lebt(180000);
+      ok(!ki('Luna'), 'Die KI bleibt ohne ihren Menschen im Raum');
+      await komm();
+      await rein('luna', { name: 'Luna', ki: link });
+      ok(!!ki('Luna'), 'Mit dem Menschen gilt der KI-Link wieder');
+      await send({ t: 'kick', pid: leo });
+      gleich([!!ki('Leo'), !!ki('Luna')], [false, false], 'Entfernt die Moderation den Menschen, geht die KI mit');
+      const ben = wer('Ben').pid;
+      await als(ben, { t: 'agent' });
+      await rein('ki6', { name: 'Klara', ki: sicht(ben).ticket });
+      return 'bleibt bei kurzer Pause, geht danach mit';
+    });
     await schritt('Nachträglich als KI kennzeichnen und zurück', async () => {
       const mira = wer('Mira').pid, klara = sicht(s.modPid).people.find((x) => x.name === 'Klara').pid, p = (id) => sicht(s.modPid).people.find((x) => x.pid === id);
       await als(mira, { t: 'e:vote', v: '3' });

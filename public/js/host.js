@@ -24,6 +24,7 @@ const AI_OK = new Set(['chat', 'typing', 'hand', 'note:add', 'note:edit', 'note:
 const MAX_AI = 3;
 // Wer bekommt einen eigenen KI-Link? Fürs Erste nur die Moderation. Für alle: 'part' ergänzen, mehr braucht es nicht.
 export const AI_INVITERS = new Set(['mod']);
+const AI_GRACE = 150000; // so lange darf der Mensch hinter einer KI weg sein (neu laden, Netz weg), dann geht sie auch
 const KI_SELF = '1'; // Selbstauskunft ohne KI-Link
 const EST_OK = new Set(['chat', 'agent', 'kick', 'mark', 'start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
 
@@ -77,7 +78,7 @@ export class Host {
     // Räume von vor den wachsenden Spalten: Anker aus der Lage bestimmen (Grundraster = bisherige Welt).
     const f0 = FORMATS[st.formatId];
     if (f0?.zones) for (const n of Object.values(st.notes)) if (n.az === undefined) { const az = overlapZone(f0.zones, n.x, n.y); n.az = az === n.zone ? az : null; }
-    for (const p of Object.values(this.state.people)) { p.online = p.role === 'mod'; if (p.role !== 'mod') p.hand = 0; }
+    for (const p of Object.values(this.state.people)) { p.online = p.role === 'mod'; if (p.role !== 'mod') { p.hand = 0; p.offAt = Date.now(); } }
     // Läuft der Timer hier noch, wurde der Tab nicht sauber geschlossen (Absturz): Restzeit vom letzten Stand.
     this.pauseTimer(st.touchedAt);
 
@@ -170,8 +171,9 @@ export class Host {
       const role = ki ? 'ai' : 'part';
       const from = ki && ki !== KI_SELF ? Object.values(s.people).find((x) => x.ticket === ki && !x.out) : null;
       if (ki && ki !== KI_SELF && !from) { this.t.send(id, { t: 'error', code: 'ticket' }); return; }
+      if (from && !from.online) { this.t.send(id, { t: 'error', code: 'away' }); return; } // keine KI ohne ihren Menschen
       // Eine KI pro Person: Kommt über denselben Link eine neue, löst sie die alte ab.
-      if (from) Object.values(s.people).filter((x) => x.from === from.pid && !x.out).forEach((x) => this.kick(x));
+      if (from) this.kickAiOf(from);
       if (role === 'ai' && Object.values(s.people).filter((x) => x.role === 'ai' && !x.out).length >= MAX_AI) { this.t.send(id, { t: 'error', code: 'full' }); return; }
       pid = pid || 'p' + uid(8);
       p = s.people[pid] = {
@@ -195,7 +197,7 @@ export class Host {
     if (!c?.pid) return;
     if ([...this.conns.values()].some((x) => x.pid === c.pid)) return;
     const p = this.state.people[c.pid];
-    if (p) { p.online = false; p.hand = 0; }
+    if (p) { p.online = false; p.hand = 0; p.offAt = Date.now(); }
     this.changed();
   }
 
@@ -214,9 +216,13 @@ export class Host {
     }
   }
 
+  /** Die KI, die jemand dazugeholt hat. */
+  aiOf(p) { return Object.values(this.state.people).filter((x) => x.from === p.pid && !x.out); }
+  kickAiOf(p) { this.aiOf(p).forEach((x) => this.kick(x)); }
+
   /** Von der Moderation als KI gekennzeichnet (oder zurück). Ab dann gelten die Rechte der Rolle. */
   mark(p, on) {
-    if (on) { delete p.ticket; Object.assign(p, { role: 'ai', marked: true, done: false, watch: false }); this.dropOpen(p); this.log({ k: 'ai', by: p.pid, name: p.name }); }
+    if (on) { delete p.ticket; this.kickAiOf(p); Object.assign(p, { role: 'ai', marked: true, done: false, watch: false }); this.dropOpen(p); this.log({ k: 'ai', by: p.pid, name: p.name }); }
     else { p.role = 'part'; delete p.marked; this.state.log = this.state.log.filter((e) => e.k !== 'ai' || e.by !== p.pid); } // war ein Irrtum
   }
 
@@ -234,6 +240,11 @@ export class Host {
     const now = Date.now();
     // Großzügig: Hintergrund-Tabs pingen u. U. nur einmal pro Minute. Echte Abbrüche meldet der Transport selbst.
     for (const [id, c] of this.conns) if (now - c.seen > 75000) { this.t.close(id); this.drop(id); }
+    // Keine KI ohne ihren Menschen: Ist er länger weg, endet auch ihr Auftrag. Nach dem Ende bleibt die Liste, wie sie war.
+    const s = this.state;
+    if (s.phase === 'ended') return;
+    const lone = Object.values(s.people).filter((p) => p.from && !p.out && !s.people[p.from]?.online && now - (s.people[p.from]?.offAt || 0) > AI_GRACE);
+    if (lone.length) { lone.forEach((p) => this.kick(p)); this.changed(); }
   }
 
   /* ---------- Nachrichten ---------- */
@@ -407,7 +418,7 @@ export class Host {
           Object.assign(s, { phase: 'retro', formatId: m.f, notes: {}, actions: [], roti: {} });
           if (estKind(s.kind)) { s.est.method = m.f; startEst(s); }
           // Wer zum Start nicht (mehr) da ist, verschwindet aus der Liste – kommt er zurück, ist er einfach neu.
-          for (const p of Object.values(s.people)) if (p.role === 'part' && !p.online && !p.out) delete s.people[p.pid];
+          for (const p of Object.values(s.people)) if (p.role === 'part' && !p.online && !p.out && !this.aiOf(p).length) delete s.people[p.pid];
           this.goto(0);
         }
         break;
@@ -417,7 +428,7 @@ export class Host {
       case 'resume': if (mod && s.phase === 'ended' && !s.sealed) { s.phase = 'retro'; this.log({ k: 'step', i: s.stepIdx }); } break; // „Doch weitermachen“: zurück in den Abschluss
       case 'done': if (inRetro) me.done = !!m.v; break;
       case 'hand': if (!mod) me.hand = m.v ? (me.hand || Date.now()) : 0; break;
-      case 'kick': { const p = mod && !s.sealed && s.people[m.pid]; if (p && p.role !== 'mod' && !p.out) { this.kick(p); delete p.ticket; if (s.people[p.from]) delete s.people[p.from].ticket; } break; } // Der KI-Link gilt danach nicht mehr
+      case 'kick': { const p = mod && !s.sealed && s.people[m.pid]; if (p && p.role !== 'mod' && !p.out) { this.kick(p); this.kickAiOf(p); delete p.ticket; if (s.people[p.from]) delete s.people[p.from].ticket; } break; } // Der KI-Link gilt danach nicht mehr
       case 'agent': if (AI_INVITERS.has(me.role) && !s.sealed && s.phase !== 'ended') me.ticket ??= uid(12); break; // Schlüssel für den eigenen KI-Link
       case 'mark': {
         const p = mod && !s.sealed && s.people[m.pid];

@@ -26,6 +26,9 @@ kennzeichnet und weist hin.
 - **Z1** Hauptweg ist der KI-Link: Die Moderation erzeugt ihn für die eigene KI, später kann das jede Person im Raum. Die Seite liefert den Auftrag dazu.
 - **Z2** Die Anmeldung ist für alle gleich: Name eingeben, fertig. Kein Häkchen, keine Frage „Für wen bist du hier?“.
 - **Z3** Mit dem normalen Einladungs-Link meldet sich eine KI selbst an. Wie, steht in `ki.md`, verlinkt auf der Startseite.
+- **Z5** Der KI-Link enthält einen geheimen Schlüssel, der zu einer Person im Raum gehört. Ihre ID steht nicht darin, denn die kennen alle.
+- **Z6** Keine KI ohne ihren Menschen: Der Link gilt nur, solange er verbunden ist. Ist er zwei bis drei Minuten weg oder wird er
+  entfernt, geht seine KI mit. Wer sich selbst angemeldet hat (Z3), hat keinen Menschen hinter sich, da bleibt nur der Blick auf die Liste.
 - **Z4** Nötig ist ein Browser, der JavaScript und WebRTC kann. Eine eigene Schnittstelle gibt es nicht.
 
 ### Kennzeichnung

@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Geändert
+- **Keine KI ohne ihren Menschen:** Ein KI-Link gilt nur, solange der Mensch dahinter im Raum ist. Ist er zwei bis drei Minuten weg
+  oder entfernt ihn die Moderation, geht seine KI mit. Das zählt, sobald auch Teilnehmende eine KI dazuholen dürfen.
+
 ## [0.17.0] – 2026-12-24
 
 Beiträge tragen Namen, es gibt einen Chat, und die Moderation kann ihre eigene KI als Co-Moderation dazuholen.

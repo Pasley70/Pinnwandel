@@ -151,6 +151,7 @@ async function join({ code, name, ki = '', auto = false }, retried = false) {
     if (['auth', 'other', 'kicked'].includes(e.message) && !retried) { scr.destroy(); clearMe(mode, key); join({ code, name: nm, ki }, true); return; }
     if (e.message === 'agents') { scr.destroy(); landing({ prefill: { code, name: nm }, error: 'Das ist ein Proberaum. Von außen kommen hier nur KI-Agenten hinein.' }); return; }
     if (e.message === 'ticket') { scr.destroy(); landing({ prefill: { code, name: nm, ki }, error: 'Dieser KI-Link gilt nicht mehr. Lass dir von dem Menschen, der dich schickt, einen neuen geben.' }); return; }
+    if (e.message === 'away') { scr.destroy(); landing({ prefill: { code, name: nm, ki }, error: 'Der Mensch, der dich schickt, ist gerade nicht im Raum. Versuch es, sobald er wieder da ist.' }); return; }
     if (e.message === 'name') { scr.destroy(); landing({ prefill: { code, ki }, error: NAME_ERR }); return; }
     scr.fail(e);
     return;

@@ -567,7 +567,7 @@ export class RoomUI {
     }
     if (b.dataset.kick) {
       const p = this.v.people.find((x) => x.pid === b.dataset.kick);
-      if (p && confirm(`${p.name} aus dem Raum entfernen?\nBeiträge bleiben stehen. Mit dem Einladungs-Link ist ein neuer Beitritt möglich.`)) this.ctx.send({ t: 'kick', pid: p.pid });
+      if (p && confirm(`${p.name} aus dem Raum entfernen?${this.v.people.some((x) => x.from === p.pid) ? ' Die eigene KI geht mit.' : ''}\nBeiträge bleiben stehen. Mit dem Einladungs-Link ist ein neuer Beitritt möglich.`)) this.ctx.send({ t: 'kick', pid: p.pid });
       return;
     }
     if (b.dataset.ai) { const p = personOf(this.v, b.dataset.ai); if (p) toast(aiInfoText(p)); return; }

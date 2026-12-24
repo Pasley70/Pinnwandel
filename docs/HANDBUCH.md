@@ -641,6 +641,8 @@ Ausrichten heißt das:
   Planning Poker oder WSJF, gehört das Drehbuch dort mit angepasst.
 - **KI-Link:** Wer einen bekommt, steht in `AI_INVITERS` (`js/host.js`), fürs Erste nur die Moderation. Auf Wunsch (`agent`) bekommt eine Person einen zufälligen Schlüssel (`ticket`), den nur sie sieht. Er steht als `ki=` im
   Link. Wer damit beitritt, bekommt die Rolle `ai` und einen Verweis auf diese Person (`from`). `ki=1` heißt: selbst angemeldet.
+  Der Link gilt nur, solange diese Person verbunden ist. Ist sie länger als `AI_GRACE` weg, entfernt `sweep()` ihre KI.
+  Wird sie entfernt oder als KI gekennzeichnet, geht ihre KI sofort mit.
 - **Raum-Kennung:** Jeder Raum hat neben dem Code eine zufällige Kennung (`rid`). Gäste schicken sie beim Wiederverbinden mit.
   Läuft unter dem Code inzwischen ein anderer Raum, lehnt der Host ab – niemand landet unbemerkt in einer fremden Gruppe.
 
