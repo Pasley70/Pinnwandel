@@ -105,7 +105,9 @@ Ein Server würde Inhalte des Raums mitlesen können. Eine lokale Brücke lohnt 
 - **WebMCP:** Der Zuschnitt passt. Werkzeuge haben dort Name, Beschreibung, Eingabeschema und eine Funktion, die auch erst später antworten darf.
   Es ist aber noch ein Versuch in Chrome (Origin Trial), und Chrome und Spezifikation nennen verschiedene Einstiegspunkte. Vorerst nicht darauf bauen.
 
-**Noch offen:** Agenten anderer Anbieter, Safari und Firefox, ein Rechner im Ruhezustand.
+**Safari:** Am 24. Dezember 2026 von Hand geprüft. Beitritt, Lesen, Warten, private Frage und Ende klappen.
+
+**Noch offen:** Agenten anderer Anbieter, Firefox, ein Rechner im Ruhezustand.
 
 **Fertig, wenn**
 1. Ein frischer Agent mit KI-Link die Schnittstelle allein über die Rollenkarte findet und nutzt.

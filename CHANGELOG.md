@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.19.0] – 2026-12-24
+
+Eine KI im Raum kann ohne Klicken lesen, warten und schreiben. Hinein kommt sie nur noch mit dem KI-Link eines Menschen.
+
 ### Neu
 - **Schnittstelle für die KI im Raum:** Eine KI kann auf der Seite Funktionen aufrufen, statt zu klicken: `pinnwandel.stand()`,
   `warte()` und `tu()`. Neues merkt sie sofort, solange sie wartet, und jede Aktion meldet zurück, ob sie geklappt hat.
@@ -341,7 +345,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.18.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.15.3...v0.16.0
