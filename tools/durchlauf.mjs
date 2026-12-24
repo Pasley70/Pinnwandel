@@ -1140,6 +1140,15 @@ async function schnittstelleRetro() {
       gleich([w.neu.at(-1).art, w.neu.at(-1).id], ['zettel', s.spotlight], 'Zettel auf der Bühne weckt');
       return 'Bühne weckt';
     });
+    await schritt('Punkten: eigener Zettel bleibt, wie er ist', async () => {
+      const { r: z } = await ruf(ki, () => ki.api.tu({ was: 'zettel', feld: 'start', text: 'Bleibt so' }), 100);
+      await gehe('vote');
+      const { r: st } = await ruf(ki, () => ki.api.stand());
+      ok(!['zettel', 'aendern', 'loeschen'].some((k) => st.kann.includes(k)), `kann beim Punkten: ${st.kann}`);
+      for (const was of ['aendern', 'loeschen']) ok(!(await ruf(ki, () => ki.api.tu({ was, id: z.id, text: 'Anders' }))).r.ok, `${was} beim Punkten`);
+      gleich(s.notes[z.id].text, 'Bleibt so', 'Zettel beim Punkten');
+      return 'wie auf der Seite';
+    });
     await schritt('Seite zu: Jeder Aufruf meldet das Ende', async () => {
       ki.griff.close();
       ok((await ruf(ki, () => ki.api.stand())).r.ende, 'Nach dem Schließen');

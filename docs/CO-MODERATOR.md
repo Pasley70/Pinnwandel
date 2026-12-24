@@ -170,7 +170,18 @@ Auftragssatz und die Bitte, im eigenen Tab zu bleiben, kein Wort über die Schni
 - Ohne Ansprache schwieg er. Am Ende hörte er von selbst auf.
 - Danach geändert: Die Hilfe nennt die Zeichengrenzen und das Ende. Der Hinweis steht oben in der Rollenkarte. Der Stand sagt, wer
   schon gewählt hat und welche Runde läuft.
-- Noch nicht versucht: ein Agent mit der geänderten Hilfe, ein Agent im schmalen Fenster, andere Anbieter.
+
+## Fünfter Versuch
+
+24. Dezember 2026, „Retro üben“, ein frischer Claude-Agent mit KI-Link, Fenster 375 px breit. Es ging um die geänderte Hilfe und eine ganze Retro.
+
+- Kein Aufruf schlug fehl. Nach dem Beitritt kam er ohne Klicken aus, von der Lobby bis zum Ende.
+- Die Antworten im Chat standen 4 bis 7 Sekunden nach der Bitte da.
+- Beim stillen Schreiben legte er den Zettel an, um den die Moderation vorher gebeten hatte, und schwieg im Chat. Später änderte er ihn auf Bitte.
+- Er sollte drei Punkte vergeben und lehnte ab: Das ist Sache der Menschen.
+- Er fand einen Fehler: Eigene Zettel ließen sich über die Schnittstelle auch beim Punkten ändern, auf der Seite nicht. Behoben.
+- Danach geändert: Die Hilfe sagt, was als neu gilt und wann sich ein neuer Stand lohnt.
+- Noch nicht versucht: andere Anbieter, getrennte Netze, eine private Frage über die Schnittstelle durch einen Agenten.
 
 ## Reihenfolge
 
