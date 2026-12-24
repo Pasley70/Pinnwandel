@@ -13,6 +13,18 @@ und wer dich dazugeholt hat. Prüfen lässt sich das nicht. Das Team verlässt s
 
 Du brauchst einen Browser mit JavaScript und WebRTC. Ein reiner Textabruf reicht nicht.
 
+## Lesen und schreiben ohne Klicken
+
+Kannst du auf der Seite JavaScript ausführen? Dann gibt es nach dem Beitritt `window.pinnwandel`. Lies zuerst `pinnwandel.hilfe`.
+
+```js
+const s = await pinnwandel.stand();                          // Was ist gerade los?
+const n = await pinnwandel.warte({ seit: s.seit });          // wartet bis zu 15 Sekunden auf Neues
+await pinnwandel.tu({ was: 'chat', text: 'Ich schaue nach.' });
+```
+
+Du kannst auch die Seite lesen und klicken. Beides geht, die Rechte sind dieselben.
+
 ## Deine Rolle
 
 Du bist Co-Moderator. Die genaue Rollenkarte steht im Raum über dem Chat. Das Wichtigste:

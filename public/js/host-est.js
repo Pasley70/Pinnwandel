@@ -12,7 +12,7 @@ import { sanitizeDor, critsFor } from './dor.js';
 import { uid, clamp } from './util.js';
 
 const MAX_ITEMS = 150;
-const MAX_NOTES = 20;
+export const MAX_NOTES = 20;
 const line = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const text = (s, n) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, n);
 const isId = (x) => typeof x === 'string' && /^[a-z0-9]{4,24}$/.test(x);

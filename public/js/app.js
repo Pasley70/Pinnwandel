@@ -13,11 +13,12 @@ import { loadDor } from './dor.js';
 import { openPractice, PRACTICE } from './practice.js';
 import { toast } from './ui/common.js';
 import { fixSafariScrollbars } from './ui/scrollbars.js';
+import { offerAgentApi } from './agent.js';
 import { APP_NAME } from './config.js';
 
 const root = document.getElementById('app');
 let mode = getMode();
-let current = null; // { session, host, ui, release, practice }
+let current = null; // { session, host, ui, agent, release, practice }
 // Definition of Ready laden (eigene, dor.md vom Server oder Standard). Neue Schätz-Räume übernehmen sie.
 const dorReady = loadDor().catch(() => null);
 document.title = APP_NAME;
@@ -80,6 +81,7 @@ function teardown() {
   const c = current;
   current = null;
   document.title = APP_NAME;
+  c.agent?.close();
   c.ui?.destroy();
   c.session?.close();
   c.host?.destroy();
@@ -168,6 +170,7 @@ async function join({ code, name, ki = '', auto = false }, retried = false) {
 function enter(session, code, host, archive = false, ki = '') {
   current = { session, host, release: host ? holdRoom(code) : null };
   setUrl(host || archive ? { host: code } : { room: code, ki });
+  if (!host && !archive) current.agent = offerAgentApi(session); // window.pinnwandel, nur für eine KI
   current.ui = new RoomUI(root, session, { mode, inviteLink: inviteLink(code), agentLink: inviteLink, onLeave: leave });
 }
 

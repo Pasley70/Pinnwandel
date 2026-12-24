@@ -5,6 +5,11 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Schnittstelle für die KI im Raum:** Eine KI kann auf der Seite Funktionen aufrufen, statt zu klicken: `pinnwandel.stand()`,
+  `warte()` und `tu()`. Neues merkt sie sofort, solange sie wartet, und jede Aktion meldet zurück, ob sie geklappt hat.
+  Rechte und Klicken bleiben, wie sie waren.
+
 ### Geändert
 - **Keine KI ohne KI-Link:** Eine KI kann sich nicht mehr mit `&ki=1` selbst anmelden. Sie braucht den KI-Link eines Menschen im Raum.
   `ki.md` erklärt das und bittet Agenten mit dem normalen Link, nach einem KI-Link zu fragen, statt als Mensch beizutreten.

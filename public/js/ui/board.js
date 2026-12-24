@@ -7,7 +7,7 @@
 
 import { FORMATS, NOTE_W, NOTE_H, zoneOf, icon, levelDots } from '../formats.js';
 import { stacks, rootIdOf } from '../stacks.js';
-import { computeLayout, anchorOf } from '../layout.js';
+import { computeLayout, anchorOf, freeSpot, isFree } from '../layout.js';
 import { esc, uid, throttle, clamp, hash } from '../util.js';
 import { toast, byline, flash } from './common.js';
 
@@ -410,25 +410,9 @@ export function boardScreen(el, ctx) {
 
   const roots = () => [...noteEls.values()].map((e) => e._n).filter(Boolean);
   // Frei = kein anderer Stapel deckt die Stelle deutlich ab (Welt-Lagen, Höhe zählt mit).
-  const isFree = (x, y, list) => !list.some((n) => Math.abs(n.x - x) < NOTE_W - 30 && n.y - y < NOTE_H - 20 && y - n.y < (n.h || NOTE_H) - 20);
 
-  // Freier Platz im Feld (Grundraster). Ist es voll, geht es im Feld nach unten weiter – das Feld wächst mit.
-  function freeSpot(z) {
-    const list = [...wpos.values()];
-    const dx = lay ? lay.toWorld({ x: 0, y: 0, az: z.id }).x : 0; // so weit ist das Feld gerade verschoben
-    const gx = NOTE_W + 12, gy = NOTE_H + 14;
-    const cols = Math.max(1, Math.floor((z.w - 24 + 12) / gx));
-    const x0 = z.x + Math.round((z.w - (cols * gx - 12)) / 2);
-    const top = 112; // unter Titel + Frage des Felds
-    for (let r = 0; r < 40; r++) {
-      for (let c = 0; c < cols; c++) {
-        const x = x0 + c * gx, y = z.y + top + r * gy;
-        if (isFree(x + dx, y, list)) return { x, y };
-      }
-    }
-    const k = list.length % 12;
-    return { x: z.x + 20 + (k % 4) * 18, y: z.y + top + k * 14 };
-  }
+  // Freier Platz im Feld (Grundraster). dx: so weit ist das Feld gerade verschoben.
+  const freeIn = (z) => freeSpot(z, [...wpos.values()], lay ? lay.toWorld({ x: 0, y: 0, az: z.id }).x : 0);
 
   // Platz neben einem Stapel (Welt-Lage), für herausgelöste Zettel.
   function freeNear(r) {
@@ -461,7 +445,7 @@ export function boardScreen(el, ctx) {
     const hit = lay?.zoneAt(c.x, c.y);
     const zr = cand.find((zz) => zz.id === hit) || cand.sort((a, b) => d(a) - d(b))[0];
     const z = zoneOf(fmt, zr.id);
-    const p = freeSpot(z);
+    const p = freeIn(z);
     createNote(p.x, p.y, z.id);
   }
 
@@ -803,7 +787,7 @@ export function boardScreen(el, ctx) {
     const iid = b.closest('.n-item')?.dataset.item;
     if (b.dataset.add) {
       const z = zoneOf(fmt, b.dataset.add);
-      if (z && canWriteZone(z.id)) { const p = freeSpot(z); createNote(p.x, p.y, z.id); }
+      if (z && canWriteZone(z.id)) { const p = freeIn(z); createNote(p.x, p.y, z.id); }
     } else if (b.hasAttribute('data-out') && iid) unstack(iid);
     else if (b.hasAttribute('data-idel') && iid) deleteNote(iid);
     else if (b.hasAttribute('data-del') && nid) deleteNote(nid);

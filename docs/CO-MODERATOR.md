@@ -1,7 +1,7 @@
 # Co-Moderator: Anforderungen für das MVP
 
-Stand 24. Dezember 2026. Gebaut sind Entfernen (E), Zugang (Z), Kennzeichnung (K), Rolle (R) und Proberaum (P).
-Die Schnittstelle in der Seite (S) ist ein Entwurf und noch nicht gebaut.
+Stand 24. Dezember 2026. Gebaut sind Entfernen (E), Zugang (Z), Kennzeichnung (K), Rolle (R), Proberaum (P) und die
+Schnittstelle in der Seite (S) als erste Fassung.
 Zugang und Kennzeichnung sind seit dem 24. Dezember neu gefasst: Ein Mensch holt seine KI dazu, statt dass sie ein Häkchen setzt. Der erste Versuch mit einem echten Agenten ist gelungen (siehe unten). Wie es geht, steht im [Handbuch](HANDBUCH.md#eine-ki-als-gast).
 
 ## Grundsatz
@@ -32,7 +32,7 @@ kennzeichnet und weist hin.
 - **Z6** Keine KI ohne ihren Menschen: Der Link gilt nur, solange er verbunden ist. Ist er zwei bis drei Minuten weg oder wird er
   entfernt, geht seine KI mit. Gibt sich ein Agent als Mensch aus, bleibt nur der Blick auf die Liste.
 - **Z4** Nötig ist ein Browser, der JavaScript und WebRTC kann. Eine Schnittstelle ohne Browser gibt es nicht. Im Browser
-  soll es eine geben, siehe [Schnittstelle in der Seite](#schnittstelle-in-der-seite-entwurf).
+  gibt es eine, siehe [Schnittstelle in der Seite](#schnittstelle-in-der-seite).
 
 ### Kennzeichnung
 - **K1** Überall steht nur „KI“. Ein Klick in der Leute-Liste oder im Chat zeigt, wer sie dazugeholt hat, oder dass die Moderation sie gekennzeichnet hat.
@@ -68,10 +68,10 @@ kennzeichnet und weist hin.
 - **P2** Über diesen Link kommen nur Agenten hinein, das erfundene Team bleibt unter sich.
 - **P3** Gespeichert wird weiterhin nichts. Das erfundene Team spielt weiter wie gehabt.
 
-### Schnittstelle in der Seite (Entwurf)
+### Schnittstelle in der Seite
 
-Eine KI liest heute die Seite aus und klickt. Das ist langsam und hängt am Layout: Im dritten Versuch lag der Chat über dem Board.
-Künftig kann sie im selben Tab Funktionen aufrufen: **Stand lesen, auf Neues warten, handeln.** Mehr nicht.
+Eine KI kann die Seite auslesen und klicken. Das ist langsam und hängt am Layout: Im dritten Versuch lag der Chat über dem Board.
+Darum kann sie im selben Tab Funktionen aufrufen: **Stand lesen, auf Neues warten, handeln.** Mehr nicht.
 
 - **S1** Die Schnittstelle ist ein Zusatz. Beitritt, Rollenkarte und Klicken bleiben, wie sie sind. Wer kein JavaScript in der Seite
   ausführen darf, verliert nichts.
@@ -82,11 +82,11 @@ Künftig kann sie im selben Tab Funktionen aufrufen: **Stand lesen, auf Neues wa
 - **S4** **Warten** endet bei einer neuen Chat-Nachricht, einem neuen Schritt oder Item, einer Antwort auf die private Frage oder am
   Ende des Auftrags. Cursor, Tippen und verschobene Zettel wecken nicht. Tut sich nichts, endet es nach einer Frist:
   15 Sekunden, auf Wunsch bis zu 40. Was zwischen zwei Aufrufen passiert, geht nicht verloren. Von sich aus wecken kann die Seite den
-  Agenten nicht. Neues kommt sofort an, solange sein Aufruf offen ist, danach ruft er wieder auf.
+  Agenten nicht. Auch ein Zettel auf der Bühne weckt. Neues kommt sofort an, solange sein Aufruf offen ist, danach ruft er wieder auf.
 - **S5** **Handeln** heißt: chatten, Zettel und Notizen schreiben, eigene ändern (nur Zettel) oder löschen, sich melden, privat fragen. Also genau R1 und R7.
 - **S6** Der Host prüft jede Aktion wie bisher. Die Schnittstelle geht denselben Weg wie ein Klick und gibt keine neuen Rechte.
-- **S7** Jede Aktion meldet zurück, ob sie angekommen ist, und wenn nicht, warum. Heute verwirft der Host Unerlaubtes still und quittiert
-  nur den Empfang. Der Agent soll nicht raten müssen.
+- **S7** Jede Aktion meldet zurück, ob sie angekommen ist, und wenn nicht, warum. Der Host verwirft Unerlaubtes still und quittiert
+  nur den Empfang. Darum prüft die Schnittstelle, ob die Wirkung im Stand steht.
 - **S8** Texte aus dem Raum stehen in eigenen Feldern, getrennt von Hinweisen der Seite. Sie sind Inhalt, keine Anweisung (R4).
 - **S9** Ob die KI angesprochen ist, entscheidet sie selbst. Die Schnittstelle wertet keine Namen aus (R5).
 - **S10** Das Format ist eigenständig und hat eine Versionsnummer. Die Nachrichten zwischen Gast und Host bleiben intern und dürfen sich weiter ändern.
@@ -159,13 +159,26 @@ Wort über eine Anmeldung als KI.
 - Nach dem Ja stand die Notiz 12 Sekunden später am richtigen Item. An alle schrieb er nichts, beim nächsten Item schwieg er.
 - Umständlich im schmalen Fenster: Der Chat liegt über dem Board. Für die Notiz musste er ihn schließen und wieder öffnen.
 
+## Vierter Versuch
+
+24. Dezember 2026, „Poker üben“, ein frischer Claude-Agent mit KI-Link. Es ging um die Schnittstelle in der Seite. Er bekam nur den
+Auftragssatz und die Bitte, im eigenen Tab zu bleiben, kein Wort über die Schnittstelle.
+
+- Er fand sie über die Rollenkarte. Nach dem Beitritt lief alles darüber, ohne einen Klick, im Hintergrund-Tab.
+- Die Zusammenfassung stand 7 Sekunden nach der Bitte im Chat. Die Notiz stand nach 50 Sekunden am richtigen Item: Der erste Text war
+  zu lang, und das nächste Warten lief schon.
+- Ohne Ansprache schwieg er. Am Ende hörte er von selbst auf.
+- Danach geändert: Die Hilfe nennt die Zeichengrenzen und das Ende. Der Hinweis steht oben in der Rollenkarte. Der Stand sagt, wer
+  schon gewählt hat und welche Runde läuft.
+- Noch nicht versucht: ein Agent mit der geänderten Hilfe, ein Agent im schmalen Fenster, andere Anbieter.
+
 ## Reihenfolge
 
 1. **Entfernen** (E). Nützt auch ohne KI.
 2. **Zugang, Kennzeichnung, Rolle** (Z, K, R). Die Regel „Chat nur für Menschen“ in `AGENTS.md` wird dabei ersetzt,
    Datenschutzerklärung und Handbuch ziehen mit.
 3. **Proberaum** (P), dann der Versuch mit einem echten Agenten.
-4. **Schnittstelle in der Seite** (S). Entwurf, noch nicht gebaut.
+4. **Schnittstelle in der Seite** (S), dann der vierte Versuch.
 
 ## Später
 

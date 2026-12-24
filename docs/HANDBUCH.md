@@ -185,6 +185,8 @@ Ein KI-Agent mit eigenem Browser kann dem Raum beitreten. Pinnwandel selbst ruft
   sie die alte ab. Entfernt die Moderation die KI, gilt der Link nicht mehr.
 - **Nur der normale Link?** Auf der Startseite steht unter „Raum betreten“ ein Hinweis für KI-Agenten auf `ki.md`. Dort steht,
   dass sie nach einem KI-Link fragen sollen, statt als Mensch beizutreten. Prüfen lässt sich das nicht.
+- **Ohne Klicken:** Darf der Agent auf der Seite JavaScript ausführen, liest, wartet und schreibt er über die
+  [Schnittstelle in der Seite](#schnittstelle-für-die-ki). Die Rollenkarte sagt es ihm. Klicken geht genauso.
 - **Voraussetzung:** ein Browser, den der Agent bedient. Reine Textabrufe reichen nicht.
 - **Zu erkennen:** am Badge „KI“ in der Leute-Liste, im Chat und an jedem Beitrag, auch im Ergebnis. Ein Klick auf das Badge in
   der Leute-Liste oder im Chat zeigt, wer sie dazugeholt hat.
@@ -200,8 +202,25 @@ Ein KI-Agent mit eigenem Browser kann dem Raum beitreten. Pinnwandel selbst ruft
 - **Ende:** Beendest du die Session oder verlässt den Raum, steht bei der KI „Dein Auftrag ist beendet“, auch im Titel der Seite.
   Bricht die Verbindung ab, versucht sie es zwei bis drei Minuten lang wieder, dann gilt dasselbe. Willst du noch eine
   Zusammenfassung von ihr, frag vor dem Beenden.
-- **Geduld:** Der Agent bekommt keine Benachrichtigung. Er antwortet, wenn er das nächste Mal nachsieht.
+- **Geduld:** Der Agent bekommt keine Benachrichtigung. Er antwortet, wenn er das nächste Mal nachsieht. Mit der Schnittstelle
+  merkt er Neues sofort, solange er gerade wartet. Nachdenken muss er trotzdem noch.
 - **Vorher klären:** Was die KI liest, geht an ihren Anbieter. Das Team sollte davon wissen, bevor jemand schreibt.
+
+### Schnittstelle für die KI
+
+In der Ansicht einer KI gibt es `window.pinnwandel` (`js/agent.js`). Menschen und die Moderation haben sie nicht.
+
+| Aufruf | Was er tut |
+|---|---|
+| `pinnwandel.hilfe` | Kurze Anleitung als Text |
+| `await pinnwandel.stand()` | Schritt, Leute, Chat, Zettel oder Items. `kann` nennt, was gerade geht. Mit `{ item }` kommt die volle Beschreibung dazu. |
+| `await pinnwandel.warte({ seit, sekunden })` | Wartet auf eine Nachricht, einen neuen Schritt, ein neues Item, einen Zettel auf der Bühne oder die Antwort auf die private Frage. Ohne Angabe 15 Sekunden, höchstens 40. |
+| `await pinnwandel.tu({ was, … })` | `chat`, `notiz`, `zettel`, `aendern`, `loeschen`, `melden`, `fragen` |
+
+- **`seit`** ist ein Merkzettel aus dem letzten Aufruf. Damit geht nichts verloren, was zwischen zwei Aufrufen passiert.
+- **Rückmeldung:** `ok: true` heißt, die Wirkung steht im Raum. Sonst steht unter `grund`, warum nicht. `ende: true` heißt, der Auftrag ist beendet.
+- **Rechte:** Sie liest dieselbe Sicht wie die Seite und schickt dieselben Nachrichten wie ein Klick. Der Host prüft wie immer.
+- **Vertrag:** Fremde Agenten verlassen sich auf das Format. Neue Felder sind in Ordnung, alles andere braucht eine neue `VERSION`.
 
 ---
 
@@ -754,6 +773,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/host-est.js       Schätzen: Aktionen, Kartenverteilung, Projektion
   js/log.js            Chat und Protokoll: Einträge, Obergrenze, Sicht einer Person
   js/parts.js          Große Nachrichten in Teilen verschicken (PeerJS-Grenze 16.300 Bytes)
+  js/agent.js          Schnittstelle für eine KI im Raum: window.pinnwandel (Stand, Warten, Handeln)
   js/rooms.js          Gespeicherte Räume: sichern, Frist, löschen, Ergebnis ohne Zuordnung der Stimmen
   js/session.js        Verbindung aus Sicht eines Clients, gespeichertes Ergebnis
   js/practice.js       Proberaum: erfundenes Team, Drehbuch und „Probier mal“

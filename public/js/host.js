@@ -31,7 +31,8 @@ const EST_OK = new Set(['chat', 'agent', 'ask', 'answer', 'kick', 'mark', 'start
 
 const num = (v) => (Number.isFinite(+v) ? Math.round(clamp(+v, -4000, 8000)) : 0);
 const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-const cleanText = (s) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 280);
+export const TEXT_MAX = 280; // Zettel und Notizen
+const cleanText = (s) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, TEXT_MAX);
 const chatText = (s) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, CHAT_MAX);
 const alias = (pid, key) => 'a' + hash(pid + '|' + key).toString(36);
 

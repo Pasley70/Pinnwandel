@@ -31,6 +31,24 @@ export function overlapZone(rects, x, y, w = NOTE_W, h = NOTE_H) {
   return best;
 }
 
+export const isFree = (x, y, list) => !list.some((n) => Math.abs(n.x - x) < NOTE_W - 30 && n.y - y < NOTE_H - 20 && y - n.y < (n.h || NOTE_H) - 20);
+
+/** Freier Platz in einem Feld (Grundraster). Ist es voll, geht es nach unten weiter, das Feld wächst mit. list: Zettel, um dx verschoben. */
+export function freeSpot(z, list, dx = 0) {
+  const gx = NOTE_W + 12, gy = NOTE_H + 14;
+  const cols = Math.max(1, Math.floor((z.w - 24 + 12) / gx));
+  const x0 = z.x + Math.round((z.w - (cols * gx - 12)) / 2);
+  const top = 112; // unter Titel + Frage des Felds
+  for (let r = 0; r < 40; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = x0 + c * gx, y = z.y + top + r * gy;
+      if (isFree(x + dx, y, list)) return { x, y };
+    }
+  }
+  const k = list.length % 12;
+  return { x: z.x + 20 + (k % 4) * 18, y: z.y + top + k * 14 };
+}
+
 /** Anker eines Zettels. Alte Räume kennen `az` nicht: dann zählt die Lage im Grundraster. */
 export const anchorOf = (n, fmt) => (n.az !== undefined ? n.az : overlapZone(fmt.zones, n.x, n.y));
 

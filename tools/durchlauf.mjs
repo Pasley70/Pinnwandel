@@ -115,6 +115,7 @@ const { sampleCsv } = await mod('sample.js');
 const { handoverMarkdown, estMarkdown, estCsv } = await mod('export-est.js');
 const { toMarkdown } = await mod('export.js');
 const { sealRoom } = await mod('rooms.js');
+const { offerAgentApi } = await mod('agent.js');
 const { pack, unpacker } = await mod('parts.js');
 
 /* ---------- Prüfhilfen ---------- */
@@ -953,6 +954,206 @@ async function kiGast() {
   }
 }
 
+/**
+ * Eine KI mit der Schnittstelle aus agent.js. Sie bekommt den Stand über die Leitung des Hosts, wie NetSession im Browser.
+ * Liefert window.pinnwandel (hier ein eigenes Objekt), den Stand im Test und die Griffe für Verbindung und Ende.
+ */
+async function kiMitSchnittstelle(r, cid = 'kis') {
+  const { h, s, send, sicht } = r, hoert = { state: [], status: [] }, fenster = {};
+  const sag = (was, x) => hoert[was].forEach((fn) => fn(x));
+  const session = { last: null, seq: 0, an: true, on: (t, fn) => hoert[t].push(fn), send(m) { m.seq = ++this.seq; if (this.an) h.onData(cid, m); return m.seq; } };
+  const alt = h.t.send;
+  h.t.send = (id, m) => {
+    if (id !== cid) return alt?.call(h.t, id, m);
+    if (m.t === 'state') { const v = structuredClone(m.s); v.log ??= session.last?.log || []; session.last = v; sag('state', v); }
+    if (m.t === 'error' && m.code === 'kicked') sag('status', 'kicked');
+  };
+  const griff = offerAgentApi(session, fenster);
+  await send({ t: 'agent' });
+  h.onData(cid, { t: 'join', secret: 'x'.repeat(16), name: 'Klara', ki: sicht(s.modPid).ticket });
+  await settle();
+  /** Ruft auf und stellt die Uhr vor, bis die Antwort da ist. { r, ms } */
+  const ruf = async (fn, ms = 0) => {
+    const t0 = clock.now; let r = null;
+    fn().then((x) => { r = x; });
+    await settle();
+    while (!r && clock.now - t0 < 60000) await advance(100);
+    ok(r, 'Aufruf kommt nie zurück');
+    ok(!ms || clock.now - t0 <= ms, `Aufruf dauert ${clock.now - t0} ms statt höchstens ${ms}`);
+    return JSON.parse(JSON.stringify(r)); // Agenten bekommen es als JSON
+  };
+  return { api: fenster.pinnwandel, ruf, session, sag, griff, pid: () => session.last.me };
+}
+
+/** Schnittstelle in der Seite: Schätzen. Lesen, Warten, Handeln, Ablehnen, Ende. */
+async function schnittstelleSchaetzen() {
+  const r = proberaum('est');
+  const { h, s, send, als, team, wer } = r;
+  try {
+    let ki, seit;
+    await schritt('Nur für KIs, und der Stand als Daten', async () => {
+      await until(() => team().length === 4, 'vier Leute');
+      const mensch = {}, hoert = [];
+      offerAgentApi({ last: r.sicht(wer('Mira').pid), on: (t, fn) => hoert.push(fn), send() {} }, mensch);
+      ok(!mensch.pinnwandel, 'Ein Mensch bekommt die Schnittstelle');
+      ki = await kiMitSchnittstelle(r);
+      ok(ki.api?.hilfe.includes('pinnwandel.warte'), 'Schnittstelle oder Hilfe fehlt');
+      await send({ t: 'start', f: 'poker' });
+      await send({ t: 'goto', i: FLOWS.poker.steps.findIndex((x) => x.type === 'poker') });
+      const { r: st } = await ruf(ki, () => ki.api.stand());
+      seit = st.seit;
+      gleich([st.ok, st.version, st.raum.dran, st.raum.leute.find((p) => p.du).name], [true, 1, s.est.current, 'Klara'], 'Stand');
+      ok(st.kann.includes('notiz') && !st.kann.includes('zettel'), `kann: ${st.kann}`);
+      return st.schritt.titel;
+    });
+    await schritt('Warten: Nachricht sofort, Frist ohne Neues, nichts geht verloren', async () => {
+      let x = null;
+      ki.api.warte({ seit, sekunden: 30 }).then((y) => { x = y; });
+      await settle();
+      await als(ki.pid(), { t: 'chat', text: 'Eigenes weckt nicht' });
+      await als(wer('Mira').pid, { t: 'typing', id: 'x' });
+      ok(!x, 'Eigenes oder Tippen weckt');
+      await send({ t: 'chat', text: 'Klara, was fehlt?' });
+      gleich([x?.neu.length, x?.neu[0].art, x?.neu[0].text], [1, 'chat', 'Klara, was fehlt?'], 'Neues');
+      await send({ t: 'chat', text: 'Dazwischen' });
+      const { r: y } = await ruf(ki, () => ki.api.warte({ seit: x.seit }));
+      gleich([y.neu.length, y.neu[0]?.text], [1, 'Dazwischen'], 'Nachricht zwischen zwei Aufrufen');
+      const t0 = clock.now, { r: z } = await ruf(ki, () => ki.api.warte({ seit: y.seit, sekunden: 999 }));
+      gleich([z.ok, z.neu, Math.round((clock.now - t0) / 1000)], [true, [], 40], 'Frist');
+      gleich([(await ruf(ki, () => ki.api.warte())).r.ok], [false], 'Warten ohne „seit“');
+      seit = z.seit;
+      return 'höchstens 40 s';
+    });
+    await schritt('Handeln: Notiz, Chat, Hand, Löschen, private Frage', async () => {
+      const id = s.est.current;
+      const { r: n } = await ruf(ki, () => ki.api.tu({ was: 'notiz', item: id, text: 'Wer macht den\nRückweg?' }), 100);
+      gleich([n.ok, s.est.items[id].notes.some((x) => x.id === n.id && x.by === ki.pid())], [true, true], 'Notiz');
+      gleich((await ruf(ki, () => ki.api.tu({ was: 'loeschen', id: n.id }), 100)).r.ok, true, 'Notiz löschen');
+      ok(!s.est.items[id].notes.some((x) => x.id === n.id), 'Notiz ist noch da');
+      gleich((await ruf(ki, () => ki.api.tu({ was: 'chat', text: 'Der Rückweg fehlt.' }), 100)).r, { ok: true }, 'Chat');
+      gleich([(await ruf(ki, () => ki.api.tu({ was: 'melden' }), 100)).r.ok, !!s.people[ki.pid()].hand], [true, true], 'Hand heben');
+      gleich([(await ruf(ki, () => ki.api.tu({ was: 'melden', an: false }), 100)).r.ok, !!s.people[ki.pid()].hand], [true, false], 'Hand senken');
+      gleich((await ruf(ki, () => ki.api.tu({ was: 'fragen', text: 'Aufschreiben?', antworten: ['Ja', 'Nein'] }), 100)).r.ok, true, 'Private Frage');
+      ok(!(await ruf(ki, () => ki.api.tu({ was: 'fragen', text: 'Noch eine?', antworten: ['Ja'] }))).r.ok, 'Zweite offene Frage geht durch');
+      await send({ t: 'answer', id: s.people[ki.pid()].ask.id, i: 0 });
+      const { r: w } = await ruf(ki, () => ki.api.warte({ seit }), 100);
+      gleich(w.neu, [{ art: 'antwort', frage: 'Aufschreiben?', antwort: 'Ja' }], 'Antwort weckt');
+      gleich((await ruf(ki, () => ki.api.warte({ seit: w.seit, sekunden: 1 }))).r.neu, [], 'Antwort kommt nur einmal');
+      return 'jede mit Bestätigung';
+    });
+    await schritt('Ablehnen mit Grund, verdeckte Karten bleiben verdeckt', async () => {
+      const vorher = JSON.stringify([s.est.votes[ki.pid()], s.phase, s.stepIdx]);
+      for (const a of [{ was: 'karte', wert: '3' }, { was: 'constructor' }, {}, null, { was: 'chat' }, { was: 'chat', text: 'x'.repeat(501) }, { was: 'notiz', item: 'gibtsnicht', text: 'x' }, { was: 'zettel', feld: 'start', text: 'x' }, { was: 'loeschen', id: 'fremd1' }, { was: 'fragen', text: 'x', antworten: ['1', '2', '3', '4'] }]) {
+        const { r: x } = await ruf(ki, () => ki.api.tu(a), 100);
+        ok(x.ok === false && x.grund, `Kein Grund bei ${JSON.stringify(a)}`);
+      }
+      gleich(JSON.stringify([s.est.votes[ki.pid()], s.phase, s.stepIdx]), vorher, 'Stand nach abgelehnten Aktionen');
+      const id = s.est.current;
+      while (s.est.items[id].notes.length < 19) await als(wer('Mira').pid, { t: 'e:note', id, text: `n${s.est.items[id].notes.length}` });
+      const alt = h.receive; // Der Host verwirft etwas, das hier noch erlaubt aussah
+      h.receive = function (pid, m) { if (m.t === 'e:note') { this.acks[pid] = m.seq; this.changed(); return; } alt.call(this, pid, m); };
+      const { r: x } = await ruf(ki, () => ki.api.tu({ was: 'notiz', item: id, text: 'Geht nicht' }), 2000);
+      delete h.receive;
+      ok(!x.ok && x.grund.includes('nicht übernommen'), 'Still verworfene Aktion gilt als erledigt');
+      await until(() => team().every((b) => s.est.votes[b.pid] != null), 'Karten des Teams');
+      const zu = (await ruf(ki, () => ki.api.stand())).r.raum;
+      ok(!('karten' in zu), 'Karten vor dem Aufdecken');
+      gleich([zu.leute.filter((p) => p.fertig).length, zu.runde], [4, 1], 'Wer gewählt hat, und die Runde');
+      await send({ t: 'e:reveal' });
+      gleich((await ruf(ki, () => ki.api.stand())).r.raum.karten?.length, 4, 'Karten nach dem Aufdecken');
+      return 'auch still Verworfenes';
+    });
+    await schritt('Ganzes Item lesen, ohne etwas zu verstellen', async () => {
+      const it = Object.values(s.est.items).find((i) => i.id !== s.est.current && (i.desc || i.ac));
+      const vorher = s.est.peek[ki.pid()] ?? null;
+      const { r: x } = await ruf(ki, () => ki.api.stand({ item: it.id }), 100);
+      await settle();
+      gleich([x.item.beschreibung, x.item.kriterien, s.est.peek[ki.pid()] ?? null], [it.desc || '', it.ac || '', vorher], 'Volles Item');
+      return it.title;
+    });
+    await schritt('Verbindung weg, Ende, Weitermachen, Entfernen', async () => {
+      ki.session.an = false; ki.sag('status', 'reconnecting');
+      const { r: x } = await ruf(ki, () => ki.api.tu({ was: 'chat', text: 'Hallo?' }), 100);
+      gleich([x.ok, (await ruf(ki, () => ki.api.stand())).r.verbunden], [false, false], 'Ohne Verbindung');
+      ki.session.an = true; ki.sag('status', 'online');
+      const { seit: jetzt } = (await ruf(ki, () => ki.api.stand())).r;
+      let y = null;
+      ki.api.warte({ seit: jetzt, sekunden: 30 }).then((z) => { y = z; });
+      await settle();
+      await send({ t: 'end' });
+      ok(y?.ende && !y.ok, 'Das Ende beendet das Warten nicht');
+      for (const f of ['stand', 'warte', 'tu']) ok((await ruf(ki, () => ki.api[f]({ was: 'chat', text: 'x' }))).r.ende, `${f}() nach dem Ende`);
+      await send({ t: 'resume' });
+      gleich((await ruf(ki, () => ki.api.stand())).r.ok, true, 'Nach „Doch weitermachen“');
+      await send({ t: 'kick', pid: ki.pid() });
+      ok((await ruf(ki, () => ki.api.stand())).r.ende, 'Nach dem Entfernen');
+      await send({ t: 'end' });
+      return '„Dein Auftrag ist beendet“';
+    });
+    await aufraeumen(r);
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  } finally {
+    if (!s.sealed) await r.schliessen().catch(() => {});
+    clock.q.clear();
+  }
+}
+const ruf = (ki, fn, ms) => ki.ruf(fn, ms).then((x) => ({ r: x }));
+
+/** Schnittstelle in der Seite: Retro. Verdecktes bleibt verdeckt, Zettel nur, wo sie hingehören. */
+async function schnittstelleRetro() {
+  const r = proberaum('retro');
+  const { s, send, gehe, team, wer } = r;
+  try {
+    let ki, id;
+    await schritt('Stilles Schreiben: fremde Zettel verdeckt, eigener geht', async () => {
+      await until(() => team().length === 4, 'vier Leute');
+      ki = await kiMitSchnittstelle(r);
+      gleich((await ruf(ki, () => ki.api.stand())).r.kann.includes('zettel'), false, 'Zettel in der Lobby');
+      await send({ t: 'start', f: 'ssc' });
+      await gehe('collect');
+      await until(() => Object.values(s.notes).filter((n) => n.text).length >= 4, 'vier Zettel');
+      const { r: st } = await ruf(ki, () => ki.api.stand());
+      gleich([st.schritt.still, st.raum.zettel, st.raum.verdeckt >= 4], [true, [], true], 'Verdeckte Zettel');
+      const texte = Object.values(s.notes).map((n) => n.text).filter(Boolean);
+      ok(!texte.some((t) => JSON.stringify(st).includes(t)), 'Verdeckter Text im Stand');
+      const { r: z } = await ruf(ki, () => ki.api.tu({ was: 'zettel', feld: 'stop', text: 'Zu viele Übergaben' }), 100);
+      id = z.id;
+      gleich([z.ok, s.notes[id]?.zone, s.notes[id]?.author], [true, 'stop', ki.pid()], 'Zettel');
+      const n = s.notes[id];
+      ok(!Object.values(s.notes).some((x) => x.id !== id && x.zone === 'stop' && Math.abs(x.x - n.x) < 120 && Math.abs(x.y - n.y) < 60), 'Zettel liegt auf einem anderen');
+      ok(!(await ruf(ki, () => ki.api.tu({ was: 'zettel', feld: 'quatsch', text: 'x' }))).r.ok, 'Zettel in ein Feld, das es nicht gibt');
+      return 'nur die Zahl der verdeckten';
+    });
+    await schritt('Reflexion: alles lesbar, Eigenes ändern und löschen, Fremdes nicht', async () => {
+      const { seit } = (await ruf(ki, () => ki.api.stand())).r;
+      await gehe('reflect');
+      gleich((await ruf(ki, () => ki.api.warte({ seit }), 100)).r.neu.map((x) => x.art), ['schritt'], 'Neuer Schritt weckt');
+      const { r: st } = await ruf(ki, () => ki.api.stand());
+      const fremd = st.raum.zettel.find((n) => !n.eigen);
+      ok(fremd?.von && !st.raum.verdeckt, 'Zettel nach dem Schreiben');
+      gleich([(await ruf(ki, () => ki.api.tu({ was: 'aendern', id, text: 'Weniger Übergaben' }), 100)).r.ok, s.notes[id].text], [true, 'Weniger Übergaben'], 'Ändern');
+      for (const was of ['aendern', 'loeschen']) ok(!(await ruf(ki, () => ki.api.tu({ was, id: fremd.id, text: 'x' }))).r.ok, `Fremden Zettel ${was}`);
+      gleich([(await ruf(ki, () => ki.api.tu({ was: 'loeschen', id }), 100)).r.ok, !!s.notes[id]], [true, false], 'Löschen');
+      await send({ t: 'spot', id: fremd.id });
+      const { r: w } = await ruf(ki, () => ki.api.warte({ seit: st.seit }), 100);
+      gleich([w.neu.at(-1).art, w.neu.at(-1).id], ['zettel', s.spotlight], 'Zettel auf der Bühne weckt');
+      return 'Bühne weckt';
+    });
+    await schritt('Seite zu: Jeder Aufruf meldet das Ende', async () => {
+      ki.griff.close();
+      ok((await ruf(ki, () => ki.api.stand())).r.ende, 'Nach dem Schließen');
+      await send({ t: 'end' });
+    });
+    await aufraeumen(r);
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  } finally {
+    if (!s.sealed) await r.schliessen().catch(() => {});
+    clock.q.clear();
+  }
+}
+
 /** Proberaum: Der eigene Agent kommt über einen eigenen Link dazu, sonst niemand. */
 async function probeAgent() {
   const r = proberaum('est');
@@ -1156,6 +1357,8 @@ const LAEUFE = [
   ['Ausrichten · Wert-Check · Belege 0–4, Wette, Lassen', () => wertcheck()],
   ['Gast · KI mit eigener Rolle', () => kiGast()],
   ['Proberaum · mit eigenem Agenten', () => probeAgent()],
+  ['KI · Schnittstelle in der Seite, Schätzen', () => schnittstelleSchaetzen()],
+  ['KI · Schnittstelle in der Seite, Retro', () => schnittstelleRetro()],
   ['Entfernen · Leute aus dem Raum nehmen', () => entfernen()],
   ['Chat · Schätzen, mit Protokoll', () => chatSchaetzen()],
   ['Chat · Retro, stilles Schreiben', () => chatRetro()],
