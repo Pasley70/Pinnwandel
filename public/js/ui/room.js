@@ -2,7 +2,8 @@
 // Darin wechseln die Ansichten: Lobby → Board → Actions → Abschluss.
 
 import { icon, stageOrder, actWords } from '../formats.js';
-import { FLOWS, flowOf, isEst, kindOf, nounOf, fixedPick } from '../flows.js';
+import { restDue } from '../breaks.js';
+import { FLOWS, flowOf, stepNow, isEst, kindOf, nounOf, fixedPick } from '../flows.js';
 import { METHODS } from '../estimate.js';
 import { stacks } from '../stacks.js';
 import { isLoose } from '../cards.js';
@@ -18,6 +19,7 @@ import { erulesScreen } from './erules.js';
 import { pokerScreen } from './poker.js';
 import { bucketScreen } from './bucket.js';
 import { rankScreen } from './rank.js';
+import { pauseScreen } from './pause.js';
 import { ecloseScreen } from './eclose.js';
 import { estStatus, estReady } from './estparts.js';
 import { chatPanel, spotDialog } from './chat.js';
@@ -28,11 +30,12 @@ import { APP_NAME } from '../config.js';
 
 const SCREENS = {
   lobby: lobbyScreen, board: boardScreen, actions: actionsScreen, close: closeScreen,
-  prep: prepScreen, erules: erulesScreen, poker: pokerScreen, bucket: bucketScreen, rank: rankScreen, eclose: ecloseScreen,
+  prep: prepScreen, erules: erulesScreen, poker: pokerScreen, bucket: bucketScreen, rank: rankScreen, pause: pauseScreen, eclose: ecloseScreen,
 };
 
 function screenOf(v) {
   const st = FLOWS[v.formatId]?.steps[v.stepIdx];
+  if (stepNow(v)?.type === 'break') return 'pause';
   if (isEst(v)) {
     if (v.phase === 'lobby') return 'prep';
     if (v.phase === 'ended' || st?.type === 'close') return 'eclose';
@@ -114,6 +117,7 @@ export class RoomUI {
       inviteLink: opts.inviteLink, agentLink: opts.agentLink,
       isLocal: opts.mode === 'local',
       ui: this,
+      offset: () => this.s.offset || 0, // Uhr der Moderation minus eigene
     };
 
     this.spot = spotDialog(this.ctx);
@@ -290,7 +294,7 @@ export class RoomUI {
       rail = f.steps.map((s, i) => {
         const cls = i < v.stepIdx ? 'done' : i === v.stepIdx ? 'now' : '';
         return `<li class="${cls}">${v.isMod ? `<button data-goto="${i}" title="Zu „${esc(s.title)}“ springen">` : '<span class="rl">'}
-          <span class="rn">${i < v.stepIdx ? icon('check') : i + 1}</span><span class="rt">${esc(s.title)}</span>${v.isMod ? '</button>' : '</span>'}</li>`;
+          <span class="rn">${i < v.stepIdx ? icon('check') : s.type === 'break' ? icon('coffee') : i + 1}</span><span class="rt">${esc(s.title)}</span>${v.isMod ? '</button>' : '</span>'}</li>`;
       }).join('');
     } else {
       const label = v.phase === 'lobby' ? (isEst(v) ? (v.isMod ? 'Vorbereitung' : `Lobby · Gleich wird ${graded(v) ? 'eingestuft' : 'geschätzt'}`) : !fixedPick(v) ? 'Lobby · Format wählen' : v.isMod ? 'Vorbereitung' : 'Lobby') : v.archive ? 'Ergebnis' : 'Beendet';
@@ -308,7 +312,7 @@ export class RoomUI {
   renderTimer() {
     const v = this.v;
     if (!v) return;
-    const step = FLOWS[v.formatId]?.steps[v.stepIdx];
+    const step = stepNow(v);
     const t = v.timer;
     const show = v.phase === 'retro' && t.dur > 0 && step?.type !== 'close';
     this.el.timer.hidden = !show;
@@ -383,7 +387,7 @@ export class RoomUI {
     this.el.chatN.hidden = !n;
     this.el.chatN.textContent = n > 9 ? '9+' : n;
     this.el.chatBtn.setAttribute('aria-label', n ? `Chat, ${n} neu` : 'Chat');
-    const step = FLOWS[v.formatId]?.steps[v.stepIdx];
+    const step = stepNow(v);
     const showDone = v.phase === 'retro' && (isEst(v)
       ? (step?.type === 'poker' && !step.noVote) || (step?.type === 'bucket' && step.mode === 'own') || step?.type === 'close'
       : ['write', 'vote', 'close'].includes(step?.type));
@@ -432,12 +436,14 @@ export class RoomUI {
     el.closest('.room')?.classList.toggle('regie-on', show && !this.regieMin);
     if (!show) return;
     const f = flowOf(v);
-    const i = v.stepIdx, st = f.steps[i], next = f.steps[i + 1];
+    const i = v.stepIdx, st = stepNow(v), next = f.steps[i + 1];
     const parts = v.people.filter((p) => p.role === 'part' && p.online);
     const done = parts.filter((p) => p.done).length;
     const endLabel = `${nounOf(v)} beenden`;
     const extra = isEst(v) && st.type === 'bucket' && st.mode === 'own'
       ? `<div class="rg-row"><button data-rg="deal" class="rg-btn wide">${icon('cards')} Offene Karten neu verteilen</button></div>` : '';
+    const due = isEst(v) && !!st.perItem && restDue(f, v.est);
+    const rest = !st.perItem ? '' : `<div class="rg-row"><button data-rg="rest" class="rg-btn wide${due ? ' go' : ''}">${icon('coffee')} ${due ? 'Zeit für eine Pause' : 'Pause einlegen'}</button></div>`;
     // Die Statuszeile ist Beiwerk: Scheitert sie, bleiben Timer und Vor/Zurück trotzdem bedienbar.
     let status = '';
     const words = actWords(f);
@@ -466,7 +472,7 @@ export class RoomUI {
     });
     const look = `rg-primary${ready ? '' : ' calm'}`;
     const lock = locked ? ' disabled title="Erst alle Items durchgehen. „Später“ und „Nicht bereit“ zählen mit."' : '';
-    const forward = next ? `<button class="${look}" data-rg="next"${lock}>Weiter: ${esc(next.title)} ${icon('arrow')}</button>` : `<button class="${look}" data-rg="end"${lock}>${endLabel}</button>`;
+    const forward = v.rest ? `<button class="${look}" data-rg="unrest">Weitermachen ${icon('arrow')}</button>` : next ? `<button class="${look}" data-rg="next"${lock}>Weiter: ${esc(next.title)} ${icon('arrow')}</button>` : `<button class="${look}" data-rg="end"${lock}>${endLabel}</button>`;
     const run = v.timer.running;
     const stage = st.type !== 'discuss' ? '' : `
       <div class="rg-row rg-stage">
@@ -481,6 +487,7 @@ export class RoomUI {
       <div class="rg-head"><span class="rg-eye">Regie · ${i + 1}/${f.steps.length}</span><b class="rg-mini-t">${esc(st.title)}</b>
         ${dock}<button class="rg-x" data-rg="min" title="Aufklappen" aria-label="Regie aufklappen">${icon('max')}</button></div>
       ${order.length && (v.spotlight || !this.staged) ? stage : ''}
+      ${due ? rest : ''}
       <div class="rg-nav">${forward}</div>`
       : `
       <div class="rg-head"><span class="rg-eye">Regie · Schritt ${i + 1}/${f.steps.length}</span>
@@ -488,17 +495,18 @@ export class RoomUI {
       <h4>${esc(st.title)}</h4>
       ${v.practice?.say ? `<p class="rg-say"><b>Probier mal</b>${esc(v.practice.say)}</p>` : ''}
       <ul class="rg-cues">${[...(st.focus ? ['Fokus: Nur du siehst alle Zettel.'] : []), ...(st.cue || [])].map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
-      <p class="rg-status"><i></i>${esc(status)}</p>
+      ${status ? `<p class="rg-status"><i></i>${esc(status)}</p>` : ''}
       ${st.type !== 'close' ? `<div class="rg-row rg-timer">
-        <button data-rg="toggle" class="rg-btn wide">${run ? `${icon('pause')} Pause` : `${icon('play')} ${v.timer.left < v.timer.dur && v.timer.left > 0 ? 'Weiter' : 'Start'}`}</button>
+        <button data-rg="toggle" class="rg-btn wide">${run ? `${icon('pause')} Anhalten` : `${icon('play')} ${v.timer.left < v.timer.dur && v.timer.left > 0 ? 'Weiter' : 'Start'}`}</button>
         <button data-rg="minus" class="rg-btn" title="1 Minute weniger">−1′</button>
         <button data-rg="plus" class="rg-btn" title="1 Minute mehr">+1′</button>
         <button data-rg="reset" class="rg-btn" title="Timer zurücksetzen" aria-label="Timer zurücksetzen">${icon('reset')}</button>
       </div>` : ''}
       ${stage}
       ${extra}
+      ${rest}
       <div class="rg-nav">
-        <button class="rg-ghost" data-rg="back" ${i === 0 ? 'disabled' : ''} aria-label="Zurück">${icon('back')}</button>
+        <button class="rg-ghost" data-rg="back" ${i === 0 || v.rest ? 'disabled' : ''} aria-label="Zurück">${icon('back')}</button>
         ${forward}
       </div>`;
     el.classList.toggle('min', this.regieMin);
@@ -525,6 +533,8 @@ export class RoomUI {
       case 'end':
         if (confirm(`${nounOf(v)} beenden? Danach sehen alle nur noch Ergebnis und Export.\nWeitermachen geht noch, bis du den Raum schließt.`)) send({ t: 'end' });
         break;
+      case 'rest': send({ t: 'rest', v: true }); break;
+      case 'unrest': send({ t: 'rest', v: false }); break;
       case 'deal': send({ t: 'e:deal' }); toast('Offene Karten neu verteilt.'); break;
       case 'toggle': send({ t: 'timer', c: 'toggle' }); break;
       case 'plus': send({ t: 'timer', c: 'add', v: 60000 }); break;

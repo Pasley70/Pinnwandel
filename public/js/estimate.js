@@ -1,12 +1,13 @@
 // Schätzen: Skalen, Methoden (Ablauf, Regeln, Regie-Stichworte), Rechenhilfen.
 // Wie die Retro-Formate reine Daten. Eine neue Methode = ein neuer Eintrag in METHODS (+ METHOD_ORDER).
-//   step.type: intro · poker (ein Item nach dem anderen) · bucket (Karten in Eimer) · rank (WSJF-Tabelle) · close
+//   step.type: intro · poker (ein Item nach dem anderen) · bucket (Karten in Eimer) · rank (WSJF-Tabelle) · break (Pause) · close
 //   poker:  noVote = nur Reife prüfen, ohne Karten
 //   bucket: dim  = was gelegt wird (est = Schätzung, bv/tc/rr/size = WSJF-Spalte)
 //           mode = wer legt: anchor (Moderation, Team spricht) · own (jede:r die eigenen) · all (alle alles) · clarify (Moderation klärt)
 //   hintMod: Hinweis nur für die Moderation, wenn er sich von dem der Teilnehmenden unterscheidet
 
 import { maturity } from './dor.js';
+import { STEP_BREAK } from './breaks.js';
 
 /* ---------- Skalen ---------- */
 
@@ -545,14 +546,14 @@ export const METHODS = {
   },
 
   wsjf: {
-    id: 'wsjf', name: 'WSJF', alias: 'Weighted Shortest Job First', level: 3, levelLabel: 'Anspruchsvoll', scope: 'Epics & Features', pace: '≈ 45–90 min',
+    id: 'wsjf', name: 'WSJF', alias: 'Weighted Shortest Job First', level: 3, levelLabel: 'Anspruchsvoll', scope: 'Epics & Features', pace: '≈ 60–100 min',
     tagline: 'Was bringt pro Aufwand am meisten – und was kostet uns Warten?',
     about: 'Cost of Delay geteilt durch Jobgröße. Cost of Delay heißt: Was kostet uns Warten? Er ist die Summe aus Nutzen, Zeitkritikalität sowie Risikoabbau & Chancen. Diese drei und die Jobgröße schätzen wir Spalte für Spalte, relativ zueinander. Den Rest rechnet Pinnwandel.',
     rules: ['Eine Spalte nach der anderen – nicht Item für Item.', 'Relativ schätzen: In jeder Spalte liegt mindestens ein Item auf der kleinsten Stufe.', 'Erst legt jede:r still, was er oder sie gut kennt. Den Rest und alles mit ⚑ besprechen wir gemeinsam.', 'Verschieben geht jederzeit, wenn wir uns einig sind.', `Cost of Delay = ${COD_SUM}.`, 'WSJF = Cost of Delay ÷ Jobgröße. Höchster Wert zuerst.'],
     modTips: ['Für Epics, Features und Enabler – nicht für einzelne Stories.', 'Die richtigen Leute holen: Business Owner, PM, Architektur.', 'Mehrere Teams dabei? Klärt zu Beginn kurz, wer für welches Team spricht.', 'Größe ist Aufwand, nicht Dauer. Vorhandene Schätzungen helfen.', 'Das Ergebnis ist Diskussionsgrundlage, kein Urteil.', 'Nach SAFe (Scaled Agile Framework).'],
     steps: [
       RULES({ min: 5, cue: ['Ziel nennen: Reihenfolge für Epics/Features.', 'Die vier Spalten kurz erklären: drei ergeben den Cost of Delay, die vierte teilt ihn.', 'Zeigen: Karte anklicken. Beschreibung zum Nachlesen, Reife bei Zweifeln, Notizen fürs Ergebnis, ⚑ zum Besprechen.'] }),
-      DIM('bv', 10), DIM('tc', 8), DIM('rr', 8), DIM('size', 10),
+      DIM('bv', 10), DIM('tc', 8), DIM('rr', 8), STEP_BREAK(), DIM('size', 10),
       { key: 'rank', type: 'rank', title: 'Rangfolge', min: 8,
         hint: 'WSJF = Cost of Delay ÷ Jobgröße. Passt die Reihenfolge?',
         cue: ['Top 3 laut vorlesen. Passt das Bauchgefühl?', 'Überraschungen anschauen, nicht wegdiskutieren.', 'Werte nachjustieren nur mit Begründung. Cost of Delay und WSJF rechnen mit.', 'Braucht ein Epic andere Teams? Können alle Beteiligten jetzt damit anfangen?', 'Wartet ein wichtiges Epic auf Vorarbeit? Ziehen wir sie vor?'] },

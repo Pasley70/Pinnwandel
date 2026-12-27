@@ -2,6 +2,7 @@
 // Übergabe: dazu die Leitplanken. Abhaken darf die Moderation, sehen alle.
 
 import { methodFor, scaleName, scaleLabel, deckOf, wsjfScale } from '../estimate.js';
+import { itemPlan } from '../breaks.js';
 import { levelsHtml, guardsHtml } from './estparts.js';
 import { icon, levelDots } from '../formats.js';
 import { esc } from '../util.js';
@@ -22,11 +23,12 @@ export function erulesScreen(el, ctx) {
       const m = methodFor(v.est, v.formatId);
       const e = v.est;
       const cards = m.id === 'poker' || !!m.cards;
-      const n = e.items.length;
+      const n = e.items.length, plan = itemPlan(m, e);
       const facts = [
         `${icon('list')} ${n} ${n === 1 ? 'Item' : 'Items'}`,
         m.id === 'wsjf' ? `${icon('scale')} Skala ${esc(wsjfScale(e).range)}, je Spalte relativ` : m.id === 'dor' ? `${icon('clipboard')} ${esc(e.dor.name)}` : `${icon('cards')} ${esc(scaleLabel(e))}`,
         cards ? `${icon('clock')} ${e.timebox} min pro Item` : '',
+        plan?.breaks ? `${icon('coffee')} ≈ ${plan.min} min, ${plan.breaks === 1 ? 'eine Pause' : `${plan.breaks} Pausen`}` : '',
         cards ? `${icon('eye')} ${e.named ? 'Aufdecken mit Namen' : 'Anonym aufdecken'}` : '',
       ].filter(Boolean);
       // Übergabe, Wert-Check: „⚠“ bzw. „✕“ steht schon bei den Stufen.

@@ -114,6 +114,7 @@ const { parseCsv, analyze, readList } = await mod('importer.js');
 const { sampleCsv } = await mod('sample.js');
 const { handoverMarkdown, estMarkdown, estCsv } = await mod('export-est.js');
 const { toMarkdown, toHtml, fileName } = await mod('export.js');
+const { addBreaks, itemPlan, restDue } = await mod('breaks.js');
 const { sourceUrl, isLoose } = await mod('cards.js');
 const { briefText, parseReturn, drift } = await mod('briefing.js');
 const { sealRoom, loadHosted, forgetHosted } = await mod('rooms.js');
@@ -1753,6 +1754,69 @@ async function probeEntdecken() {
 
 /* ---------- Los ---------- */
 
+/* ---------- Pausen ---------- */
+
+async function pausen() {
+  const h = new Host({ code: 'PAUSE-TEST', title: 'Refinement', modName: 'Moderation', kind: 'est', transport: { send() {}, close() {}, destroy() {} } });
+  const s = h.state, send = async (m) => { h.receive(h.modPid, m); await settle(); }, sicht = () => project(s, h.modPid, 0);
+  try {
+    await schritt('Feste Abläufe: ab 55 min mit Pausen, höchstens 36 min am Stück', async () => {
+      const mit = [];
+      for (const f of Object.values(FLOWS).filter((x) => !x.steps.some((y) => y.perItem))) {
+        const work = f.steps.reduce((a, x) => a + (x.type === 'break' ? 0 : x.min), 0), all = f.steps.reduce((a, x) => a + x.min, 0);
+        ok(!f.minutes || (f.minutes >= all && f.minutes <= all + 8), `${f.name}: ${f.minutes} min angegeben, Schritte zusammen ${all}`);
+        if (!f.steps.some((x) => x.type === 'break')) { ok(work < 50, `${f.name}: ${work} min ohne Pause`); continue; }
+        let run = 0;
+        f.steps.forEach((x, i) => {
+          if (x.type !== 'break') { run += x.min; ok(run <= 36, `${f.name}: ${run} min am Stück bis „${x.title}“`); return; }
+          ok(x.min >= 10 && x.min <= 15, `${f.name}: Pause ${x.min} min`);
+          ok(!f.steps[i - 1].focus, `${f.name}: Pause mitten im stillen Schreiben`);
+          run = 0;
+        });
+        mit.push(f.id);
+      }
+      gleich(mit, ['wwj', 'triz', 'dd', 'wsjf'], 'Abläufe mit Pausen');
+      return mit.join(', ');
+    });
+    await schritt('Pro Item: Pause wird fällig, Timer und Item bleiben', async () => {
+      await send({ t: 'e:add', items: Array.from({ length: 20 }, (_, i) => ({ title: `Item ${i + 1}` })) });
+      gleich(itemPlan(FLOWS.poker, sicht().est), { breaks: 1, min: 80, every: 10 }, 'Plan für 20 Items');
+      await send({ t: 'rest', v: true });
+      gleich(s.rest, null, 'Pause in der Lobby');
+      await send({ t: 'start', f: 'poker' });
+      await send({ t: 'goto', i: 1 });
+      for (let i = 0; i < 9; i++) await send({ t: 'e:accept', id: s.est.current, v: '3' });
+      ok(!restDue(FLOWS.poker, sicht().est), 'Pause nach 9 Items fällig');
+      await send({ t: 'e:accept', id: s.est.current, v: '3' });
+      ok(restDue(FLOWS.poker, sicht().est), 'Pause nach 10 Items nicht fällig');
+      await advance(60000);
+      const cur = s.est.current, dur = s.timer.dur, left = s.timer.endsAt - clock.now;
+      await send({ t: 'rest', v: true });
+      gleich([sicht().rest, s.timer.dur, s.timer.running], [true, 600000, true], 'Pause läuft');
+      await advance(300000);
+      await send({ t: 'rest', v: false });
+      gleich([sicht().rest, s.est.current, s.timer.dur, s.timer.endsAt - clock.now], [false, cur, dur, left], 'Nach der Pause');
+      ok(!restDue(FLOWS.poker, sicht().est), 'Pause gleich wieder fällig');
+      await send({ t: 'rest', v: true });
+      await send({ t: 'goto', i: 2 });
+      gleich(s.rest, null, 'Pause nach einem Sprung');
+      return '20 Items, 1 Pause';
+    });
+    await schritt('Gespeicherte Räume von früher: Schritt bleibt derselbe', async () => {
+      const alt = addBreaks({ stepIdx: 5, log: [{ k: 'step', i: 4 }, { k: 'step', i: 5 }] }, FLOWS.wwj), key = (i) => FLOWS.wwj.steps[i].key;
+      gleich([key(alt.stepIdx), alt.log.map((e) => key(e.i))], ['now', ['sense', 'now']], 'Umgerechnet');
+      gleich(addBreaks(alt, FLOWS.wwj).stepIdx, 6, 'Zweimal umgerechnet');
+      return 'Und jetzt?';
+    });
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  } finally {
+    h.destroy();
+    forgetHosted('PAUSE-TEST');
+    clock.q.clear();
+  }
+}
+
 const LAEUFE = [
   ['Retro · Start, Stop, Continue', () => retro()],
   ['Entdecken · Double Diamond, mit Rücksprung', () => doubleDiamond()],
@@ -1766,6 +1830,7 @@ const LAEUFE = [
   ['Schätzen · WSJF · eigener Export', () => wsjfEigene()],
   ['Ausrichten · Übergabe · Leitplanken, Steckbrief, Stufen 0–4 mit Einbahnstraße', () => uebergabe()],
   ['Ausrichten · Wert-Check · Belege 0–4, Wette, Lassen', () => wertcheck()],
+  ['Pausen · feste Abläufe und pro Item', () => pausen()],
   ['Gast · KI mit eigener Rolle', () => kiGast()],
   ['Proberaum · mit eigenem Agenten', () => probeAgent()],
   ['KI · Schnittstelle in der Seite, Schätzen', () => schnittstelleSchaetzen()],

@@ -2,12 +2,14 @@
 // Beide haben dieselbe Form: Schritte, Regeln, Regie-Stichworte. Die IDs sind verschieden.
 
 import { FORMATS, formatsOf } from './formats.js';
+import { REST } from './breaks.js';
 import { METHODS, methodFor, methodKind, methodsOf } from './estimate.js';
 
 export const FLOWS = { ...FORMATS, ...METHODS };
 /** Ablauf des Raums. Manche Skalen bringen eigene Texte mit (methodFor). */
 export const flowOf = (v) => (METHODS[v?.formatId] ? methodFor(v.est, v.formatId) : FLOWS[v?.formatId]) || null;
-export const stepNow = (v) => (v?.phase === 'retro' ? flowOf(v)?.steps[v.stepIdx] || null : null);
+/** Laufender Schritt. Eine Pause zwischen zwei Items geht vor. */
+export const stepNow = (v) => (v?.phase === 'retro' ? (v.rest ? REST : null) || flowOf(v)?.steps[v.stepIdx] || null : null);
 
 // Rubriken: Was machen wir? Neue Rubrik = ein Eintrag hier, ihre Formate oder Methoden bekommen kind. Der Name steht nur hier.
 //   flow   – Ablaufart: board = Zettel auf dem Board (FORMATS, host.js), items = Item für Item am Tisch (METHODS, host-est.js)

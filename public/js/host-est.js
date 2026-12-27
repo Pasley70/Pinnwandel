@@ -25,6 +25,7 @@ export function freshEst(dor, kind = 'est') {
     current: null, round: 1, revealed: false, votes: {},
     dor, peek: {},
     guard: {}, // Übergabe: abgehakte Leitplanken (Schlüssel aus GUARDS)
+    restAt: 0, // so viele Items waren bei der letzten Pause fertig
     rank: null, cut: null, // Ergebnis-Seite: eigene Reihenfolge (IDs) und Strich (Anzahl Items darüber)
   };
 }
@@ -357,7 +358,7 @@ export function projectEst(s, viewer, isMod, signed) {
     method: e.method, scale: e.scale, range: [...e.range], wsjfScale: wsjfScale(e).id, extras: { ...e.extras }, named: e.named, modVotes: e.modVotes, timebox: e.timebox,
     dor: e.dor, guard: { ...(e.guard || {}) }, items, current: e.current, round: e.round, revealed: e.revealed,
     voting: { mine: e.votes[viewer] ?? null, seats, cards, count: vs.filter((p) => e.votes[p.pid] != null).length, of: vs.length, canVote: vs.some((p) => p.pid === viewer) },
-    peek: e.peek[viewer] || null,
+    peek: e.peek[viewer] || null, restAt: e.restAt || 0,
     rank: e.rank?.length ? [...e.rank] : null, cut: e.cut ?? null,
   };
 }

@@ -2,6 +2,7 @@
 // prüft jede Aktion und schickt jedem Gast eine eigene, gefilterte Sicht ("Projektion").
 // So bleiben fremde Zettel in der Fokus-Phase wirklich privat – nicht nur per CSS versteckt.
 
+import { BREAK_MIN, addBreaks } from './breaks.js';
 import { FORMATS, NOTE_W, zoneAt, zoneOf, formatsOf, isFrozen } from './formats.js';
 import { METHODS, methodKind, firstMethod } from './estimate.js';
 import { FLOWS, KINDS, estKind, fitsKind } from './flows.js';
@@ -30,7 +31,7 @@ export const AI_INVITERS = new Set(['mod']);
 const AI_GRACE = 150000; // so lange darf der Mensch hinter einer KI weg sein (neu laden, Netz weg), dann geht sie auch
 // Private Frage einer KI an ihren Menschen, mit fertigen Antworten. Eine auf einmal.
 export const ASK = { text: 200, opt: 40, opts: 3 };
-const EST_OK = new Set(['chat', 'agent', 'ask', 'answer', 'kick', 'mark', 'start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
+const EST_OK = new Set(['rest', 'chat', 'agent', 'ask', 'answer', 'kick', 'mark', 'start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
 
 const num = (v) => (Number.isFinite(+v) ? Math.round(clamp(+v, -4000, 8000)) : 0);
 const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -56,7 +57,8 @@ function fresh(code, title, modName, kind, practice) {
     },
     colorIdx: 0,
     votes: {}, revealed: false, pick: null, // pick: Format, das die Moderation festlegt. null = das Team stimmt ab
-    formatId: null, stepIdx: 0,
+    formatId: null, stepIdx: 0, breaks: true, // breaks: Schrittnummern zählen Pausen mit (breaks.js)
+    rest: null, // Pause zwischen zwei Items: { left, dur } = Timer von davor
     timer: { dur: 0, left: 0, endsAt: null, running: false, rang: 0 },
     notes: {}, spotlight: null, actions: [], roti: {}, briefs: [], // briefs: Aufträge nach draußen (briefing.js)
     zTop: 0, siTop: 0,
@@ -85,6 +87,7 @@ export class Host {
     const known = estKind(st.kind) ? METHODS : FORMATS;
     if (st.formatId && !known[st.formatId]) Object.assign(st, { phase: 'lobby', formatId: null, stepIdx: 0, revealed: false, notes: {}, spotlight: null });
     // Räume von vor den wachsenden Spalten: Anker aus der Lage bestimmen (Grundraster = bisherige Welt).
+    addBreaks(st, FLOWS[st.formatId]);
     const f0 = FORMATS[st.formatId];
     if (f0?.zones) for (const n of Object.values(st.notes)) if (n.az === undefined) { const az = overlapZone(f0.zones, n.x, n.y); n.az = az === n.zone ? az : null; }
     for (const p of Object.values(this.state.people)) { p.online = p.role === 'mod'; if (p.role !== 'mod') { p.hand = 0; p.offAt = Date.now(); } }
@@ -482,8 +485,22 @@ export class Host {
         }
         break;
       case 'goto': if (mod && inRetro) this.goto(clamp(m.i | 0, 0, fmt.steps.length - 1)); break;
+      case 'rest': // Pause zwischen zwei Items, danach läuft der Timer dort weiter, wo er stand
+        if (!mod || !inRetro || !step.perItem || !!m.v === !!s.rest) break;
+        if (m.v) {
+          const t = s.timer;
+          s.rest = { dur: t.dur, left: t.running ? Math.max(0, t.endsAt - Date.now()) : t.left };
+          s.est.restAt = Object.values(s.est.items).filter((i) => i.state !== 'open').length;
+          this.setTimer(BREAK_MIN * 60000, true);
+        } else {
+          const { dur, left } = s.rest;
+          s.rest = null;
+          this.setTimer(left, left > 0);
+          s.timer.dur = dur;
+        }
+        break;
       case 'timer': if (mod && inRetro) this.timer(m.c, m.v); break;
-      case 'end': if (mod && s.phase === 'retro') { this.log({ k: 'end' }); this.uncover(); s.phase = 'ended'; s.timer.running = false; s.timer.endsAt = null; } break;
+      case 'end': if (mod && s.phase === 'retro') { this.log({ k: 'end' }); this.uncover(); s.phase = 'ended'; s.rest = null; s.timer.running = false; s.timer.endsAt = null; } break;
       case 'resume': if (mod && s.phase === 'ended' && !s.sealed) { s.phase = 'retro'; this.log({ k: 'step', i: s.stepIdx }); } break; // „Doch weitermachen“: zurück in den Abschluss
       case 'done': if (inRetro) me.done = !!m.v; break;
       case 'hand': if (!mod) me.hand = m.v ? (me.hand || Date.now()) : 0; break;
@@ -644,6 +661,7 @@ export class Host {
     const again = s.stepIdx === i && s.log.some((e) => e.k === 'step'); // Klick auf den laufenden Schritt
     if (!again) { this.log({ k: 'step', i }); this.topic = null; this.uncover(); this.movedAt = Date.now(); }
     s.stepIdx = i;
+    s.rest = null;
     s.spotlight = null;
     for (const p of Object.values(s.people)) p.done = false;
     this.setTimer(this.stepMin(step) * 60000, !['intro', 'close'].includes(step.type));
@@ -669,7 +687,7 @@ export class Host {
       t.left = nl; t.dur = Math.max(t.dur, nl);
       if (t.running) t.endsAt = now + nl;
     } else if (c === 'reset') {
-      this.setTimer(this.stepMin(this.step()) * 60000, false);
+      this.setTimer((this.state.rest ? BREAK_MIN : this.stepMin(this.step())) * 60000, false);
     }
   }
 
@@ -783,7 +801,7 @@ export function project(s, viewer, ack) {
 
   return {
     code: s.code, title: s.title, createdAt: s.createdAt, kind: s.kind, practice: s.practice ? { ...s.practice } : null,
-    phase: s.phase, formatId: s.formatId, stepIdx: s.stepIdx,
+    phase: s.phase, formatId: s.formatId, stepIdx: s.stepIdx, rest: !!s.rest,
     est: est ? projectEst(s, viewer, isMod, signed) : null,
     me: viewer, isMod, isAi: me?.role === 'ai', aiLink: AI_INVITERS.has(me?.role), ticket: me?.ticket || null, // Schlüssel zum eigenen KI-Link, sieht sonst niemand
     people, names: !!s.names,

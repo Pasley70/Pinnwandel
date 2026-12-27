@@ -1165,6 +1165,7 @@ export function boardScreen(el, ctx) {
       return true;
     },
     destroy() {
+      if (editing && v?.phase === 'retro') commitEdit(); // Getipptes geht beim Wechsel in die Pause nicht verloren
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);

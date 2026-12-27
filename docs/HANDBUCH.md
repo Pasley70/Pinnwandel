@@ -82,6 +82,20 @@ Item (Planning Poker, Reife-Check, Wert-Check, Übergabe): Dort ist „Weiter“
 „Nicht bereit“ zählen mit. Wer früher aufhören will, springt am Desktop über den Ablauf in der Kopfzeile. Verdeckt sie etwas, lässt sie sich einklappen oder
 oben rechts andocken (Knöpfe oben in der Karte).
 
+### Pausen
+
+Dauert ein Ablauf 55 Minuten oder länger, gehört nach etwa 30 Minuten eine Pause von 10 bis 15 Minuten dazu. Die
+angegebene Dauer enthält die Pausen und ein paar Minuten Puffer.
+
+- **Feste Abläufe** (Was, warum, und jetzt?, TRIZ, Double Diamond, WSJF): Die Pause ist ein eigener Schritt mit Tasse im
+  Ablauf. Alle sehen, bis wann sie geht und was danach kommt. „Weiter“ geht jederzeit, auch sofort.
+- **Pro Item** (Planning Poker, Reife-Check, Wert-Check, Übergabe): Die Dauer hängt an der Zahl der Items. Ab 55 Minuten
+  (Items × Timebox) steht sie samt Pausen schon in der Vorbereitung. Nach etwa 30 Minuten wird „Zeit für eine Pause“ in der
+  Regie hell. „Pause einlegen“ geht dort auch vorher und bei kurzen Runden. Danach läuft der Timer weiter, wo er stand.
+- **Ohne Pause:** Start, Stop, Continue und Bucket System sind kürzer.
+
+Räume, die vor dieser Version begonnen haben, bleiben im selben Schritt. Die Regeln stehen in `js/breaks.js`.
+
 **Timer-Ton:** In den letzten 5 Sekunden tickt eine Uhr, langsam lauter, dann klingelt es wie bei einer Eieruhr.
 Bei der Moderation ist der Ton an, bei den Teilnehmenden aus. So ticken nicht zehn Laptops durcheinander, wenn
 das Team zusammensitzt. Der Lautsprecher neben der Zeit schaltet ihn um, bis die Seite neu geladen wird.
@@ -92,8 +106,8 @@ Browser spielen Töne erst nach einem Klick im Raum ab. Nach dem Neuladen also e
 | | Format | Dauer | Schritte |
 |---|---|---|---|
 | ●○○ | **Start, Stop, Continue** | ~45 min | Regeln 3 · Sammeln 7 · Reflexion 15 · Punkten 3 · Actions 12 · Abschluss 4 |
-| ●●○ | **Was, warum, und jetzt?** | ~55 min | Regeln 3 · Was? 7 · Fakten teilen 6 · Warum? 7 · Bedeutung 8 · Und jetzt? 7 · Punkten 4 · Festhalten 9 · Abschluss 4 |
-| ●●● | **TRIZ** | ~65 min | Regeln 6 · Albtraum 10 · Einsortieren 20 · Punkten 4 · Erste Schritte 20 · Abschluss 5 |
+| ●●○ | **Was, warum, und jetzt?** | ~70 min | Regeln 3 · Was? 7 · Fakten teilen 6 · Warum? 7 · Bedeutung 8 · **Pause 10** · Und jetzt? 7 · Punkten 4 · Festhalten 9 · Abschluss 4 |
+| ●●● | **TRIZ** | ~80 min | Regeln 6 · Albtraum 10 · Einsortieren 20 · **Pause 10** · Punkten 4 · Erste Schritte 20 · Abschluss 5 |
 
 - **Start, Stop, Continue:** Was fangen wir an, was lassen wir, was behalten wir? Gut zum Einstieg.
 - **Was, warum, und jetzt?** Erst Fakten, dann Bedeutung, dann Taten – strikt nacheinander.
@@ -245,7 +259,7 @@ Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für 
 |---|---|---|---|---|
 | ●○○ | **Planning Poker** | Stories | ≈ 3 min pro Item | Regeln · Schätzen (pro Item) · Abschluss |
 | ●●○ | **Bucket System** (oder Magic Estimation) | viele Items | ≈ 20–100 Items/h | Regeln · Anker · Einsortieren · Gegenprüfen · Klären · Abschluss |
-| ●●● | **WSJF** (Weighted Shortest Job First) | Epics, Features, Enabler | ≈ 45–90 min | Regeln · Nutzen · Zeitkritikalität · Risikoabbau & Chancen · Jobgröße · Rangfolge · Abschluss |
+| ●●● | **WSJF** (Weighted Shortest Job First) | Epics, Features, Enabler | ≈ 60–100 min | Regeln · Nutzen · Zeitkritikalität · Risikoabbau & Chancen · **Pause** · Jobgröße · Rangfolge · Abschluss |
 | ●○○ | **Reife-Check** (Definition of Ready) | Stories & Epics | ≈ 3 min pro Item | Regeln · Prüfen (pro Item) · Abschluss |
 
 - **Planning Poker:** Item vorstellen, alle wählen geheim eine Karte, gemeinsam aufdecken.
@@ -636,17 +650,20 @@ demselben Board wie die Retro, mit Zetteln, Stapeln, Bühne und Punkten.
 
 ### Double Diamond
 
-Zweimal öffnen (<), zweimal verdichten (>). Der erste Diamant klärt das Problem, der zweite die Lösung. Rund zwei Stunden.
+Zweimal öffnen (<), zweimal verdichten (>). Der erste Diamant klärt das Problem, der zweite die Lösung. Rund zweieinhalb Stunden, davon 35 Minuten Pause.
 
 | Schritt | min | Offene Felder | Was passiert |
 |---|---|---|---|
 | Regeln | 5 | – | Thema, Zielgruppe, Regeln |
 | Entdecken | 10 | Entdecken | Still: Beobachtungen, Fragen, Vermutungen |
 | Sichten | 15 | Entdecken | Bühne, stapeln, Lücken als Frage notieren |
+| Pause | 10 | – | |
 | Problem | 7 | Definieren | Still: Jede:r schreibt einen Satz zum Problem |
 | Einigen | 15 | Entdecken, Definieren | Aus vielen Sätzen wird einer, ohne Abstimmung |
+| Pause | 15 | – | Zwischen den beiden Diamanten |
 | Ideen | 10 | Entwickeln | Still: mehrere Ideen |
 | Ausarbeiten | 15 | Entwickeln | Vorstellen, zusammenlegen, weiterdenken |
+| Pause | 10 | – | |
 | Überprüfen | 15 | Entwickeln, Überprüfen | Befunde und Zweifel zu den Ideen |
 | Punkten | 4 | Entwickeln | 3 Punkte, nur auf Ideen |
 | Entscheiden | 12 | – | Bauen, weiter testen oder verwerfen, mit Grund, Name und Termin |
@@ -657,7 +674,7 @@ Zweimal öffnen (<), zweimal verdichten (>). Der erste Diamant klärt das Proble
   sie im Schritt „Punkten“ zurücknehmen und neu setzen.
 - **Punkte entscheiden nicht.** Sie zeigen eine Tendenz unter den Ideen. Ob ein Befund stimmt, klärt keine Abstimmung.
 - **Entscheidungen** sind technisch Actions mit eigenen Wörtern (`acts` am Format), auch im Export.
-- **Pause:** Für Interviews oder Prototypen den Raum schließen und später weitermachen, höchstens 7 Tage
+- **Unterbrechen:** Für Interviews oder Prototypen den Raum schließen und später weitermachen, höchstens 7 Tage
   (siehe [Gespeicherte Räume](#gespeicherte-räume)).
 - **Danach schätzen:** Dafür einen neuen Raum öffnen. Ein Raum läuft mit einer Methode.
 
@@ -892,6 +909,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/net.js            PeerJS + „Nur in diesem Browser“, Etappen und Fristen beim Verbinden, STUN/TURN
   js/formats.js        Formate für das Board (Retro, Double Diamond), Felder, Icons, Illustrationen
   js/estimate.js       Schätz-Methoden, Skalen, Poker-Auswertung, WSJF
+  js/breaks.js         Pausen: Schritt, Plan pro Item, alte Räume umrechnen
   js/flows.js          Rubriken (KINDS), Formate und Methoden unter einem Dach
   js/dor.js            DoR lesen (MD/TXT/JSON), Reifegrad berechnen, Vorlage für Agenten
   js/importer.js       Jira-Import: CSV, XLSX, Jira-„Excel“, Einfügen, Spalten erkennen
@@ -900,6 +918,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/export-est.js     Schätz-Ergebnis als Markdown, HTML, HTML-Datei, CSV
   js/ui/*.js           Startseite, Lobby, Board, Actions, Abschluss, Raum-Rahmen
   js/ui/cards.js       Karten-Fenster und Auftrag-Fenster auf dem Board
+  js/ui/pause.js       Pause: Uhrzeit und was danach kommt
   js/ui/chat.js        Chat in der Seitenleiste, Sprung zur Stelle
   js/ui/about.js       „Wie läuft das?“: Methode ansehen, bevor sie gewählt ist
   js/ui/prep.js        Schätzen: Vorbereitung (Methode, Einstellungen, Import, DoR)
@@ -1021,7 +1040,7 @@ Vorgemerkt (Methoden):
 
 - **Matrix: Wert gegen Aufwand** (Arbeitstitel, 6–9 PT). Eine zweite Achse neben der reinen Größe, um Epics und
   Features in 20–40 min zu ordnen. Sie füllt die Lücke zwischen Bucket (nur Größe) und WSJF (vier Spalten,
-  45–90 min). Bewusst keine Eisenhower-Matrix: „Wichtig“ und „dringend“ liegen beide auf der Wert-Seite, die Größe
+  60–100 min). Bewusst keine Eisenhower-Matrix: „Wichtig“ und „dringend“ liegen beide auf der Wert-Seite, die Größe
   fehlt. Die Wertfrage lautet „Was geht verloren, wenn wir es nicht tun?“. Das ist Cost of Delay in einem Satz.
   - Eigene Methode in „Schätzen“ neben WSJF. Keine WSJF-Variante: Zwei Spalten statt vier ändern den Aufbau. Auch
     keine Option von Bucket: Ein Raum läuft mit einer Methode, und ihre Schritte stehen fest in der Definition.

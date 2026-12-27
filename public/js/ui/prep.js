@@ -3,6 +3,7 @@
 
 import { icon, levelDots } from '../formats.js';
 import { esc, field, download } from '../util.js';
+import { itemPlan } from '../breaks.js';
 import { METHODS, SCALES, scalesFor, scaleOf, rangeOf, methodFor, EXTRAS, extrasOf, extraOn, WSJF_SCALES, WSJF_SCALE_ORDER, wsjfScale, scaleLabel, EPIC_TYPES, methodsOf, nextOf } from '../estimate.js';
 import { KINDS } from '../flows.js';
 import { FIELDS, readFile, readPaste, readList, analyze, toItems } from '../importer.js';
@@ -453,7 +454,8 @@ export function prepScreen(el, ctx) {
         : m.id === 'wsjf' && epics < n / 2 ? 'Tipp: WSJF ist für Epics und Features gedacht.'
         : m.id === 'bucket' && n < 10 ? 'Tipp: Bei wenigen Items ist Planning Poker oft besser.'
         : m.id === 'poker' && n > 25 ? 'Tipp: Viele Items? Das Bucket System ist schneller.' : '';
-      html = `<span class="bar-msg"><b>${esc(m.name)}</b>&nbsp;· ${n} ${n === 1 ? 'Item' : 'Items'}</span>
+      const plan = itemPlan(m, e);
+      html = `<span class="bar-msg"><b>${esc(m.name)}</b>&nbsp;· ${n} ${n === 1 ? 'Item' : 'Items'}${plan?.breaks ? ` · ≈ ${plan.min} min mit ${plan.breaks === 1 ? '1 Pause' : `${plan.breaks} Pausen`}` : ''}</span>
         ${warn ? `<span class="bar-msg muted pr-warn">${esc(warn)}</span>` : ''}<span class="grow"></span>
         <button class="btn primary" data-start ${n ? '' : 'disabled'}>${esc(m.name)} starten ${icon('arrow')}</button>`;
     } else {

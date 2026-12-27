@@ -67,14 +67,14 @@ export function openPractice(id) {
 
   function tick() {
     const s = host.state;
-    const k = script.key(s);
+    const k = `${script.key(s)}|${s.rest ? 'rest' : ''}`;
     if (k !== key) {
       key = k;
       timers.forEach(clearTimeout); timers.clear();
-      bots.forEach((b) => { if (b.on) script.play(room, b); });
+      if (!s.rest) bots.forEach((b) => { if (b.on) script.play(room, b); });
     }
     script.react?.(room);
-    const say = script.say(room) || '';
+    const say = s.rest ? SAY_BREAK : script.say(room) || '';
     if (say !== s.practice.say) { s.practice.say = say; host.changed(); }
   }
 
@@ -149,6 +149,8 @@ function writeNote(r, b, n, slow, spot = slot) {
     r.later(1500, () => r.send(b, { t: 'note:edit', id: n.id, text: n.text }));
   } else if (old && !old.text) r.send(b, { t: 'note:edit', id: n.id, text: n.text });
 }
+
+const SAY_BREAK = 'In echt holt sich jetzt jede:r etwas zu trinken. Hier geht es gleich weiter.';
 
 const RETRO = {
   flow: 'ssc',
@@ -279,6 +281,7 @@ const DISCOVER = {
     if (s.phase === 'lobby') return 'Thema im Beispiel: Viele brechen die Registrierung ab. Starte, wenn dein Team da ist.';
     if (s.phase !== 'retro') return '';
     const step = r.step(), next = FORMATS.dd.steps[s.stepIdx + 1]?.title;
+    if (step.type === 'break') return SAY_BREAK;
     if (step.type === 'write') return r.all((b) => s.people[b.pid]?.done) ? `Alle sind fertig. Weiter zu „${next}“.` : activeZone(FORMATS.dd, step) === FORMATS.dd.zones[0].id ? 'Dein Team schreibt still. Schreib gern mit.' : 'Dein Team schreibt still. Schreib mit: Fahr links über eine Karte und zieh am Loch unten rechts eine neue heraus.';
     switch (step.key) {
       case 'rules': return 'In echt liest du das kurz vor. Hier reicht „Los geht’s“.';
@@ -421,6 +424,7 @@ const WSJF = {
     }
     if (s.phase !== 'retro') return '';
     const step = r.step(), next = flowOf(s)?.steps[s.stepIdx + 1]?.title;
+    if (step.type === 'break') return SAY_BREAK;
     if (step.type === 'intro') return 'In echt liest du das kurz vor. Hier reicht „Los geht’s“.';
     if (step.type === 'bucket') {
       const open = items.filter((i) => i.wsjf[step.dim] === null);

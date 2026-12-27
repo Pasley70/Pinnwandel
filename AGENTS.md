@@ -26,7 +26,7 @@ Nutzung, nicht nur eine gute Idee.
 
 - `python3 tools/check.py` – Zugangsdaten, Importe, JavaScript-Syntax, Prüfsumme von PeerJS, alte Namen, Durchlauf.
   Muss grün sein.
-- `node tools/durchlauf.mjs` – spielt Retro, Planning Poker, WSJF und Übergabe im Proberaum, dazu einen Double Diamond mit Karten und Aufträgen, ohne Browser durch (Node ab 20).
+- `node tools/durchlauf.mjs` – spielt Retro, Planning Poker, WSJF und Übergabe im Proberaum, dazu einen Double Diamond mit Karten und Aufträgen und die Pausen, ohne Browser durch (Node ab 20).
   Neue Abläufe bekommen hier einen Lauf.
 - Was im Browser sichtbar ist, im Browser ansehen: Desktop und 375 px breit.
 - Safari prüft ein Mensch im echten Safari. Ein grüner Lauf in einer anderen WebKit-Umgebung beweist dort nichts.
@@ -75,6 +75,7 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 | Anweisungen zum Ablauf gibt die Moderation, die Regie erinnert sie daran. Keine Sperren und keine doppelten Hinweise auf dem Board. Ausnahme in der Regie: Geht es Item für Item, ist „Weiter“ in der Regie gesperrt, bis alle Items durch sind. | Der Fluss soll nicht stocken, und niemand liest dasselbe zweimal. „Weiter“ neben „Nächster Eintrag“ war zu leicht zu verwechseln. |
 | Namen und Item-Titel sind frei wählbar („Kim, Team A“, „[Team A] …“). Kein Code und kein Text leitet daraus Regeln ab, auch nicht für Rolle, Team oder Zuarbeit. | Jede:r schreibt etwas anderes. Klarheit entsteht im Gespräch, nicht durch Bürokratie. |
 | WSJF: Skalen-Optionen ändern nur die Skala. | Aufbau, Moderationstexte und Einstellungen passen zu jeder Skala. |
+| Abläufe ab 55 Minuten haben nach etwa 30 Minuten eine Pause von 10–15 Minuten, nie mitten im stillen Schreiben. Pro Item erinnert die Regie nur. Jede Pause lässt sich überspringen. | Niemand denkt eine Stunde am Stück gut. Wann es passt, entscheidet die Moderation. |
 | Einstiegshilfen (Proberaum, Vorschau) sind für die Moderation. | Die Moderation führt das Team. Mehr Lesestoff macht es nicht besser. |
 | Boards nutzen die volle Breite, die Regie darf darüberliegen. | Sie lässt sich einklappen und andocken. |
 | Die Bühne zeigt den Zettel als Karte, das Board zoomt nicht. | Beim Besprechen zählt der Überblick: Muster sehen, stapeln. |

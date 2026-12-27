@@ -4,6 +4,7 @@
 // Beides verfällt 7 Tage nach der letzten Änderung. Bloßes Anschauen verlängert nichts.
 
 import { FLOWS } from './flows.js';
+import { addBreaks } from './breaks.js';
 import { NS } from './config.js';
 import { uid } from './util.js';
 
@@ -28,11 +29,11 @@ export function loadHosted(code) {
   const r = read(localStorage, HOST + code);
   if (!alive(r) || !r.s) return null;
   r.s.touchedAt = r.at;
-  return r.s;
+  return addBreaks(r.s, FLOWS[r.s.formatId]);
 }
 
 export function listHosted() {
-  return keysOf(localStorage, HOST).map((k) => read(localStorage, k)).filter((r) => alive(r) && r.s).map(({ s, at }) => ({
+  return keysOf(localStorage, HOST).map((k) => read(localStorage, k)).filter((r) => alive(r) && r.s).map(({ s, at }) => ({ s: addBreaks(s, FLOWS[s.formatId]), at })).map(({ s, at }) => ({
     code: s.code, title: s.title, kind: s.kind || 'retro', phase: s.phase, at, until: at + TTL,
     parts: Object.values(s.people || {}).filter((p) => p.role === 'part' && !p.out).length, // ohne Moderation, wie im Abschluss und im Export
     step: s.phase === 'retro' ? FLOWS[s.formatId]?.steps[s.stepIdx]?.title || '' : '',
