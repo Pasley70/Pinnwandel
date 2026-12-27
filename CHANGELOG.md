@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.20.0] – 2026-12-28
+
+Mit dem Double Diamond entdeckt das Team Probleme, bevor es Lösungen plant. Die Rubriken folgen jetzt der Arbeit.
+
 ### Neu
 - **Entdecken mit Double Diamond:** Eine vierte Rubrik für die Zeit vor den Stories. In elf Schritten und einer Pause vom Problem zur
   Lösung: sammeln, auf ein Problem einigen, Ideen entwickeln, prüfen, entscheiden. Eine Abstimmung gibt es nur am Ende.
@@ -378,7 +382,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.19.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.16.0...v0.17.0
