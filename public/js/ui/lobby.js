@@ -1,7 +1,8 @@
 // Lobby: Wer ist da? Welches Format? Geheime Wahl, gemeinsames Aufdecken.
+// Hat die Rubrik nur ein Format, gibt es nichts zu wählen: Die Moderation startet direkt.
 
-import { FORMATS, FORMAT_ORDER, icon, levelDots } from '../formats.js';
-import { KINDS, KIND_ORDER } from '../flows.js';
+import { FORMATS, formatsOf, icon, levelDots } from '../formats.js';
+import { KINDS, KIND_ORDER, kindOf } from '../flows.js';
 import { esc, avatar, copyText } from '../util.js';
 import { toast, aiTagBtn, kickBtn, agentInvite } from './common.js';
 import { howButton, openAbout } from './about.js';
@@ -50,22 +51,23 @@ export function lobbyScreen(el, ctx) {
   });
 
   function cards(v, prev) {
-    const tally = v.votes.tally;
+    const tally = v.votes.tally, ids = formatsOf(v.kind), solo = ids.length === 1;
     let winners = [];
     let total = 0;
     if (tally) {
-      const max = Math.max(...FORMAT_ORDER.map((id) => tally[id].length));
-      winners = max > 0 ? FORMAT_ORDER.filter((id) => tally[id].length === max) : [];
-      total = FORMAT_ORDER.reduce((a, id) => a + tally[id].length, 0);
+      const max = Math.max(...ids.map((id) => tally[id].length));
+      winners = max > 0 ? ids.filter((id) => tally[id].length === max) : [];
+      total = ids.reduce((a, id) => a + tally[id].length, 0);
     }
-    const s = JSON.stringify([v.isMod, v.isAi, v.votes.mine, tally]);
+    const s = JSON.stringify([v.kind, v.isMod, v.isAi, v.votes.mine, tally]);
     if (s === sig.cards) return;
     sig.cards = s;
     const box = q('.fcards');
     if (!sig.intro) { sig.intro = true; box.classList.add('intro'); setTimeout(() => box.classList.remove('intro'), 1200); }
     box.classList.toggle('revealed', !!tally);
     box.classList.toggle('flip', !!tally && !prev?.votes?.tally);
-    box.innerHTML = FORMAT_ORDER.map((id, i) => {
+    box.classList.toggle('solo', solo);
+    box.innerHTML = ids.map((id, i) => {
       const f = FORMATS[id];
       const mine = v.votes.mine === id;
       const n = tally ? tally[id].length : 0;
@@ -82,13 +84,14 @@ export function lobbyScreen(el, ctx) {
           </span>` : ''}
         ${mine ? `<span class="fc-badge">${icon('check')} Deine Wahl</span>` : ''}`;
       const cls = `fcard${mine ? ' chosen' : ''}${win ? ' win' : ''}`;
+      if (!v.isMod && solo) return `<div class="${cls}" style="--i:${i}">${inner}</div>`;
       if (!v.isMod) {
         return `<button class="${cls}" style="--i:${i}" data-vote="${id}" ${tally || v.isAi ? 'disabled' : ''} aria-pressed="${mine}">${inner}</button>`;
       }
       const primary = win || (winners.length !== 1 && i === 0);
       return `<div class="${cls} mod" style="--i:${i}">${inner}
         ${howButton(id)}
-        ${tally && (!v.practice || v.practice.flow === id) ? `<button class="btn ${primary ? 'primary' : ''} fc-start" data-start="${id}">Damit starten ${icon('arrow')}</button>` : ''}</div>`;
+        ${(tally || solo) && (!v.practice || v.practice.flow === id) ? `<button class="btn ${primary ? 'primary' : ''} fc-start" data-start="${id}">${solo ? 'Starten' : 'Damit starten'} ${icon('arrow')}</button>` : ''}</div>`;
     }).join('');
   }
 
@@ -97,7 +100,10 @@ export function lobbyScreen(el, ctx) {
     const pips = `<span class="pips">${parts.map((p) => `<i class="${p.voted ? 'on' : ''}" title="${esc(p.name)}"></i>`).join('')}</span>`;
     const prog = `<span class="prog">${pips}<span>${v.votes.count} von ${v.votes.of} ${v.votes.of === 1 ? 'hat' : 'haben'} gewählt</span></span>`;
     let html;
-    if (v.isMod) {
+    if (formatsOf(v.kind).length === 1) html = v.isMod
+      ? `<span class="bar-msg">${parts.length ? `${parts.length} ${parts.length === 1 ? 'Person ist' : 'Leute sind'} da. Starte, wenn alle so weit sind.` : 'Noch niemand da.'}</span>`
+      : `<span class="bar-msg">${icon('clock')} Gleich geht’s los. Die Moderation startet.</span>`;
+    else if (v.isMod) {
       const all = v.votes.of > 0 && v.votes.count >= v.votes.of;
       if (v.revealed) html = `<span class="bar-msg">Ihr habt gewählt. Du startest.</span><span class="grow"></span><button class="btn ghost" data-revote>${icon('reset')} Nochmal wählen</button>`;
       else if (!parts.length) html = `<span class="bar-msg muted">Noch niemand da. ${v.practice ? 'Dein Team kommt gleich.' : 'Teile den Code.'}</span><span class="grow"></span>${v.practice ? '' : '<button class="btn ghost" data-reveal>Ohne Abstimmung wählen</button>'}`;
@@ -116,9 +122,9 @@ export function lobbyScreen(el, ctx) {
   return {
     update(v, prev) {
       const sw = v.isMod && !v.practice; // Die Moderation sieht die Rubrik im Umschalter, alle anderen lesen sie hier
-      q('.lb-eye').textContent = sw ? 'Vorbereitung' : 'Lobby · Retrospektive';
+      q('.lb-eye').textContent = sw ? 'Vorbereitung' : `Lobby · ${kindOf(v.kind).lobby}`;
       q('.lobby-title').textContent = v.title;
-      q('.lobby-sub').textContent = v.isMod
+      q('.lobby-sub').textContent = formatsOf(v.kind).length === 1 ? (v.isMod ? 'Teile den Code. Dann los.' : 'Schön, dass du da bist.') : v.isMod
         ? (v.revealed ? 'Das Team hat gewählt. Du entscheidest.' : v.practice ? 'Das Team wählt ein Format.' : 'Teile den Code. Das Team wählt ein Format.')
         : v.isAi ? 'Das Team wählt ein Format.' : (v.revealed ? 'Das Ergebnis ist da.' : 'Welches Format heute? Wähl eine Karte.');
       cards(v, prev);

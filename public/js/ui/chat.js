@@ -2,7 +2,7 @@
 // Beiträge mit Link zur Stelle, das aktuelle Thema und je Schritt eine Linie. So sieht man später, was wann besprochen wurde.
 
 import { APP_NAME } from '../config.js';
-import { FORMATS, icon } from '../formats.js';
+import { formatOf, actWords, icon } from '../formats.js';
 import { flowOf } from '../flows.js';
 import { briefOf, cardOf, scaleName, EXTRAS } from '../estimate.js';
 import { esc, avatar, field } from '../util.js';
@@ -32,7 +32,7 @@ const ACTS = {
   result: (l, e, v) => `${l} ${e.v === null ? 'geprüft' : `<b>${esc(resultOf(v, e.v))}</b>`}`,
   park: (l, e, v) => `${l} ${esc(stateLabel(e.v, v.formatId))}`,
   sticky: (l) => `Zettel ${l}`,
-  action: (l) => `Action ${l}`,
+  action: (l, e, v) => `${actWords(formatOf(v)).one} ${l}`,
 };
 function resultOf(v, x) {
   const name = cardOf(v.est.method, x)?.name || (x === EXTRAS.drop.v ? EXTRAS.drop.label : '') || scaleName(v.est, x);
@@ -207,7 +207,7 @@ export function spotDialog(ctx) {
     const act = ref.action && v.actions.find((a) => a.id === ref.action);
     if (act) return `<div class="spot-txt"><p>${esc(act.text)}</p><span class="by">${[act.owner && `Wer: ${esc(act.owner)}`, act.due && `Bis: ${esc(act.due)}`, byline(act) && `notiert von ${byline(act)}`].filter(Boolean).join(' · ')}</span></div>`;
     const n = v.notes.find((x) => x.id === ref.note);
-    const z = FORMATS[v.formatId]?.zones?.find((x) => x.id === n?.zone);
+    const z = formatOf(v)?.zones.find((x) => x.id === n?.zone);
     return n ? `<div class="spot-txt">${z ? `<span class="ztag tone-${z.tone}">${esc(z.label)}</span>` : ''}<p>${esc(n.text)}</p><span class="by">${byline(n)}</span></div>` : '';
   }
   return {
@@ -215,7 +215,7 @@ export function spotDialog(ctx) {
       dlg?.close();
       ref = r;
       const before = v.est?.peek || null; // vielleicht liegt darunter schon ein Item offen
-      dlg = modal({ title: r.item ? 'Item' : r.action ? 'Action' : 'Zettel', wide: !!r.item, onClose: () => { if (r.item) ctx.send({ t: 'e:peek', id: before }); dlg = panel = null; } });
+      dlg = modal({ title: r.item ? 'Item' : r.action ? actWords(formatOf(v)).one : 'Zettel', wide: !!r.item, onClose: () => { if (r.item) ctx.send({ t: 'e:peek', id: before }); dlg = panel = null; } });
       if (!r.item) { dlg.body.innerHTML = plain(v); return; }
       ctx.send({ t: 'e:peek', id: r.item });
       panel = itemPanel(ctx, { canDor: (vv) => vv.isMod || vv.phase === 'retro', tab: r.field ? 'brief' : r.note ? 'notes' : 'text' });

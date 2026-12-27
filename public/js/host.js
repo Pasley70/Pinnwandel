@@ -2,9 +2,9 @@
 // prüft jede Aktion und schickt jedem Gast eine eigene, gefilterte Sicht ("Projektion").
 // So bleiben fremde Zettel in der Fokus-Phase wirklich privat – nicht nur per CSS versteckt.
 
-import { FORMATS, NOTE_W, zoneAt } from './formats.js';
+import { FORMATS, NOTE_W, zoneAt, formatsOf } from './formats.js';
 import { METHODS, methodKind, firstMethod } from './estimate.js';
-import { FLOWS, KINDS, estKind } from './flows.js';
+import { FLOWS, KINDS, estKind, fitsKind } from './flows.js';
 import { overlapZone } from './layout.js';
 import { uid, clamp, debounce, hash, NAME_MAX } from './util.js';
 import { freshEst, applyEst, deal, enterStep, startEst, estDone, projectEst } from './host-est.js';
@@ -41,7 +41,7 @@ function fresh(code, title, modName, kind, practice) {
   kind = KINDS[kind] ? kind : 'retro';
   return {
     v: 1, code, rid: newRoomId(), title: clean(title, 60) || KINDS[kind].name, createdAt: Date.now(), touchedAt: Date.now(), modPid,
-    kind, // retro | est (Schätzen) | decide (Ausrichten)
+    kind, // Rubrik aus KINDS (flows.js)
     practice: practice ? { flow: practice, say: '' } : null, // Proberaum (practice.js): festes Format, wird nie gespeichert
     names: true, // Beiträge tragen Namen. Fehlt das (Räume von früher), bleiben sie anonym: So wurde dort geschrieben.
     phase: 'lobby', // lobby | retro (= läuft, bei Retro wie beim Schätzen) | ended
@@ -422,13 +422,13 @@ export class Host {
         break;
       case 'vote':
         if (s.phase === 'lobby' && !s.revealed && !mod) {
-          if (FORMATS[m.f]) s.votes[pid] = m.f; else delete s.votes[pid];
+          if (fitsKind(s.kind, m.f)) s.votes[pid] = m.f; else delete s.votes[pid];
         }
         break;
       case 'reveal': if (mod && s.phase === 'lobby') s.revealed = true; break;
       case 'revote': if (mod && s.phase === 'lobby') { s.revealed = false; s.votes = {}; } break;
       case 'start':
-        if (mod && s.phase === 'lobby' && (estKind(s.kind) ? METHODS[m.f] && methodKind(m.f) === s.kind : FORMATS[m.f]) && (!s.practice || s.practice.flow === m.f)) {
+        if (mod && s.phase === 'lobby' && fitsKind(s.kind, m.f) && (!s.practice || s.practice.flow === m.f)) {
           Object.assign(s, { phase: 'retro', formatId: m.f, notes: {}, actions: [], roti: {} });
           if (estKind(s.kind)) { s.est.method = m.f; startEst(s); }
           // Wer zum Start nicht (mehr) da ist, verschwindet aus der Liste – kommt er zurück, ist er einfach neu.
@@ -438,7 +438,7 @@ export class Host {
         break;
       case 'goto': if (mod && inRetro) this.goto(clamp(m.i | 0, 0, fmt.steps.length - 1)); break;
       case 'timer': if (mod && inRetro) this.timer(m.c, m.v); break;
-      case 'end': if (mod && s.phase === 'retro') { this.log({ k: 'end' }); s.phase = 'ended'; s.timer.running = false; s.timer.endsAt = null; } break;
+      case 'end': if (mod && s.phase === 'retro') { this.log({ k: 'end' }); this.uncover(); s.phase = 'ended'; s.timer.running = false; s.timer.endsAt = null; } break;
       case 'resume': if (mod && s.phase === 'ended' && !s.sealed) { s.phase = 'retro'; this.log({ k: 'step', i: s.stepIdx }); } break; // „Doch weitermachen“: zurück in den Abschluss
       case 'done': if (inRetro) me.done = !!m.v; break;
       case 'hand': if (!mod) me.hand = m.v ? (me.hand || Date.now()) : 0; break;
@@ -526,10 +526,11 @@ export class Host {
       case 'dot': {
         if (!inRetro || step.type !== 'vote') break;
         const n = s.notes[m.id] && this.root(s.notes[m.id]);
-        if (!n || (step.voteZones && !step.voteZones.includes(n.zone))) break;
+        if (!n) break;
+        const open = !step.voteZones || step.voteZones.includes(n.zone); // Zurücknehmen geht immer: Der Zettel kann inzwischen woanders liegen
         const used = Object.values(s.notes).reduce((a, x) => a + (x.dots[pid] || 0), 0);
         const cur = n.dots[pid] || 0;
-        if (m.d > 0 && used < step.dots) n.dots[pid] = cur + 1;
+        if (m.d > 0 && open && used < step.dots) n.dots[pid] = cur + 1;
         else if (m.d < 0 && cur > 0) { if (cur === 1) delete n.dots[pid]; else n.dots[pid] = cur - 1; }
         break;
       }
@@ -558,11 +559,14 @@ export class Host {
     }
   }
 
+  /** Ein Schritt ist vorbei: Seine Zettel liegen jetzt offen. Das bleibt so, auch wenn die Moderation zurückspringt. */
+  uncover() { for (const n of Object.values(this.state.notes)) n.open = true; }
+
   goto(i) {
     const s = this.state;
     const step = FLOWS[s.formatId].steps[i];
     const again = s.stepIdx === i && s.log.some((e) => e.k === 'step'); // Klick auf den laufenden Schritt
-    if (!again) { this.log({ k: 'step', i }); this.topic = null; }
+    if (!again) { this.log({ k: 'step', i }); this.topic = null; this.uncover(); }
     s.stepIdx = i;
     s.spotlight = null;
     for (const p of Object.values(s.people)) p.done = false;
@@ -673,17 +677,18 @@ export function project(s, viewer, ack) {
   let tally = null;
   if (s.revealed) {
     tally = {};
-    for (const id of Object.keys(FORMATS)) tally[id] = [];
+    for (const id of formatsOf(s.kind)) tally[id] = [];
     for (const [pid, f] of Object.entries(s.votes)) if (tally[f] && s.people[pid]) tally[f].push(s.people[pid].name);
   }
 
   const notes = Object.values(s.notes).sort((a, b) => a.at - b.at).map((n) => {
     const mine = n.author === viewer;
-    if (focus && n.stepKey === step.key && !mine && !isMod) {
+    const covered = focus && n.stepKey === step.key && !n.open; // in diesem stillen Schritt geschrieben und noch nie aufgedeckt
+    if (covered && !mine && !isMod) {
       return { id: n.id, x: n.x, y: n.y, az: n.az ?? null, z: n.z || 0, in: n.in || null, si: n.si || 0, zone: n.zone, ghost: true, len: n.text.length, mine: false };
     }
     const total = Object.values(n.dots).reduce((a, b) => a + b, 0);
-    return { id: n.id, x: n.x, y: n.y, az: n.az ?? null, z: n.z || 0, in: n.in || null, si: n.si || 0, zone: n.zone, text: n.text, mine, ...(focus && n.stepKey === step.key ? {} : signed(s, n.author)), myDots: n.dots[viewer] || 0, dots: showTotals ? total : null };
+    return { id: n.id, x: n.x, y: n.y, az: n.az ?? null, z: n.z || 0, in: n.in || null, si: n.si || 0, zone: n.zone, text: n.text, mine, ...(covered ? {} : signed(s, n.author)), myDots: n.dots[viewer] || 0, dots: showTotals ? total : null };
   });
 
   const rv = Object.values(s.roti);

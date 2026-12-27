@@ -1,7 +1,8 @@
 // Ergebnis sichern – denn der Raum bleibt nur ein paar Tage und nur im Browser der Moderation.
 // Ein Auszug (digest), drei Ausgaben: Markdown, HTML zum Einfügen (Confluence), HTML-Datei.
 
-import { FORMATS } from './formats.js';
+import { formatOf, actWords } from './formats.js';
+import { kindOf } from './flows.js';
 import { stacks } from './stacks.js';
 import { APP_NAME } from './config.js';
 import { ppl, signer } from './util.js';
@@ -16,7 +17,7 @@ const FOOT = `Erstellt mit ${APP_NAME}. Peer-to-Peer, nichts auf einem Server ge
 
 /** Alles, was ins Ergebnis gehört – unabhängig vom Ausgabeformat. */
 function digest(v) {
-  const f = FORMATS[v.formatId];
+  const f = formatOf(v);
   const zl = (id) => f?.zones.find((z) => z.id === id)?.label || 'Ohne Feld';
   // Stapel = ein Thema mit mehreren Zetteln
   const gs = stacks(v.notes.filter((n) => !n.ghost))
@@ -29,7 +30,7 @@ function digest(v) {
   return {
     title: v.title,
     date: new Date(v.createdAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
-    format: f?.name || '–',
+    format: f?.name || '–', words: actWords(f),
     people: v.people.filter((p) => p.role === 'part').length,
     actions: v.actions.map((a) => ({ text: a.text, owner: a.owner, due: a.due, ref: gs.find((g) => g.ids.includes(a.ref))?.texts || null })),
     top: gs.filter((g) => g.dots > 0).sort((a, b) => b.dots - a.dots).map((g) => ({ ...g, zoneLabel: zl(g.zone) })),
@@ -44,8 +45,8 @@ export function toMarkdown(v) {
   const d = digest(v);
   const txt = (texts, who = []) => texts.map((t, i) => line(t) + (who[i] || '')).join(' / ');
 
-  let md = `# ${d.title}\n\n${d.date} · ${d.format} · ${ppl(d.people)}\n\n## Actions\n\n`;
-  if (!d.actions.length) md += '_Keine Actions._\n';
+  let md = `# ${d.title}\n\n${d.date} · ${d.format} · ${ppl(d.people)}\n\n## ${d.words.many}\n\n`;
+  if (!d.actions.length) md += `_${d.words.none}_\n`;
   for (const a of d.actions) {
     md += `- [ ] ${line(a.text)}${a.owner ? ` — **${line(a.owner)}**` : ''}${a.due ? ` · Wann: ${line(a.due)}` : ''}\n`;
     if (a.ref) md += `  - Bezug: „${txt(a.ref)}“\n`;
@@ -84,10 +85,10 @@ export function toHtml(v) {
   out.push(`<h1>${esc(d.title)}</h1>`);
   out.push(`<p>${esc(d.date)} · ${esc(d.format)} · ${ppl(d.people)}</p>`);
 
-  out.push('<h2>Actions</h2>');
-  if (!d.actions.length) out.push('<p><em>Keine Actions.</em></p>');
+  out.push(`<h2>${d.words.many}</h2>`);
+  if (!d.actions.length) out.push(`<p><em>${d.words.none}</em></p>`);
   else {
-    out.push('<table><thead><tr><th>Action</th><th>Wer</th><th>Bis wann</th><th>Bezug</th></tr></thead><tbody>');
+    out.push(`<table><thead><tr><th>${d.words.one}</th><th>Wer</th><th>Bis wann</th><th>Bezug</th></tr></thead><tbody>`);
     for (const a of d.actions) {
       out.push(`<tr><td><strong>${escBr(a.text)}</strong></td><td>${esc(line(a.owner))}</td><td>${esc(line(a.due))}</td><td>${a.ref ? stackHtml(a.ref) : ''}</td></tr>`);
     }
@@ -123,7 +124,7 @@ export function toHtmlFile(v) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(v.title)} · Retro</title>
+<title>${esc(v.title)} · ${esc(kindOf(v.kind).name)}</title>
 <style>
   body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1C1F26; max-width: 820px; margin: 48px auto; padding: 0 24px; }
   h1 { font-size: 34px; letter-spacing: -.02em; margin: 0 0 4px; }
@@ -146,5 +147,5 @@ ${toHtml(v)}
 
 // Lokales Datum (nicht UTC), passend zum Datum im Dokument
 const isoDay = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const slug = (v) => `retro-${isoDay(v.createdAt)}-${String(v.title).toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'ergebnis'}`;
+const slug = (v) => `${kindOf(v.kind).name.toLowerCase()}-${isoDay(v.createdAt)}-${String(v.title).toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'ergebnis'}`;
 export const fileName = (v, ext = 'md') => `${slug(v)}.${ext}`;

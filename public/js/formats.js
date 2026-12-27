@@ -1,10 +1,13 @@
-// Retro-Formate: Felder (Canvas-Layout in Welt-Koordinaten), Schritte, Texte, Illustrationen.
+// Formate für das Board: Felder (Canvas-Layout in Welt-Koordinaten), Schritte, Texte, Illustrationen.
 // Ein neues Format = ein neuer Eintrag in FORMATS (+ ID in FORMAT_ORDER).
+//   kind     – Rubrik (KINDS in flows.js)
+//   acts     – eigene Wörter für die Actions (siehe actWords), sonst heißen sie Actions
 //   about    – Worum geht's? (für alle, in der Regel-Ansicht)
 //   modTips  – Tipps nur für die Moderation
 //   rules    – Spielregeln, kurz
 //   steps    – Ablauf; cue = Regie-Stichworte (höchstens drei), hint = Text für alle
 //              zones (Schreiben & Besprechen) = offene Felder; die übrigen sind abgedunkelt und zu.
+//              sign an einem Feld: Zeichen im Kopf (Name aus ICONS).
 //              Ohne zones ist alles offen. Die Moderation darf immer überall hin.
 
 import { stacks } from './stacks.js';
@@ -52,6 +55,8 @@ export const ICONS = {
   dockt: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><rect x="12.5" y="8" width="4.5" height="3.5" rx=".6" fill="currentColor"/>',
   sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.7a7.5 7.5 0 0 1 0 10.6"/>',
   mute: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
+  widen: '<path d="M18 4 6 12l12 8"/>',
+  narrow: '<path d="m6 4 12 8-12 8"/>',
   // Schätzen
   cards: '<rect x="3.5" y="6.5" width="10" height="14" rx="2" transform="rotate(-10 8.5 13.5)"/><rect x="10.5" y="4" width="10" height="14" rx="2"/>',
   bucket: '<path d="M4.5 8.5h15l-1.8 11a1.5 1.5 0 0 1-1.5 1.3H7.8a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M4 8.5c0-2.5 3.6-4.5 8-4.5s8 2 8 4.5"/>',
@@ -92,6 +97,12 @@ const ART = {
     <g transform="rotate(-3 130 38)"><rect x="110" y="18" width="42" height="38" rx="4" style="fill:var(--mint-note)" stroke="none"/><g transform="translate(120 26) scale(.95)">${ICONS.now}</g></g>
     <path d="M44 50c4-8 9-12 15-14" stroke-dasharray="1 5"/><path d="M95 31c4-8 9-12 15-14" stroke-dasharray="1 5"/>
     <path d="M131 12l3-3M136 14l4-1M127 10l-1-4" style="stroke:var(--accent)"/>`),
+  dd: svg('0 0 160 110', `
+    <path d="M42 21 8 55l34 34z" style="fill:var(--sky-note)" stroke="none"/><path d="M42 21l34 34-34 34z" style="fill:var(--sand-note)" stroke="none"/>
+    <path d="M118 21 84 55l34 34z" style="fill:var(--lilac-note)" stroke="none"/><path d="M118 21l34 34-34 34z" style="fill:var(--mint-note)" stroke="none"/>
+    <path d="M42 21l34 34-34 34L8 55z"/><path d="M118 21l34 34-34 34-34-34z"/>
+    <path d="M42 30v50M118 30v50" stroke-dasharray="1 5"/>
+    <circle cx="80" cy="55" r="3.5" style="fill:var(--accent)" stroke="none"/>`),
   triz: svg('0 0 160 110', `
     <circle cx="72" cy="66" r="27" style="fill:var(--lilac-note)"/>
     <path d="M58 55c3-6 8-9 14-10"/>
@@ -132,7 +143,7 @@ const arrow = (x, y) => `<svg class="deco" data-x="${x}" data-y="${y}" data-s="3
 
 export const FORMATS = {
   ssc: {
-    id: 'ssc', name: 'Start, Stop, Continue', level: 1, levelLabel: 'Einfach', minutes: 45,
+    id: 'ssc', kind: 'retro', name: 'Start, Stop, Continue', level: 1, levelLabel: 'Einfach', minutes: 45,
     tagline: 'Der Klassiker. Wie Filterkaffee: unspektakulär, wirkt aber.',
     about: 'Drei Fragen: Was fangen wir an? Was lassen wir? Was behalten wir? Schnell erklärt, schnell bei Ergebnissen.',
     rules: ['Eine Idee pro Zettel.', 'Kurz, konkret, ehrlich.', 'Über Dinge reden, nicht über Personen.', 'Nach dem Schreiben steht dein Name am Zettel.'],
@@ -155,7 +166,7 @@ export const FORMATS = {
   },
 
   wwj: {
-    id: 'wwj', name: 'Was, warum, und jetzt?', level: 2, levelLabel: 'Mittel', minutes: 55,
+    id: 'wwj', kind: 'retro', name: 'Was, warum, und jetzt?', level: 2, levelLabel: 'Mittel', minutes: 55,
     tagline: 'Erst Fakten, dann Bedeutung, dann Taten. Schön der Reihe nach.',
     about: 'Drei Fragen, strikt nacheinander: Was ist passiert? Warum war das wichtig? Und was tun wir jetzt? So schauen wir unter die Oberfläche.',
     rules: ['Erst Fakten. Deuten kommt später.', 'Eine Beobachtung pro Zettel.', 'Gleiches wird gestapelt.', 'Nach dem Schreiben steht dein Name am Zettel.'],
@@ -181,7 +192,7 @@ export const FORMATS = {
   },
 
   triz: {
-    id: 'triz', name: 'TRIZ', level: 3, levelLabel: 'Anspruchsvoll', minutes: 65,
+    id: 'triz', kind: 'retro', name: 'TRIZ', level: 3, levelLabel: 'Anspruchsvoll', minutes: 65,
     tagline: 'Erst alles kaputt denken. Dann reparieren.',
     about: 'Die Kopfstand-Methode: Wir planen den sicheren Absturz. Dann prüfen wir ehrlich, was davon wir schon tun. Und hören damit auf.',
     rules: ['Ziel umdrehen: Wie fahren wir’s garantiert gegen die Wand?', 'Übertreiben erlaubt. Lachen auch.', 'Dann schonungslos ehrlich: Tun wir das schon?', 'Nach dem Schreiben steht dein Name am Zettel.'],
@@ -203,9 +214,47 @@ export const FORMATS = {
     art: ART.triz,
     deco: arrow(566, 362),
   },
+
+  // Bis zur Problemdefinition der erste Diamant, danach der zweite. Rücksprünge sind Teil der Methode.
+  dd: {
+    id: 'dd', kind: 'discover', name: 'Double Diamond', level: 3, levelLabel: 'Anspruchsvoll', minutes: 115,
+    tagline: 'Erst das richtige Problem finden. Dann die richtige Lösung.',
+    about: 'Zweimal öffnen, zweimal verdichten: Wir sammeln, was wir über ein Problem wissen, und einigen uns auf den Kern. Dann entwickeln wir mehrere Lösungen, prüfen sie und entscheiden.',
+    rules: ['Erst das Problem, dann die Lösung.', 'Sag dazu, was du weißt und was du vermutest.', 'Ein Gedanke pro Zettel.', 'Zurückgehen ist erlaubt. Verwerfen auch.', 'Nach dem Schreiben steht dein Name am Zettel.'],
+    modTips: ['Vorab klären: Um welches Thema geht es, und für wen?', 'Neue Erkenntnis? Spring über den Ablauf oben zurück. Alle Zettel bleiben.', 'Braucht ihr erst Interviews oder Daten? Mach Pause. Der Raum bleibt 7 Tage in deinem Browser.', 'Was eine KI vorschlägt, ist eine Vermutung, kein Beleg.', 'Herkunft: Design Council (2005).'],
+    acts: { one: 'Entscheidung', many: 'Entscheidungen', ours: 'Unsere Entscheidungen', none: 'Keine Entscheidungen.', goal: 'mit Begründung' },
+    zones: [
+      { id: 'discover', label: 'Entdecken', hint: 'Discover · Was beobachten wir? Was wissen wir noch nicht?', sign: 'widen', tone: 'sky', x: 0, y: 0, w: 400, h: 760 },
+      { id: 'define', label: 'Definieren', hint: 'Define · Welches Problem lösen wir, und für wen?', sign: 'narrow', tone: 'sand', x: 428, y: 0, w: 400, h: 760 },
+      { id: 'develop', label: 'Entwickeln', hint: 'Develop · Wie könnten wir es lösen?', sign: 'widen', tone: 'lilac', x: 888, y: 0, w: 400, h: 760 },
+      { id: 'deliver', label: 'Überprüfen', hint: 'Deliver · Was spricht dafür, was dagegen?', sign: 'narrow', tone: 'mint', x: 1316, y: 0, w: 400, h: 760 },
+    ],
+    steps: [
+      STEP_RULES({ min: 5, cue: ['Thema und Zielgruppe in einem Satz.', 'Erst Problem, dann Lösung. Regeln vorlesen.', 'Sagen, wie viel Zeit ihr habt.'] }),
+      { key: 'discover', type: 'write', title: 'Entdecken', min: 10, focus: true, zones: ['discover'], hint: 'Was hast du beobachtet? Was fragst du dich? Noch keine Lösungen.', cue: ['Beobachtungen, Fragen, Vermutungen. Keine Lösungen.', 'Woher wissen wir das? Quelle dazuschreiben.'] },
+      { key: 'sift', type: 'discuss', title: 'Sichten', min: 15, zones: ['discover'], hint: 'Lesen, nachfragen, Ähnliches stapeln.', cue: ['„Bühne starten“: Zettel für Zettel.', 'Bei jedem fragen: Wissen wir das, oder vermuten wir es?', 'Ähnliches stapeln. Lücken als Frage aufschreiben.'] },
+      { key: 'frame', type: 'write', title: 'Problem', min: 7, focus: true, zones: ['define'], hint: 'Dein Satz zum Problem: Wer hat es? Was hindert sie? Woran merken wir, dass es besser ist?', cue: ['Jede:r schreibt einen eigenen Satz.', 'Steckt eine Lösung darin? Dann noch mal.'] },
+      { key: 'agree', type: 'discuss', title: 'Einigen', min: 15, zones: ['discover', 'define'], hint: 'Aus vielen Sätzen wird einer. Was offen ist, bleibt als Frage stehen.', cue: ['Sätze vorlesen. Was ist gleich, was nicht?', 'Eine gemeinsame Fassung schreiben, den Rest daraufstapeln.', 'Fragen: Kann jede:r damit arbeiten? Sonst zurück zu „Entdecken“.'] },
+      { key: 'ideas', type: 'write', title: 'Ideen', min: 10, focus: true, zones: ['develop'], hint: 'Wie könnten wir das Problem lösen? Mehrere Ideen, auch ungewöhnliche.', cue: ['Problem noch einmal vorlesen.', 'Menge vor Güte. Mindestens zwei Ideen pro Person.'] },
+      { key: 'shape', type: 'discuss', title: 'Ausarbeiten', min: 15, zones: ['develop'], hint: 'Ideen vorstellen, zusammenlegen, weiterdenken.', cue: ['„Bühne starten“: Idee für Idee.', 'Jedes Mal fragen: Welchen Teil des Problems löst das?', 'Prototyp gebaut? Link auf einen Zettel, zur Idee stapeln.'] },
+      { key: 'check', type: 'discuss', title: 'Überprüfen', min: 15, zones: ['develop', 'deliver'], hint: 'Was spricht für die Ideen, was dagegen? Was müssten wir testen?', cue: ['Ideen bleiben links. Befunde und Zweifel kommen nach rechts.', 'Was müsste stimmen, damit das klappt?', 'Problem falsch verstanden? Zurück zu „Einigen“.'] },
+      STEP_VOTE({ min: 4, voteZones: ['develop'], hint: '3 Punkte auf die Ideen, je Klick einer. Womit sollten wir weitermachen?', cue: ['Gepunktet werden Ideen, nicht Befunde.', 'Summen gibt’s erst danach.', 'Punkte zeigen eine Tendenz. Entschieden wird im nächsten Schritt.'] }),
+      STEP_ACTIONS({ title: 'Entscheiden', head: 'Was machen wir daraus?', hint: 'Bauen, weiter testen, verwerfen oder zurück zum Problem. Immer mit Grund.', placeholder: 'Wir bauen / testen / verwerfen …, weil …', cue: ['Pro Idee: bauen, weiter testen oder verwerfen?', 'Das „weil“ gehört dazu.', 'Wer kümmert sich, bis wann?'] }),
+      STEP_CLOSE({ cue: ['Entscheidungen einmal laut vorlesen.', 'ROTI: Hat sich die Zeit gelohnt?', 'Danke sagen. Ergebnis sichern lassen.'] }),
+    ],
+    art: ART.dd,
+    deco: arrow(840, 362),
+  },
 };
 
-export const FORMAT_ORDER = ['ssc', 'wwj', 'triz'];
+export const FORMAT_ORDER = ['ssc', 'wwj', 'triz', 'dd'];
+/** Formate einer Rubrik, in der Reihenfolge der Karten. Items-Rubriken haben keine. */
+export const formatsOf = (kind) => FORMAT_ORDER.filter((id) => FORMATS[id].kind === kind);
+export const formatOf = (v) => FORMATS[v?.formatId] || null;
+
+const ACTS = { one: 'Action', many: 'Actions', ours: 'Unsere Actions', none: 'Keine Actions.', goal: 'höchstens 3' };
+/** Wie heißen die Actions in diesem Format? */
+export const actWords = (f) => f?.acts || ACTS;
 
 export const stepOf = (v) => FORMATS[v?.formatId]?.steps[v.stepIdx] || null;
 

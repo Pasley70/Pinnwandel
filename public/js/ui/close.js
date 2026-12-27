@@ -1,6 +1,7 @@
 // Abschluss: Actions-Rückblick, ROTI (Return on Time Invested), Export.
 
-import { FORMATS, icon } from '../formats.js';
+import { formatOf, actWords, icon } from '../formats.js';
+import { nounOf } from '../flows.js';
 import { esc, copyText, copyRich, download } from '../util.js';
 import { toMarkdown, toHtml, toHtmlFile, fileName } from '../export.js';
 import { toast, confetti, keepNote, endedBar } from './common.js';
@@ -24,7 +25,7 @@ export function closeScreen(el, ctx) {
     </header>
     <div class="fin-grid">
       <section class="panel fin-acts">
-        <div class="panel-head"><h2>Unsere Actions</h2></div>
+        <div class="panel-head"><h2 class="fin-acts-h"></h2></div>
         <ul class="act-list"></ul>
       </section>
       <div class="fin-side">
@@ -69,13 +70,14 @@ export function closeScreen(el, ctx) {
   return {
     update(nv) {
       v = nv;
-      const fmt = FORMATS[v.formatId];
+      const fmt = formatOf(v), words = actWords(fmt);
+      q('.fin-acts-h').textContent = words.ours;
       const ended = v.phase === 'ended';
       const parts = v.people.filter((p) => p.role === 'part');
       const notes = v.notes.filter((n) => n.text);
-      q('.fin-eyebrow').textContent = v.archive ? 'Gespeichertes Ergebnis' : ended ? 'Retro beendet' : `${v.stepIdx + 1}/${fmt.steps.length} · Abschluss`;
+      q('.fin-eyebrow').textContent = v.archive ? 'Gespeichertes Ergebnis' : ended ? `${nounOf(v)} beendet` : `${v.stepIdx + 1}/${fmt.steps.length} · Abschluss`;
       q('.fin-title').textContent = v.archive ? 'Das kam raus.' : ended ? 'Danke fürs Mitmachen.' : 'Geschafft.';
-      q('.fin-stats').textContent = `${notes.length} Zettel · ${v.actions.length} Action${v.actions.length === 1 ? '' : 's'} · ${parts.length} ${parts.length === 1 ? 'Person' : 'Leute'} · ${fmt?.name || ''}`;
+      q('.fin-stats').textContent = `${notes.length} Zettel · ${v.actions.length} ${v.actions.length === 1 ? words.one : words.many} · ${parts.length} ${parts.length === 1 ? 'Person' : 'Leute'} · ${fmt?.name || ''}`;
       const bar = endedBar(v);
       if (sig.bar !== bar) { sig.bar = bar; q('.fin-open').innerHTML = bar; q('.fin-open').hidden = !bar; }
       const keep = keepNote(v);
@@ -88,7 +90,7 @@ export function closeScreen(el, ctx) {
           <div class="a-body"><p>${esc(a.text)}</p>
             <span class="a-meta">${a.owner ? `<span class="chip">${icon('user')}${esc(a.owner)}</span>` : ''}${a.due ? `<span class="chip">${icon('clock')}${esc(a.due)}</span>` : ''}</span>
           </div>
-        </li>`).join('') : '<li class="empty">Keine Actions. Auch mal schön – oder ein Warnsignal?</li>';
+        </li>`).join('') : '<li class="empty">${words.none} Auch mal schön – oder ein Warnsignal?</li>';
       if (acts !== sig.acts) { sig.acts = acts; q('.act-list').innerHTML = acts; }
 
       const r = v.roti;

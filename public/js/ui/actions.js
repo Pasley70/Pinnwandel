@@ -1,6 +1,6 @@
 // Actions ableiten: links die Top-Themen (nach Punkten), rechts konkrete Schritte mit Namen und Termin.
 
-import { FORMATS, zoneOf, icon } from '../formats.js';
+import { formatOf, actWords, zoneOf, icon } from '../formats.js';
 import { stacks, stackText } from '../stacks.js';
 import { esc, field } from '../util.js';
 import { choice, byline, flash } from './common.js';
@@ -22,7 +22,7 @@ export function actionsScreen(el, ctx) {
         <button class="link more" hidden></button>
       </section>
       <section class="panel actions">
-        <div class="panel-head"><h2>Actions <span class="cnt"></span></h2><span class="muted">Was? Wer? Bis wann?</span></div>
+        <div class="panel-head"><h2><span class="a-word"></span> <span class="cnt"></span></h2><span class="muted">Was? Wer? Bis wann?</span></div>
         <form class="act-form" autocomplete="off">
           <div class="act-ref" hidden></div>
           <textarea ${field('text')} rows="2" maxlength="200" required></textarea>
@@ -80,7 +80,7 @@ export function actionsScreen(el, ctx) {
   });
 
   function renderTopics() {
-    const fmt = FORMATS[v.formatId];
+    const fmt = formatOf(v), words = actWords(fmt);
     const step = fmt.steps[v.stepIdx];
     const voteStep = fmt.steps.find((s) => s.type === 'vote');
     const all = gs.filter((g) => !g.root.ghost && g.items.some((n) => n.text) && (!voteStep?.voteZones || voteStep.voteZones.includes(g.root.zone)));
@@ -96,9 +96,9 @@ export function actionsScreen(el, ctx) {
         <span class="t-rank">${n.dots > 0 ? i + 1 : '·'}</span>
         <div class="t-body">
           <div class="t-texts${texts.length > 1 ? ' stack' : ''}">${texts.map((x) => `<p>${esc(x.text)}${byline(x) ? ` <span class="by">${byline(x)}</span>` : ''}</p>`).join('')}</div>
-          <span class="t-meta">${z ? `<span class="ztag tone-${z.tone}">${esc(z.label)}</span>` : ''}${texts.length > 1 ? `<span class="t-stack">${icon('stack')} ${texts.length}</span>` : ''}${n.dots > 0 ? `<span class="t-dots">● ${n.dots}</span>` : ''}${k ? `<span class="t-linked">${icon('check')} ${k} Action${k > 1 ? 's' : ''}</span>` : ''}</span>
+          <span class="t-meta">${z ? `<span class="ztag tone-${z.tone}">${esc(z.label)}</span>` : ''}${texts.length > 1 ? `<span class="t-stack">${icon('stack')} ${texts.length}</span>` : ''}${n.dots > 0 ? `<span class="t-dots">● ${n.dots}</span>` : ''}${k ? `<span class="t-linked">${icon('check')} ${k} ${k > 1 ? words.many : words.one}</span>` : ''}</span>
         </div>
-        <button class="t-derive" data-derive="${n.id}" title="Action daraus ableiten">${step.type === 'actions' ? 'Ableiten' : ''} ${icon('arrow')}</button>
+        <button class="t-derive" data-derive="${n.id}" title="${words.one} daraus ableiten">${step.type === 'actions' ? 'Ableiten' : ''} ${icon('arrow')}</button>
       </li>`;
     }).join('') : '<li class="empty">Keine Zettel im Spiel. Dann direkt rechts los.</li>';
     if (html !== sig.topics) { sig.topics = html; q('.topic-list').innerHTML = html; }
@@ -109,6 +109,7 @@ export function actionsScreen(el, ctx) {
   }
 
   function renderActions() {
+    const words = actWords(formatOf(v));
     const html = v.actions.length ? v.actions.map((a) => {
       const r = groupOf(a.ref);
       return `<li class="act${a.mine ? ' mine' : ''}" data-act="${a.id}">
@@ -122,9 +123,9 @@ export function actionsScreen(el, ctx) {
             ${r ? `<span class="a-ref">↳ ${esc(short(stackText(r.items), 60))}</span>` : ''}
           </span>
         </div>
-        ${a.mine || v.isMod ? `<button class="a-del" data-del="${a.id}" title="Entfernen" aria-label="Action entfernen">${icon('x')}</button>` : ''}
+        ${a.mine || v.isMod ? `<button class="a-del" data-del="${a.id}" title="Entfernen" aria-label="${words.one} entfernen">${icon('x')}</button>` : ''}
       </li>`;
-    }).join('') : '<li class="empty">Noch keine Actions. Fang klein an.</li>';
+    }).join('') : `<li class="empty">Noch keine ${words.many}. Fang klein an.</li>`;
     if (html !== sig.acts) { sig.acts = html; q('.act-list').innerHTML = html; }
     q('.cnt').textContent = v.actions.length ? `· ${v.actions.length}` : '';
     owner.set([...v.people.filter((p) => p.role !== 'ai').map((p) => p.name), 'Alle']);
@@ -134,7 +135,8 @@ export function actionsScreen(el, ctx) {
     update(nv) {
       v = nv;
       gs = stacks(v.notes);
-      const fmt = FORMATS[v.formatId];
+      const fmt = formatOf(v);
+      q('.a-word').textContent = actWords(fmt).many;
       const step = fmt.steps[v.stepIdx];
       q('.acts-step').textContent = `${v.stepIdx + 1}/${fmt.steps.length} · ${step.title}`;
       q('.acts-title').textContent = step.head || 'Von Themen zu Taten.';

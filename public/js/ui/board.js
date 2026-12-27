@@ -5,7 +5,7 @@
 //   Felder wachsen mit ihren Zetteln und schieben die Nachbarn beiseite (siehe layout.js).
 //   Zettel liegen im Grundraster (x, y + Anker az); gezeichnet wird die Welt-Lage aus dem Layout.
 
-import { FORMATS, NOTE_W, NOTE_H, zoneOf, icon, levelDots } from '../formats.js';
+import { formatOf, NOTE_W, NOTE_H, zoneOf, icon, levelDots } from '../formats.js';
 import { stacks, rootIdOf } from '../stacks.js';
 import { computeLayout, anchorOf, freeSpot, isFree } from '../layout.js';
 import { esc, uid, throttle, clamp, hash } from '../util.js';
@@ -148,6 +148,7 @@ export function boardScreen(el, ctx) {
   const canDel = (n) => !!n && !n.ghost && (n.mine || v.isMod) && inStep('write', 'discuss');
   const canUnstack = (n) => !!n && !n.ghost && inStep('write', 'discuss') && (v.isMod || n.mine || step.type === 'discuss');
   const canVote = (n) => !v.isAi && !!n && !n.ghost && hasText(n.id) && step?.type === 'vote' && (!step.voteZones || step.voteZones.includes(n.zone));
+  const canUnvote = (n) => !v.isAi && !!n && !n.ghost && step?.type === 'vote' && n.myDots > 0; // auch wenn der Zettel inzwischen woanders liegt
   function canStackOnto(dragId, t) {
     if (!t || t.ghost || t.id === dragId || !inStep('write', 'discuss')) return false;
     if (!zoneOpen(t.zone)) return false; // Stapel in einem geschlossenen Feld
@@ -163,7 +164,7 @@ export function boardScreen(el, ctx) {
     lZones.innerHTML = fmt.zones.map((z) => `
       <section class="zone tone-${z.tone}" data-zone="${z.id}" style="left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px">
         <header>
-          <div class="z-tx"><h3>${esc(z.label)}</h3><p>${esc(z.hint)}</p></div>
+          <div class="z-tx"><h3>${z.sign ? icon(z.sign, 'z-sign') : ''}${esc(z.label)}</h3><p>${esc(z.hint)}</p></div>
           <button class="z-add" data-add="${z.id}" title="Neue Notiz in „${esc(z.label)}“ · oder Doppelklick ins Feld">${icon('plus')}<span>Notiz</span></button>
         </header>
       </section>`).join('');
@@ -329,7 +330,7 @@ export function boardScreen(el, ctx) {
     const tt = showTot ? `● ${n.dots}` : '';
     if (tot.textContent !== tt) tot.textContent = tt;
     tot.hidden = !showTot;
-    e.querySelector('.n-minus').hidden = !(canVote(n) && md > 0);
+    e.querySelector('.n-minus').hidden = !canUnvote(n);
   }
 
   function renderNotes() {
@@ -524,9 +525,8 @@ export function boardScreen(el, ctx) {
 
   function dot(id, d) {
     const n = noteOf(id);
-    if (!canVote(n)) return;
+    if (!(d > 0 ? canVote(n) : canUnvote(n))) return;
     if (d > 0 && v.dots.used >= v.dots.budget) { toast('Alle Punkte verteilt. Mit − nimmst du einen zurück.'); return; }
-    if (d < 0 && !n.myDots) return;
     ctx.send({ t: 'dot', id, d });
     // sofort zeigen, der Host bestätigt gleich
     const vn = v.notes.find((x) => x.id === id);
@@ -937,7 +937,7 @@ export function boardScreen(el, ctx) {
   function update(nv) {
     v = nv;
     for (const [id, p] of pending) if (v.ack >= p.seq || Date.now() - p.at > 8000) pending.delete(id);
-    const f = FORMATS[v.formatId];
+    const f = formatOf(v);
     if (f !== fmt) { fmt = f; renderFormat(); fitted = false; }
     const st = f?.steps[v.stepIdx] || null;
     if (st?.key !== stepKey) {

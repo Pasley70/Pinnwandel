@@ -5,6 +5,16 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Entdecken mit Double Diamond:** Eine vierte Rubrik für die Zeit vor den Stories. In elf Schritten vom Problem zur
+  Lösung: sammeln, auf ein Problem einigen, Ideen entwickeln, prüfen, entscheiden. Eine Abstimmung gibt es nur am Ende.
+  Die Moderation startet direkt, das Team wählt hier kein Format.
+
+### Behoben
+- **Zurückspringen verdeckt nichts mehr:** Ging die Moderation in einen stillen Schreibschritt zurück, waren die schon
+  besprochenen Zettel für die anderen wieder verdeckt. Jetzt bleiben sie offen, nur Neues ist verdeckt. Gilt für alle Formate.
+- **Punkte zurücknehmen geht immer:** auch wenn der Zettel inzwischen in einem Feld liegt, das nicht zur Wahl steht.
+
 ## [0.19.0] – 2026-12-24
 
 Eine KI im Raum kann ohne Klicken lesen, warten und schreiben. Hinein kommt sie nur noch mit dem KI-Link eines Menschen.

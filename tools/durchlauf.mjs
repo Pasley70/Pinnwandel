@@ -1,5 +1,5 @@
 // Automatischer Durchlauf: Im Proberaum (public/js/practice.js) wird eine Retro (Start, Stop, Continue) und eine
-// Schätzung (Planning Poker, WSJF, Übergabe) von Anfang bis Ende durchgespielt, ohne Browser. Braucht Node ab Version 20, sonst nichts.
+// Schätzung (Planning Poker, WSJF, Übergabe), dazu ein Double Diamond ohne erfundenes Team, von Anfang bis Ende durchgespielt, ohne Browser. Braucht Node ab Version 20, sonst nichts.
 //
 //   node tools/durchlauf.mjs                 prüft public/js
 //   node tools/durchlauf.mjs --js <ordner>   prüft einen anderen Ordner, z. B. eine absichtlich kaputte Kopie
@@ -106,15 +106,15 @@ writeFileSync(join(tmp, 'js', 'package.json'), '{ "type": "module" }\n');
 const mod = (f) => import(pathToFileURL(join(tmp, 'js', f)).href);
 
 const { openPractice } = await mod('practice.js');
-const { project, AI_INVITERS } = await mod('host.js');
+const { Host, project, AI_INVITERS } = await mod('host.js');
 const { FLOWS, flowOf } = await mod('flows.js');
 const { pokerStats, deckOf, scaleValues, scalesFor, sliceStats, sliceText, resultOrder, handoverCap, guardCount, guardOk, needsCheck, nextOf } = await mod('estimate.js');
 const { estReady } = await mod('ui/estparts.js');
 const { parseCsv, analyze, readList } = await mod('importer.js');
 const { sampleCsv } = await mod('sample.js');
 const { handoverMarkdown, estMarkdown, estCsv } = await mod('export-est.js');
-const { toMarkdown } = await mod('export.js');
-const { sealRoom } = await mod('rooms.js');
+const { toMarkdown, fileName } = await mod('export.js');
+const { sealRoom, loadHosted, forgetHosted } = await mod('rooms.js');
 const { offerAgentApi } = await mod('agent.js');
 const { pack, unpacker } = await mod('parts.js');
 
@@ -1352,10 +1352,131 @@ async function entfernen() {
   }
 }
 
+/* ---------- Entdecken: Double Diamond ---------- */
+
+/** Ohne Proberaum: ein echter Raum mit zwei Leuten und einer KI. Er wird gespeichert, darum räumt der Lauf am Ende auf. */
+async function doubleDiamond() {
+  const line = () => ({ send() {}, close() {}, destroy() {} });
+  const flow = FLOWS.dd, at = (key) => flow.steps.findIndex((x) => x.key === key);
+  let h = new Host({ code: 'DD-TEST', title: 'Registrierung', modName: 'Moderation', kind: 'retro', transport: line() });
+  const mod = h.modPid;
+  const als = async (pid, m) => { h.receive(pid, m); await settle(); };
+  const send = (m) => als(mod, m), gehe = (key) => send({ t: 'goto', i: at(key) });
+  const sicht = (pid) => project(h.state, pid, 0), zettel = (pid, id) => sicht(pid).notes.find((n) => n.id === id);
+  const neu = (pid, id, zone, text) => als(pid, { t: 'note:add', id, x: flow.zones.find((z) => z.id === zone).x + 40, y: 130, zone, az: zone, text });
+  const rein = async (cid, m) => { h.onData(cid, { t: 'join', secret: `geheim-${cid}`, ...m }); await settle(); };
+  try {
+    await schritt('Lobby: Rubrik wechseln, nur passende Formate, Start ohne Abstimmung', async () => {
+      await rein('g1', { pid: 'anna1', name: 'Anna' });
+      await rein('g2', { pid: 'bert1', name: 'Bert' });
+      await send({ t: 'start', f: 'dd' });
+      gleich(h.state.phase, 'lobby', 'Double Diamond startet in der Rubrik Retro');
+      await send({ t: 'kind', k: 'discover' });
+      for (const f of ['ssc', 'poker']) await send({ t: 'start', f });
+      await als('anna1', { t: 'vote', f: 'ssc' });
+      gleich([h.state.kind, h.state.phase, h.state.votes], ['discover', 'lobby', {}], 'Fremde Formate in der Rubrik Entdecken');
+      await als('anna1', { t: 'start', f: 'dd' });
+      gleich(h.state.phase, 'lobby', 'Start durch Teilnehmende');
+      await send({ t: 'start', f: 'dd' });
+      gleich([h.state.phase, h.state.formatId, sicht('anna1').est], ['retro', 'dd', null], 'Start');
+      await send({ t: 'agent' });
+      await rein('g3', { pid: 'robo1', name: 'Robo', ki: h.state.people[mod].ticket });
+      gleich(h.state.people.robo1?.role, 'ai', 'KI im Raum');
+      return '2 Leute, 1 KI';
+    });
+
+    await schritt('Entdecken: fremde Zettel verdeckt, andere Felder zu, KI darf schreiben', async () => {
+      await gehe('discover');
+      await neu('anna1', 'annazettel', 'discover', 'Viele brechen die Registrierung ab');
+      await neu('robo1', 'robozettel', 'discover', 'Liegt es am Pflichtfeld Telefon?');
+      await neu('bert1', 'bertfrueh1', 'develop', 'Login mit einem Klick');
+      ok(!h.state.notes.bertfrueh1, 'Zettel in einem geschlossenen Feld');
+      gleich([zettel('bert1', 'annazettel').ghost, 'text' in zettel('bert1', 'annazettel')], [true, false], 'Annas Zettel für Bert');
+      const i = h.state.stepIdx;
+      await als('robo1', { t: 'goto', i: 5 });
+      gleich(h.state.stepIdx, i, 'KI wechselt den Schritt');
+      return 'still';
+    });
+
+    await schritt('Rücksprung: Offenes bleibt offen, Neues ist wieder verdeckt', async () => {
+      await gehe('sift');
+      gleich([zettel('bert1', 'annazettel').text, zettel('bert1', 'annazettel').by], ['Viele brechen die Registrierung ab', 'Anna'], 'Nach dem Schreiben');
+      await gehe('discover');
+      gleich([zettel('bert1', 'annazettel').text, zettel('bert1', 'annazettel').by], ['Viele brechen die Registrierung ab', 'Anna'], 'Nach dem Rücksprung');
+      await neu('anna1', 'annazwei22', 'discover', 'Am Handy ist es schlimmer');
+      ok(zettel('bert1', 'annazwei22').ghost, 'Neuer Zettel in der zweiten Runde liegt offen');
+      await gehe('discover'); // Klick auf den laufenden Schritt deckt nichts auf
+      ok(zettel('bert1', 'annazwei22').ghost, 'Klick auf den laufenden Schritt deckt auf');
+      return 'beide Runden';
+    });
+
+    await schritt('Definieren ohne Abstimmung, Stapel behält die Zettel', async () => {
+      await gehe('frame');
+      await neu('anna1', 'problemeins', 'define', 'Neue Kunden geben am Handy zu früh auf');
+      await neu('bert1', 'problemzwei', 'define', 'Die Anmeldung fragt zu viel');
+      await gehe('agree');
+      await als('bert1', { t: 'note:move', id: 'problemzwei', onto: 'problemeins' });
+      gleich([h.state.notes.problemzwei.in, h.state.notes.problemzwei.author], ['problemeins', 'bert1'], 'Stapel');
+      await als('bert1', { t: 'dot', id: 'problemeins', d: 1 });
+      gleich(sicht('bert1').dots.used, 0, 'Punkt außerhalb der Abstimmung');
+      return 'Konsens';
+    });
+
+    await schritt('Punkten: nur Ideen, nie die KI, Punkte lassen sich immer zurücknehmen', async () => {
+      await gehe('ideas');
+      await neu('anna1', 'ideegast01', 'develop', 'Kaufen als Gast');
+      await neu('bert1', 'ideekurz01', 'develop', 'Nur E-Mail abfragen');
+      await gehe('vote');
+      for (const id of ['problemeins', 'ideegast01', 'ideegast01', 'ideekurz01', 'ideekurz01']) await als('bert1', { t: 'dot', id, d: 1 });
+      await als('robo1', { t: 'dot', id: 'ideegast01', d: 1 });
+      gleich([h.state.notes.problemeins.dots, h.state.notes.ideegast01.dots, h.state.notes.ideekurz01.dots], [{}, { bert1: 2 }, { bert1: 1 }], 'Punkte');
+      gleich(zettel('anna1', 'ideegast01').dots, null, 'Summe beim Punkten');
+      await gehe('check');
+      await send({ t: 'note:move', id: 'ideegast01', x: flow.zones[3].x + 40, y: 130, az: 'deliver' });
+      await gehe('vote');
+      await als('bert1', { t: 'dot', id: 'ideegast01', d: 1 });
+      gleich(h.state.notes.ideegast01.dots.bert1, 2, 'Neuer Punkt außerhalb von „Entwickeln“');
+      await als('bert1', { t: 'dot', id: 'ideegast01', d: -1 });
+      await als('bert1', { t: 'dot', id: 'ideekurz01', d: 1 });
+      gleich([h.state.notes.ideegast01.dots.bert1, h.state.notes.ideekurz01.dots.bert1], [1, 2], 'Punkt zurückgenommen und neu gesetzt');
+      return 'Budget 3';
+    });
+
+    await schritt('Wiederaufnahme: Raum aus dem Speicher ist derselbe', async () => {
+      h.suspend();
+      h = new Host({ code: 'DD-TEST', transport: line(), restore: loadHosted('DD-TEST') });
+      gleich([h.state.kind, h.state.formatId, h.step().key, Object.keys(h.state.notes).length], ['discover', 'dd', 'vote', 7], 'Nach dem Laden');
+      await gehe('discover');
+      gleich(zettel('bert1', 'annazettel').text, 'Viele brechen die Registrierung ab', 'Rücksprung nach dem Laden');
+      return '7 Zettel';
+    });
+
+    await schritt('Entscheiden, beenden, Ergebnis mit eigenen Wörtern', async () => {
+      await gehe('decide');
+      await send({ t: 'act:add', text: 'Wir testen „Nur E-Mail“, weil es am wenigsten kostet', owner: 'Anna', ref: 'ideekurz01' });
+      await gehe('close');
+      await send({ t: 'end' });
+      const v = sicht(mod), md = toMarkdown(v);
+      for (const t of ['Double Diamond', '## Entscheidungen', '### Definieren', 'Kaufen als Gast (Anna)', 'Bezug: „Nur E-Mail abfragen“']) ok(md.includes(t), `„${t}“ fehlt im Ergebnis`);
+      ok(!/Action|Retro/.test(md), 'Wörter aus der Retro im Ergebnis');
+      ok(fileName(v).startsWith('entdecken-'), `Dateiname ${fileName(v)}`);
+      return fileName(v);
+    });
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  } finally {
+    h.destroy();
+    await advance(1000);
+    forgetHosted('DD-TEST');
+    clock.q.clear();
+  }
+}
+
 /* ---------- Los ---------- */
 
 const LAEUFE = [
   ['Retro · Start, Stop, Continue', () => retro()],
+  ['Entdecken · Double Diamond, mit Rücksprung', () => doubleDiamond()],
   ['Schätzen · Planning Poker · Fibonacci, Karten mit Namen', () => poker({ scale: 'fib', named: true })],
   ['Schätzen · Planning Poker · T-Shirt, anonym aufgedeckt', () => poker({ scale: 'tshirt', named: false })],
   ['Schätzen · Planning Poker · #NoEstimates, passt oder zu groß', () => poker({ scale: 'noest', named: true })],

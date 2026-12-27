@@ -1,8 +1,8 @@
 // Der Raum-Rahmen: Kopfzeile mit Ablauf & Timer, Leute-Leiste, Regie (Moderation), Melden & Reaktionen.
 // Darin wechseln die Ansichten: Lobby → Board → Actions → Abschluss.
 
-import { icon, stageOrder } from '../formats.js';
-import { FLOWS, flowOf, isEst, kindOf } from '../flows.js';
+import { icon, stageOrder, formatsOf, actWords } from '../formats.js';
+import { FLOWS, flowOf, isEst, kindOf, nounOf } from '../flows.js';
 import { METHODS } from '../estimate.js';
 import { esc, avatar, fmtTime, copyText } from '../util.js';
 import { REACTIONS } from '../host.js';
@@ -291,7 +291,7 @@ export class RoomUI {
           <span class="rn">${i < v.stepIdx ? icon('check') : i + 1}</span><span class="rt">${esc(s.title)}</span>${v.isMod ? '</button>' : '</span>'}</li>`;
       }).join('');
     } else {
-      const label = v.phase === 'lobby' ? (isEst(v) ? (v.isMod ? 'Vorbereitung' : `Lobby · Gleich wird ${graded(v) ? 'eingestuft' : 'geschätzt'}`) : 'Lobby · Format wählen') : v.archive ? 'Ergebnis' : 'Beendet';
+      const label = v.phase === 'lobby' ? (isEst(v) ? (v.isMod ? 'Vorbereitung' : `Lobby · Gleich wird ${graded(v) ? 'eingestuft' : 'geschätzt'}`) : formatsOf(v.kind).length > 1 ? 'Lobby · Format wählen' : 'Lobby') : v.archive ? 'Ergebnis' : 'Beendet';
       rail = `<li class="now solo"><span class="rl"><span class="rt">${label}</span></span></li>`;
     }
     if (this.sig.rail !== rail) { this.sig.rail = rail; this.el.rail.innerHTML = rail; }
@@ -433,16 +433,17 @@ export class RoomUI {
     const i = v.stepIdx, st = f.steps[i], next = f.steps[i + 1];
     const parts = v.people.filter((p) => p.role === 'part' && p.online);
     const done = parts.filter((p) => p.done).length;
-    const endLabel = v.kind === 'decide' ? `${METHODS[v.est?.method]?.name || 'Runde'} beenden` : isEst(v) ? 'Schätzung beenden' : 'Retro beenden';
+    const endLabel = `${nounOf(v)} beenden`;
     const extra = isEst(v) && st.type === 'bucket' && st.mode === 'own'
       ? `<div class="rg-row"><button data-rg="deal" class="rg-btn wide">${icon('cards')} Offene Karten neu verteilen</button></div>` : '';
     // Die Statuszeile ist Beiwerk: Scheitert sie, bleiben Timer und Vor/Zurück trotzdem bedienbar.
     let status = '';
+    const words = actWords(f);
     this.guard('status', () => { status = isEst(v) ? estStatus(v, st) : {
       write: `${done}/${parts.length} fertig · ${v.notes.length} Zettel`,
       discuss: `${v.notes.length} Zettel auf dem Board`,
       vote: `${done}/${parts.length} haben alle Punkte gesetzt`,
-      actions: `${v.actions.length} Action${v.actions.length === 1 ? '' : 's'} · Ziel: höchstens 3`,
+      actions: `${v.actions.length} ${v.actions.length === 1 ? words.one : words.many} · Ziel: ${words.goal}`,
       close: `${v.roti.count}/${parts.length} haben bewertet`,
       intro: `${parts.length} ${parts.length === 1 ? 'Person' : 'Leute'} im Raum`,
     }[st.type] || ''; });
@@ -519,7 +520,7 @@ export class RoomUI {
       case 'next': send({ t: 'goto', i: v.stepIdx + 1 }); break;
       case 'back': send({ t: 'goto', i: v.stepIdx - 1 }); break;
       case 'end':
-        if (confirm(`${v.kind === 'decide' ? METHODS[v.est?.method]?.name || 'Runde' : isEst(v) ? 'Schätzung' : 'Retro'} beenden? Danach sehen alle nur noch Ergebnis und Export.\nWeitermachen geht noch, bis du den Raum schließt.`)) send({ t: 'end' });
+        if (confirm(`${nounOf(v)} beenden? Danach sehen alle nur noch Ergebnis und Export.\nWeitermachen geht noch, bis du den Raum schließt.`)) send({ t: 'end' });
         break;
       case 'deal': send({ t: 'e:deal' }); toast('Offene Karten neu verteilt.'); break;
       case 'toggle': send({ t: 'timer', c: 'toggle' }); break;

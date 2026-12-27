@@ -7,8 +7,9 @@ Der Moderations-Browser ist der Raum. Alle anderen verbinden sich per Peer-to-Pe
 Zettel, Namen, Schätzungen und Actions liegen nur in den Browsern der Teilnehmenden.
 
 Ein neuer Raum startet als **Retro**. In der Lobby wählt die Moderation bis zum Start, was im Raum passiert:
-**Retro**, **Schätzen** oder **Ausrichten**. Die Auswahl steht unter dem Raumnamen, nur für die Moderation. Dort sieht sie zu jeder Rubrik die Methoden. Die Rubriken stehen an einer Stelle: `KINDS` in
-`public/js/flows.js`. Welche Methode wohin gehört, sagt `kind` am Eintrag in `METHODS`.
+**Retro**, **Schätzen**, **Ausrichten** oder **Entdecken**. Die Auswahl steht unter dem Raumnamen, nur für die Moderation. Dort sieht sie zu jeder Rubrik die Methoden. Die Rubriken stehen an einer Stelle: `KINDS` in
+`public/js/flows.js`. Welche Methode wohin gehört, sagt `kind` am Eintrag in `METHODS` oder `FORMATS`. Die Ablaufart
+(`flow`) sagt, ob die Rubrik auf dem Board läuft oder Item für Item am Tisch.
 
 Der Name steht an einer Stelle: `APP_NAME` in `public/js/config.js`, der Kurzname für interne Kennungen
 (Peer-ID, `localStorage`) daneben als `NS`. Browser-Daten unter den früheren Namen (`retromat:…`,
@@ -47,6 +48,7 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
     das wichtigste Epic auf Vorarbeit eines anderen Teams. Eigene Items gehen auch: Beispiele entfernen, Export laden.
     Das Team schätzt sie mit erfundenen Werten.
   - *Ausrichten:* Wert-Check und Übergabe laufen am selben Tisch wie Planning Poker. Geübt wird deshalb dort.
+  - *Entdecken:* hat noch keinen Proberaum. Das Board funktioniert wie in der Retro.
   - Die Regie führt wie im echten Raum. Dazu kommt ein Satz „Probier mal“, der sich nach dem Stand richtet.
   - Kein Netz, kein Code, niemand kann hinein, und nichts wird gespeichert. Neu laden beginnt von vorn.
   - *Mit eigenem KI-Agenten:* „Meine KI dazuholen“ (in der Lobby und in der Leute-Liste) öffnet den Raum fürs Netz
@@ -101,8 +103,12 @@ Browser spielen Töne erst nach einem Klick im Raum ab. Nach dem Neuladen also e
 Texte und Abläufe angelehnt an
 [Meine 5 Lieblings-Retrospektiven](https://www.scrum.org/resources/blog/meine-5-lieblings-retrospektiven-und-wie-du-dich-als-scrum-master-verbesserst) (Scrum.org).
 
-Formate sind reine Daten in `public/js/formats.js`: Felder, Schritte, Spielregeln, `about` (für alle),
+Formate sind reine Daten in `public/js/formats.js`: Rubrik (`kind`), Felder, Schritte, Spielregeln, `about` (für alle),
 `modTips` (nur Moderation), Regie-Stichworte. Ein neues Format = ein neuer Eintrag.
+Hat eine Rubrik nur ein Format, entfällt die Wahl in der Lobby.
+
+**Zurückspringen:** Über den Ablauf in der Kopfzeile geht es jederzeit zurück. Was schon aufgedeckt war, bleibt für alle
+lesbar. Neue Zettel in einem stillen Schritt sind wieder verdeckt, bis er vorbei ist.
 
 ### Whiteboard
 
@@ -616,6 +622,40 @@ Ausrichten heißt das:
 
 ---
 
+## Entdecken
+
+Schätzen und Ausrichten brauchen Items. Entdecken kommt davor: Welches Problem lösen wir überhaupt? Die Rubrik läuft auf
+demselben Board wie die Retro, mit Zetteln, Stapeln, Bühne und Punkten.
+
+### Double Diamond
+
+Zweimal öffnen (<), zweimal verdichten (>). Der erste Diamant klärt das Problem, der zweite die Lösung. Rund zwei Stunden.
+
+| Schritt | min | Offene Felder | Was passiert |
+|---|---|---|---|
+| Regeln | 5 | – | Thema, Zielgruppe, Regeln |
+| Entdecken | 10 | Entdecken | Still: Beobachtungen, Fragen, Vermutungen |
+| Sichten | 15 | Entdecken | Bühne, stapeln, Lücken als Frage notieren |
+| Problem | 7 | Definieren | Still: Jede:r schreibt einen Satz zum Problem |
+| Einigen | 15 | Entdecken, Definieren | Aus vielen Sätzen wird einer, ohne Abstimmung |
+| Ideen | 10 | Entwickeln | Still: mehrere Ideen |
+| Ausarbeiten | 15 | Entwickeln | Vorstellen, zusammenlegen, weiterdenken |
+| Überprüfen | 15 | Entwickeln, Überprüfen | Befunde und Zweifel zu den Ideen |
+| Punkten | 4 | Entwickeln | 3 Punkte, nur auf Ideen |
+| Entscheiden | 12 | – | Bauen, weiter testen oder verwerfen, mit Grund, Name und Termin |
+| Abschluss | 5 | – | ROTI, Ergebnis sichern |
+
+- **Start:** Es gibt nur ein Format, also wählt das Team nichts. Die Moderation startet, wenn alle da sind.
+- **Kein Wasserfall:** Neue Erkenntnis? Zurückspringen. Alle Zettel bleiben. Schon vergebene Punkte bleiben auch, jede:r kann
+  sie im Schritt „Punkten“ zurücknehmen und neu setzen.
+- **Punkte entscheiden nicht.** Sie zeigen eine Tendenz unter den Ideen. Ob ein Befund stimmt, klärt keine Abstimmung.
+- **Entscheidungen** sind technisch Actions mit eigenen Wörtern (`acts` am Format), auch im Export.
+- **Pause:** Für Interviews oder Prototypen den Raum schließen und später weitermachen, höchstens 7 Tage
+  (siehe [Gespeicherte Räume](#gespeicherte-räume)).
+- **Danach schätzen:** Dafür einen neuen Raum öffnen. Ein Raum läuft mit einer Methode.
+
+---
+
 ## Gestaltung
 
 - Warmes Papier, dunkle Tinte, ein Akzent (Orange). Felder in gedeckten Tönen.
@@ -779,13 +819,13 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/practice.js       Proberaum: erfundenes Team, Drehbuch und „Probier mal“
   js/sample.js         Beispiel-Export im Jira-Format, für Download und „WSJF üben“
   js/net.js            PeerJS + „Nur in diesem Browser“, Etappen und Fristen beim Verbinden, STUN/TURN
-  js/formats.js        Retro-Formate, Felder, Icons, Illustrationen
+  js/formats.js        Formate für das Board (Retro, Double Diamond), Felder, Icons, Illustrationen
   js/estimate.js       Schätz-Methoden, Skalen, Poker-Auswertung, WSJF
-  js/flows.js          Rubriken (KINDS), Retro-Formate und Methoden unter einem Dach
+  js/flows.js          Rubriken (KINDS), Formate und Methoden unter einem Dach
   js/dor.js            DoR lesen (MD/TXT/JSON), Reifegrad berechnen, Vorlage für Agenten
   js/importer.js       Jira-Import: CSV, XLSX, Jira-„Excel“, Einfügen, Spalten erkennen
   js/layout.js         Wachsende Felder: Größen, Verschiebung, Umrechnung Grundraster ↔ Board
-  js/export.js         Retro-Ergebnis als Markdown, HTML (Confluence) und HTML-Datei
+  js/export.js         Ergebnis vom Board (Retro, Entdecken) als Markdown, HTML (Confluence) und HTML-Datei
   js/export-est.js     Schätz-Ergebnis als Markdown, HTML, HTML-Datei, CSV
   js/ui/*.js           Startseite, Lobby, Board, Actions, Abschluss, Raum-Rahmen
   js/ui/chat.js        Chat in der Seitenleiste, Sprung zur Stelle

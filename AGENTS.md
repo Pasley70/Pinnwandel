@@ -7,7 +7,7 @@ Fehlt dir etwas: frag, statt zu raten. Musste ein Mensch etwas zweimal erklären
 
 ## Worum es geht
 
-Pinnwandel ist ein Werkzeug für Retros und Schätzungen im Team: kostenlos, ohne Konto, ohne KI im Produkt,
+Pinnwandel ist ein Werkzeug für Retros, Schätzungen und das gemeinsame Entdecken von Problemen im Team: kostenlos, ohne Konto, ohne KI im Produkt,
 datensparsam, leicht selbst zu betreiben. Es bleibt bewusst klein. Eine neue Funktion braucht einen Anlass aus der
 Nutzung, nicht nur eine gute Idee.
 
@@ -26,7 +26,7 @@ Nutzung, nicht nur eine gute Idee.
 
 - `python3 tools/check.py` – Zugangsdaten, Importe, JavaScript-Syntax, Prüfsumme von PeerJS, alte Namen, Durchlauf.
   Muss grün sein.
-- `node tools/durchlauf.mjs` – spielt Retro, Planning Poker, WSJF und Übergabe im Proberaum ohne Browser durch (Node ab 20).
+- `node tools/durchlauf.mjs` – spielt Retro, Planning Poker, WSJF und Übergabe im Proberaum, dazu einen Double Diamond ohne Browser durch (Node ab 20).
   Neue Abläufe bekommen hier einen Lauf.
 - Was im Browser sichtbar ist, im Browser ansehen: Desktop und 375 px breit.
 - Safari prüft ein Mensch im echten Safari. Ein grüner Lauf in einer anderen WebKit-Umgebung beweist dort nichts.
@@ -50,6 +50,8 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 |---|---|
 | Zettel, Notizen und Actions tragen den Namen der Person, auch im Export. Beim stillen Schreiben noch nicht. | Wer etwas Konkretes sagt, bekommt Rückfragen und Feedback. Wer das nicht möchte, schreibt nichts. |
 | Räume, die noch mit anonymen Zetteln angelegt wurden, bleiben anonym (`names` fehlt im Raumzustand). | Dort wurde unter einem anderen Versprechen geschrieben. |
+| Was einmal aufgedeckt war, bleibt offen, auch wenn die Moderation in einen stillen Schritt zurückspringt. Nur Neues ist dort verdeckt. | Gelesen ist gelesen. Zurückspringen gehört zur Arbeit. |
+| Double Diamond: Auf das Problem einigt sich das Team ohne Abstimmung. Gepunktet wird einmal, am Ende, nur auf Ideen. | Eine Mehrheit macht einen Befund nicht wahr. |
 | Punkte, ROTI und Confidence Vote bleiben geheim. | Das sind Stimmen, keine Beiträge. |
 | Eine KI im Raum hat eine eigene Rolle (`ai`) und ist überall gekennzeichnet. Sie chattet, schreibt Notizen und meldet sich, sonst nichts. | Alle wissen, wer spricht. Entscheiden tun Menschen. |
 | Eine KI kommt über den persönlichen KI-Link eines Menschen dazu, eine pro Person. Fürs Erste hat ihn nur die Moderation. Der Weg für Teilnehmende ist fertig und bleibt im Code (`AI_INVITERS` in `host.js`). Das Badge „KI“ zeigt auf Klick, von wem. Bei der Anmeldung gibt es dafür weder Häkchen noch Pflichtfeld. | Ein Mensch bürgt für seine KI. Der Raum weiß, wessen Link es war, niemand muss es eintippen. Im Link steht ein geheimer Schlüssel, nie die ID: Die kennen alle im Raum. |
@@ -81,7 +83,7 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 - Peer-to-Peer über WebRTC. Der Browser der Moderation hält den Zustand und schickt jeder Person nur, was sie sehen
   darf (`project` in `host.js`, `projectEst` in `host-est.js`).
 - Methoden und Formate sind Daten: `METHODS` in `public/js/estimate.js`, `FORMATS` in `public/js/formats.js`.
-  Die Rubriken (Retro, Schätzen, Ausrichten) stehen in `KINDS` in `public/js/flows.js`.
+  Die Rubriken (Retro, Schätzen, Ausrichten, Entdecken) stehen in `KINDS` in `public/js/flows.js`.
 - Mehr in `docs/HANDBUCH.md`.
 
 ### Modular in kleinen Schritten
