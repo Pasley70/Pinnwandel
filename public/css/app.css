@@ -1220,9 +1220,9 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .m-line .lvl { vertical-align: 1px; }
 .mcards.solo { grid-template-columns: 1fr; }
 /* Freier Platz in einer Rubrik mit weniger als vier Methoden: gestrichelt, ohne Versprechen, nicht klickbar. */
-.mc-free { display: grid; place-items: center; min-height: 260px; padding: 20px; border: 1.5px dashed var(--line-2); border-radius: 24px; color: var(--ink-3); font-size: 13px; font-weight: 600; text-align: center; }
-.mc-free span { opacity: .8; }
-.fc-name .fc-new { vertical-align: 3px; margin-left: 4px; }
+.mc-soon { display: grid; place-content: center; justify-items: center; gap: 8px; min-height: 260px; padding: 20px; border: 1.5px dashed var(--line-2); border-radius: 24px; color: var(--ink-3); font-size: 13px; font-weight: 600; text-align: center; }
+.mc-soon b { font-family: var(--display); font-size: clamp(18px, 1.7vw, 22px); font-weight: 750; letter-spacing: -.02em; line-height: 1.1; color: var(--ink-2); }
+.fc-name .fc-new { vertical-align: 3px; }
 .fc-new { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
 /* Stufen der Übergabe: Liste in Lobby und Regeln, Vorschau in den Einstellungen */
 .lv-h { margin-top: 10px; font-family: var(--font); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
@@ -1702,7 +1702,7 @@ body > .ef-ghost { position: fixed; top: 0; z-index: 200; margin: 0; list-style:
 
 @media (max-width: 1240px) {
   .mcards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mcard, .mc-free { min-height: 0; }
+  .mcard, .mc-soon { min-height: 0; }
 }
 @media (max-width: 960px) {
   .pk { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
@@ -1726,7 +1726,7 @@ body > .ef-ghost { position: fixed; top: 0; z-index: 200; margin: 0; list-style:
   .m-line [data-cards], .pr-set.folded [data-setopen] { margin-left: auto; }
   :is(.m-line, .pr-set.folded) .set-sum { order: 1; flex: 0 0 100%; }
   .m-line .fc-how { order: 2; }
-  .mc-free { display: none; } /* untereinander wäre es nur leerer Platz */
+  .mc-soon { display: flex; justify-content: space-between; align-items: center; padding: 16px; }
   .er-levels .lv-list, .gd-list { grid-template-columns: 1fr; }
   .ib-row { grid-template-columns: 1fr; gap: 4px; }
   .ib-l { padding-top: 0; }

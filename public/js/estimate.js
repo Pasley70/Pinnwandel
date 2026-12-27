@@ -501,7 +501,7 @@ const USES_SCALE = ['poker', 'bucket'];
 
 export const METHODS = {
   poker: {
-    id: 'poker', name: 'Planning Poker', short: 'Poker', level: 1, levelLabel: 'Einfach', scope: 'Stories', pace: '≈ 3 min pro Item',
+    id: 'poker', name: 'Planning Poker', level: 1, levelLabel: 'Einfach', scope: 'Stories', pace: '≈ 3 min pro Item',
     tagline: 'Alle wählen geheim, alle decken gleichzeitig auf. Wer weit weg liegt, erzählt.',
     about: 'Ein Item nach dem anderen. Erst verstehen, dann wählt jede:r still eine Karte. Gemeinsam aufdecken. Die Ausreißer erklären, dann Runde wiederholen – bis wir nah beieinander sind.',
     rules: ['Erst verstehen, dann schätzen. Fragen vor der ersten Runde.', 'Jede:r wählt geheim. Aufgedeckt wird gemeinsam.', 'Wir schätzen relativ: Größe im Vergleich, nicht Stunden.', 'Ausreißer zuerst: höchste und niedrigste Karte erklären.', 'Nie den Durchschnitt nehmen. Lieber Runde wiederholen.'],
@@ -518,7 +518,7 @@ export const METHODS = {
   },
 
   bucket: {
-    id: 'bucket', name: 'Bucket System', short: 'Bucket', alias: 'Magic Estimation', level: 2, levelLabel: 'Mittel', scope: 'Viele Items', pace: '≈ 20–100 Items/h',
+    id: 'bucket', name: 'Bucket System', alias: 'Magic Estimation', level: 2, levelLabel: 'Mittel', scope: 'Viele Items', pace: '≈ 20–100 Items/h',
     tagline: 'Viele Items in kurzer Zeit. Still sortieren, nur über Strittiges reden.',
     about: 'Karten wandern in Eimer: größer, kleiner, gleich? Erst legen wir gemeinsam Anker – das Team sagt wohin, die Moderation legt. Dann bekommt jede:r Karten mit dem eigenen Namen und sortiert sie still ein. Beim Gegenprüfen darf jede:r jede Karte verschieben. Was hin- und herwandert, bekommt ein ⚑ und wird besprochen.',
     rules: ['Wir vergleichen: größer, kleiner oder gleich?', 'Anker: Ihr sagt, wohin – die Moderation legt.', 'Dann legt jede:r still die Karten mit dem eigenen Namen.', 'Danach darf jede:r jede Karte verschieben – still.', 'Was hin- und herwandert, bekommt ein ⚑ und wird besprochen.'],
@@ -586,7 +586,7 @@ export const METHODS = {
 
   // Nicht „Wie groß?“, sondern „Wie viel trauen wir einem Agenten zu?“. Karten: LEVELS, dazu Leitplanken (GUARDS) und Steckbrief (BRIEF).
   handover: {
-    id: 'handover', kind: 'decide', name: 'Übergabe', alias: 'Was geben wir an Agenten ab?', level: 2, levelLabel: 'Mittel', scope: 'Stories & Epics', pace: '≈ 4 min pro Item', fresh: true,
+    id: 'handover', kind: 'decide', name: 'Agenten-Übergabe', alias: 'Was geben wir an Agenten ab?', level: 2, levelLabel: 'Mittel', scope: 'Stories & Epics', pace: '≈ 4 min pro Item', fresh: true,
     cards: LEVELS, cardsLabel: 'Stufen', extras: ['unsure', 'oneway', 'coffee'],
     special: { k: 'oneway', long: `Lässt sich nicht zurückdrehen. Dann höchstens Stufe ${ONEWAY_MAX}.` },
     brief: { name: 'Steckbrief', fields: BRIEF, icon: 'hand', need: { k: 'check', from: CHECK_FROM, miss: 'ohne Prüfweg' },

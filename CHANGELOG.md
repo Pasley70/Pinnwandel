@@ -23,8 +23,11 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 - **Schnittstelle für die KI:** liest Kartentypen, Quellen, Bezüge und Prüfstatus und kann die ersten drei an neue Zettel schreiben.
 
 ### Geändert
-- **Methodenwahl überall gleich:** Karte wählen, einstellen, starten. Jeder Reiter nennt seine Methoden, auch am Handy. Sobald Items geladen
+- **Methodenwahl überall gleich:** Karte wählen, einstellen, starten. Sobald Items geladen
   sind, schrumpfen die Karten auf eine Zeile.
+- **Rubriken neu geordnet:** Entdecken, Ausrichten, Schätzen, Reflektieren (bisher Retro), jede mit einer Zeile, worum es geht.
+  Discovery Sprint, AI Hackathon und User Story Mapping stehen gestrichelt mit „folgt“ da. Double Diamond ist als Beta markiert.
+- Die Übergabe heißt jetzt „Agenten-Übergabe“.
 - Der Timer-Knopf in der Regie heißt „Anhalten“ statt „Pause“. Oben steht dann „steht“.
 - Neue Zettel halten Abstand zu hohen Nachbarn und verdecken deren Namen nicht mehr.
 

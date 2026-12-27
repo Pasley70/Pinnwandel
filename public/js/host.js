@@ -5,7 +5,7 @@
 import { BREAK_MIN, addBreaks } from './breaks.js';
 import { FORMATS, NOTE_W, zoneAt, zoneOf, formatsOf, isFrozen } from './formats.js';
 import { METHODS, methodKind, firstMethod } from './estimate.js';
-import { FLOWS, KINDS, estKind, fitsKind } from './flows.js';
+import { FLOWS, KINDS, estKind, fitsKind, roundName } from './flows.js';
 import { overlapZone } from './layout.js';
 import { uid, clamp, debounce, hash, NAME_MAX } from './util.js';
 import { freshEst, applyEst, deal, enterStep, startEst, estDone, projectEst } from './host-est.js';
@@ -47,7 +47,7 @@ function fresh(code, title, modName, kind, practice) {
   const modPid = 'm' + uid(8);
   kind = KINDS[kind] ? kind : 'retro';
   return {
-    v: 1, code, rid: newRoomId(), title: clean(title, 60) || KINDS[kind].name, createdAt: Date.now(), touchedAt: Date.now(), modPid,
+    v: 1, code, rid: newRoomId(), title: clean(title, 60) || roundName(kind), createdAt: Date.now(), touchedAt: Date.now(), modPid,
     kind, // Rubrik aus KINDS (flows.js)
     practice: practice ? { flow: practice, say: '' } : null, // Proberaum (practice.js): festes Format, wird nie gespeichert
     names: true, // Beiträge tragen Namen. Fehlt das (Räume von früher), bleiben sie anonym: So wurde dort geschrieben.

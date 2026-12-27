@@ -152,7 +152,7 @@ const arrow = (x, y) => `<svg class="deco" data-x="${x}" data-y="${y}" data-s="3
 
 export const FORMATS = {
   ssc: {
-    id: 'ssc', kind: 'retro', name: 'Start, Stop, Continue', short: 'Start, Stop', level: 1, levelLabel: 'Einfach', minutes: 45,
+    id: 'ssc', kind: 'retro', name: 'Start, Stop, Continue', level: 1, levelLabel: 'Einfach', minutes: 45,
     tagline: 'Der Klassiker. Wie Filterkaffee: unspektakulär, wirkt aber.',
     about: 'Drei Fragen: Was fangen wir an? Was lassen wir? Was behalten wir? Schnell erklärt, schnell bei Ergebnissen.',
     rules: ['Eine Idee pro Zettel.', 'Kurz, konkret, ehrlich.', 'Über Dinge reden, nicht über Personen.', 'Nach dem Schreiben steht dein Name am Zettel.'],
@@ -175,7 +175,7 @@ export const FORMATS = {
   },
 
   wwj: {
-    id: 'wwj', kind: 'retro', name: 'Was, warum, und jetzt?', short: 'Was, warum', level: 2, levelLabel: 'Mittel', minutes: 70,
+    id: 'wwj', kind: 'retro', name: 'Was, warum, und jetzt?', level: 2, levelLabel: 'Mittel', minutes: 70,
     tagline: 'Erst Fakten, dann Bedeutung, dann Taten. Schön der Reihe nach.',
     about: 'Drei Fragen, strikt nacheinander: Was ist passiert? Warum war das wichtig? Und was tun wir jetzt? So schauen wir unter die Oberfläche.',
     rules: ['Erst Fakten. Deuten kommt später.', 'Eine Beobachtung pro Zettel.', 'Gleiches wird gestapelt.', 'Nach dem Schreiben steht dein Name am Zettel.'],
@@ -228,7 +228,7 @@ export const FORMATS = {
 
   // Bis zur Problemdefinition der erste Diamant, danach der zweite. Rücksprünge sind Teil der Methode.
   dd: {
-    id: 'dd', kind: 'discover', name: 'Double Diamond', level: 3, levelLabel: 'Anspruchsvoll', minutes: 155,
+    id: 'dd', kind: 'discover', name: 'Double Diamond', beta: true, level: 3, levelLabel: 'Anspruchsvoll', minutes: 155,
     tagline: 'Erst das richtige Problem finden. Dann die richtige Lösung.',
     about: 'Zweimal öffnen, zweimal verdichten: Wir sammeln, was wir über ein Problem wissen, und einigen uns auf den Kern. Dann entwickeln wir mehrere Lösungen, prüfen sie und entscheiden.',
     rules: ['Erst das Problem, dann die Lösung.', 'Sag dazu, was du weißt und was du vermutest.', 'Ein Gedanke pro Zettel.', 'Zurückgehen ist erlaubt. Verwerfen auch.', 'Nach dem Schreiben steht dein Name am Zettel.'],

@@ -2,7 +2,7 @@
 // Ein Auszug (digest), drei Ausgaben: Markdown, HTML zum Einfügen (Confluence), HTML-Datei.
 
 import { formatOf, actWords } from './formats.js';
-import { kindOf } from './flows.js';
+import { roundName } from './flows.js';
 import { stacks } from './stacks.js';
 import { cardLine } from './cards.js';
 import { orderOf } from './briefing.js';
@@ -130,7 +130,7 @@ export function toHtmlFile(v) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(v.title)} · ${esc(kindOf(v.kind).name)}</title>
+<title>${esc(v.title)} · ${esc(roundName(v.kind))}</title>
 <style>
   body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1C1F26; max-width: 820px; margin: 48px auto; padding: 0 24px; }
   h1 { font-size: 34px; letter-spacing: -.02em; margin: 0 0 4px; }
@@ -153,5 +153,5 @@ ${toHtml(v)}
 
 // Lokales Datum (nicht UTC), passend zum Datum im Dokument
 const isoDay = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const slug = (v) => `${kindOf(v.kind).name.toLowerCase()}-${isoDay(v.createdAt)}-${String(v.title).toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'ergebnis'}`;
+const slug = (v) => `${roundName(v.kind).toLowerCase()}-${isoDay(v.createdAt)}-${String(v.title).toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'ergebnis'}`;
 export const fileName = (v, ext = 'md') => `${slug(v)}.${ext}`;

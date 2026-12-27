@@ -107,8 +107,8 @@ const mod = (f) => import(pathToFileURL(join(tmp, 'js', f)).href);
 
 const { openPractice } = await mod('practice.js');
 const { Host, project, AI_INVITERS } = await mod('host.js');
-const { FLOWS, flowOf } = await mod('flows.js');
-const { pokerStats, deckOf, scaleValues, scalesFor, sliceStats, sliceText, resultOrder, handoverCap, guardCount, guardOk, needsCheck, nextOf } = await mod('estimate.js');
+const { FLOWS, flowOf, KINDS, KIND_ORDER, idsOf } = await mod('flows.js');
+const { pokerStats, deckOf, scaleValues, scalesFor, SCALES, sliceStats, sliceText, resultOrder, handoverCap, guardCount, guardOk, needsCheck, nextOf } = await mod('estimate.js');
 const { estReady } = await mod('ui/estparts.js');
 const { parseCsv, analyze, readList } = await mod('importer.js');
 const { sampleCsv } = await mod('sample.js');
@@ -1369,6 +1369,16 @@ async function doubleDiamond() {
   const neu = (pid, id, zone, text) => als(pid, { t: 'note:add', id, x: flow.zones.find((z) => z.id === zone).x + 40, y: 130, zone, az: zone, text });
   const rein = async (cid, m) => { h.onData(cid, { t: 'join', secret: `geheim-${cid}`, ...m }); await settle(); };
   try {
+    await schritt('Rubriken: Reihenfolge, Methoden, Skalen mit Namen', async () => {
+      gleich(KIND_ORDER.map((k) => [KINDS[k].name, ...idsOf(k).map((id) => FLOWS[id].name)]), [
+        ['Entdecken', 'Double Diamond'], ['Ausrichten', 'Wert-Check', 'Agenten-Übergabe'],
+        ['Schätzen', 'Planning Poker', 'Bucket System', 'WSJF', 'Reife-Check'],
+        ['Reflektieren', 'Start, Stop, Continue', 'Was, warum, und jetzt?', 'TRIZ'],
+      ], 'Rubriken');
+      ok(KIND_ORDER.every((k) => KINDS[k].claim), 'Rubrik ohne Zeile darunter');
+      ok(['poker', 'bucket'].every((m) => scalesFor(m).every((id) => SCALES[id].short)), 'Skala ohne Kurznamen');
+      return KINDS.discover.soon.join(' und ') + ' folgen';
+    });
     await schritt('Lobby: Moderation legt ein Format fest oder lässt das Team wählen', async () => {
       await rein('g1', { pid: 'anna1', name: 'Anna' });
       await rein('g2', { pid: 'bert1', name: 'Bert' });

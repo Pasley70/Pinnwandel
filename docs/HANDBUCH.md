@@ -6,8 +6,18 @@ Eine eigene Instanz einrichten, konfigurieren und ausspielen: [Selbst betreiben]
 Der Moderations-Browser ist der Raum. Alle anderen verbinden sich per Peer-to-Peer mit ihm.
 Zettel, Namen, Schätzungen und Actions liegen nur in den Browsern der Teilnehmenden.
 
-Ein neuer Raum startet als **Retro**. In der Lobby wählt die Moderation bis zum Start, was im Raum passiert:
-**Retro**, **Schätzen**, **Ausrichten** oder **Entdecken**. Die Auswahl steht unter dem Raumnamen, nur für die Moderation. Jeder Reiter nennt seine Methoden (`short` oder `name`).
+Ein neuer Raum startet mit **Reflektieren**, also als Retro. In der Lobby wählt die Moderation bis zum Start, was im Raum passiert:
+
+| Rubrik | Worum es geht | Methoden |
+|---|---|---|
+| **Entdecken** | Probleme verstehen, Lösungen entwickeln | Double Diamond (Beta) · *Discovery Sprint, AI Hackathon, User Story Mapping folgen* |
+| **Ausrichten** | Wert erkennen, Entscheidungen treffen | Wert-Check · Agenten-Übergabe |
+| **Schätzen** | Aufwand verstehen, Arbeit priorisieren | Planning Poker · Bucket System · WSJF · Reife-Check |
+| **Reflektieren** | Zurückschauen und besser werden | Start, Stop, Continue · Was, warum, und jetzt? · TRIZ |
+
+Die Auswahl steht unter dem Raumnamen, nur für die Moderation. Was noch folgt, ist gestrichelt und nicht wählbar (`soon` an der Rubrik).
+Die Runde heißt beim Reflektieren weiter „Retro“, auch in Dateinamen (`noun`).
+
 Überall gilt: Karte wählen, einstellen, starten. Bei der Retro ist „Team wählt selbst“ vorausgewählt. Die Rubriken stehen an einer Stelle: `KINDS` in
 `public/js/flows.js`. Welche Methode wohin gehört, sagt `kind` am Eintrag in `METHODS` oder `FORMATS`. Die Ablaufart
 (`flow`) sagt, ob die Rubrik auf dem Board läuft oder Item für Item am Tisch.
@@ -497,18 +507,15 @@ Poker, nur die Karten sind andere: Stufen mit Namen statt Story Points.
 | | Methode | Frage | Für | Tempo |
 |---|---|---|---|---|
 | ●○○ | **Wert-Check** (neu) | Woher wissen wir, dass es gebraucht wird? | Ideen & Epics | ≈ 3 min pro Item |
-| ●●○ | **Übergabe** (neu) | Was geben wir an Agenten ab? | Stories & Epics | ≈ 4 min pro Item |
+| ●●○ | **Agenten-Übergabe** (neu) | Was geben wir an Agenten ab? | Stories & Epics | ≈ 4 min pro Item |
 
 Beide laufen in drei Schritten: Regeln · Einstufen (pro Item) · Abschluss. Gut hintereinander: erst der Wert-Check
 (Lohnt es sich?), dann die Übergabe (Wer macht es?).
 
-In der Vorbereitung liegen die zwei Karten in einer Reihe, die freien Plätze daneben sind gestrichelt. Dort kommt
-etwas dazu, wenn es aus der Nutzung einen Anlass gibt, nicht vorher.
-
 Die Übergabe ist mit Delegation Poker aus Management 3.0 verwandt. Dort klärt ein Team mit sieben Stufen, wie viel
 Entscheidung bei wem liegt. Die Übergabe stellt eine ähnliche Frage zwischen Team und Agent, mit fünf eigenen Stufen.
 
-### Übergabe: Was geben wir an Agenten ab?
+### Agenten-Übergabe: Was geben wir an Agenten ab?
 
 Neu und bewusst anders: Wenn Agenten Code in Stunden schreiben, lohnt es kaum noch, Aufwand zu schätzen. Knapp sind dann
 Kontext und die Menschen, die prüfen, entscheiden und verantworten. Die Übergabe fragt deshalb Item für Item:
@@ -1057,6 +1064,26 @@ Vorgemerkt (Methoden):
   - Name offen. Nicht mit „Wert“ beginnen, sonst Verwechslung mit dem Wert-Check.
 
   Nur mit Anlass aus der Nutzung.
+
+- **User Story Mapping** (nach Jeff Patton, in „Entdecken“ schon als „folgt“ zu sehen). Oben steht der Prozess aus Sicht
+  der Nutzer:innen, Schritt für Schritt: das Rückgrat („Backbone“). Seine Spalten legt das Team selbst fest. Darunter
+  hängen die Stories, das Wichtigste oben. So werden Zusammenhänge, Abhängigkeiten und Lücken sichtbar.
+  - Wie bei Patton: Das Rückgrat trägt die großen Schritte, dort stecken auch die Epics. Eine waagerechte Bahn ist ein
+    Release. Die oberste enthält das Wenige, mit dem der ganze Weg einmal funktioniert.
+  - Verworfen: eine Bahn pro Epic. Dann zeigt die Höhe nicht mehr, was zuerst kommt.
+  - Vorher nötig: Felder, die das Team im Raum anlegt, benennt und verschiebt. Heute stehen sie fest im Format.
+  - Aufwand noch nicht geschätzt.
+
+Vorgemerkt (Methoden verketten):
+
+- **Von Raum zu Raum:** Das Ergebnis einer Methode wird zum Anfang der nächsten. Beispiel: Raum A sammelt Stories mit User
+  Story Mapping, Raum B schätzt sie mit Planning Poker.
+- **Ohne neue Mechanik:** Stories in Raum A exportieren, in Raum B importieren. Die Vorbereitung nimmt heute schon CSV und
+  eine eingefügte Liste, ein Item pro Zeile. Nötig wäre nur ein passender Export der Story Map.
+- **Als Idee, mit Mechanik:** Die Kette merkt sich, woher etwas kommt. An der Story stünde dann, aus welchem Raum und
+  welchem Schritt sie stammt und was dort besprochen wurde. So entsteht mit der Zeit ein Kontext. Offen ist, wo er
+  liegt: Räume verfallen nach 7 Tagen, und es gibt keinen Server. Naheliegend ist eine Datei, die das Team selbst behält.
+- Ein Raum läuft weiter mit einer Methode.
 
 Vorgemerkt (Verbindung):
 

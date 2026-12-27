@@ -315,14 +315,13 @@ export function prepScreen(el, ctx) {
     const e = v.est;
     let html, fold = false;
     if (v.isMod) {
-      // Nur die Methoden der Rubrik. Ist die Reihe nicht voll, halten gestrichelte Plätze sie frei.
+      // Nur die Methoden der Rubrik. Was noch folgt (soon), steht gestrichelt dahinter.
       const ids = methodsOf(v.kind);
-      const free = (4 - (ids.length % 4)) % 4;
       // Liegen Items bereit, zählt die Methode nur noch als Zeile. „Ändern“ holt die Karten zurück.
       fold = !!e.items.length && !cardsOpen;
       const m = METHODS[e.method];
       html = fold ? `<div class="panel-head"><h2>${esc(m.name)}</h2><span class="muted set-sum">${levelDots(m)} · ${esc(m.scope)} · ${esc(m.pace)}</span>${howButton(e.method)}${v.practice ? '' : '<button class="btn sm" data-cards aria-expanded="false">Ändern</button>'}</div>`
-        : methodCards(ids, { on: e.method, off: (id) => !!v.practice && v.practice.flow !== id, free }); // Proberaum: nur die geübte Methode
+        : methodCards(ids, { on: e.method, off: (id) => !!v.practice && v.practice.flow !== id, soon: v.practice ? [] : KINDS[v.kind].soon }); // Proberaum: nur die geübte Methode
     } else {
       const m = methodFor(e);
       html = `<div class="card msolo">

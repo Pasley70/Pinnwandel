@@ -2,7 +2,7 @@
 // Die Moderation legt ein Format fest oder lässt das Team abstimmen (v.pick). Bei nur einem Format gibt es nichts zu wählen.
 
 import { FORMATS, TEAM_PICK, formatsOf, icon, levelDots } from '../formats.js';
-import { FLOWS, KINDS, KIND_ORDER, kindOf, idsOf, fixedPick } from '../flows.js';
+import { FLOWS, KINDS, KIND_ORDER, kindOf, fixedPick } from '../flows.js';
 import { esc, avatar, copyText } from '../util.js';
 import { toast, aiTagBtn, kickBtn, agentInvite } from './common.js';
 import { howButton, openAbout } from './about.js';
@@ -75,7 +75,7 @@ export function lobbyScreen(el, ctx) {
     box.classList.toggle('flip', !!tally && !prev?.votes?.tally);
     box.classList.toggle('solo', solo && !pickable);
     if (pickable) {
-      box.innerHTML = methodCards(ids, { on: fixed, off: (id) => !!v.practice && id !== fixed, team: ids.length > 1 });
+      box.innerHTML = methodCards(ids, { on: fixed, off: (id) => !!v.practice && id !== fixed, team: ids.length > 1, soon: v.practice ? [] : kindOf(v.kind).soon });
       if (had !== undefined) box.querySelector(`[data-method="${had}"]`)?.focus({ preventScroll: true });
       return;
     }
@@ -88,7 +88,7 @@ export function lobbyScreen(el, ctx) {
       const inner = `
         <span class="fc-top">${levelDots(f)}<span class="fc-min">≈ ${f.minutes} min</span></span>
         <span class="fc-art">${f.art}</span>
-        <span class="fc-name">${esc(f.name)}</span>
+        <span class="fc-name">${cardName(f.name)}</span>
         <span class="fc-tag">${esc(f.tagline)}</span>
         ${tally ? `<span class="fc-res">
             <span class="fc-num"><b>${n}</b> ${n === 1 ? 'Stimme' : 'Stimmen'}${win ? ' <em>Favorit</em>' : tie ? ' <em>Gleichstand</em>' : ''}</span>
@@ -156,23 +156,26 @@ export function lobbyScreen(el, ctx) {
 
 /** Umschalter zwischen den Rubriken (nur Moderation, nur in der Lobby). */
 export const kindSwitch = (kind) => `<div class="seg kind-sw" role="group" aria-label="Was machen wir?">${KIND_ORDER.map((id) =>
-  `<button data-room-kind="${id}" class="${id === kind ? 'on' : ''}" aria-pressed="${id === kind}">${icon(KINDS[id].icon)}<span class="ks-name">${KINDS[id].name}</span><span class="ks-sub">${idsOf(id).map((f) => esc(FLOWS[f].short || FLOWS[f].name).replaceAll(' ', '\u00A0')).join('\u00A0· ')}</span></button>`).join('')}</div>`;
+  `<button data-room-kind="${id}" class="${id === kind ? 'on' : ''}" aria-pressed="${id === kind}">${icon(KINDS[id].icon)}<span class="ks-name">${KINDS[id].name}</span><span class="ks-sub">${esc(KINDS[id].claim)}</span></button>`).join('')}</div>`;
 
-/** Karten zum Auswählen (nur Moderation), gleich für alle Rubriken. team: dazu „Team wählt selbst“, on = null heißt: das ist gewählt. */
-export function methodCards(ids, { on, off = () => false, team = false, free = 0 }) {
+/** Name auf einer schmalen Karte: darf nach dem Bindestrich umbrechen. Safari tut das vor Umlauten nicht von selbst. */
+const cardName = (s) => esc(s).replaceAll('-', '-<wbr>');
+
+/** Karten zum Auswählen (nur Moderation), gleich für alle Rubriken. team: dazu „Team wählt selbst“, on = null heißt: das ist gewählt. soon: Namen, die noch folgen. */
+export function methodCards(ids, { on, off = () => false, team = false, soon = [] }) {
   const card = (id, m, top, i) => {
     const sel = (on || '') === id, no = id && off(id);
     return `<div class="mc" style="--i:${i}"><button class="fcard mcard${sel ? ' chosen' : ''}${no ? ' off' : ''}" data-method="${id}" aria-pressed="${sel}" ${no ? 'disabled title="Nicht im Proberaum"' : ''}>
       <span class="fc-top">${top}</span>
       <span class="fc-art">${m.art}</span>
-      <span class="fc-name">${esc(m.name)}${m.fresh ? ' <span class="fc-new">Neu</span>' : ''}${m.alias && id === 'bucket' ? `<small>oder ${esc(m.alias)}</small>` : ''}</span>
+      <span class="fc-name">${cardName(m.name)}${m.beta || m.fresh ? ` <span class="fc-new">${m.beta ? 'Beta' : 'Neu'}</span>` : ''}${m.alias && id === 'bucket' ? `<small>oder ${esc(m.alias)}</small>` : ''}</span>
       <span class="fc-tag">${esc(m.tagline)}</span>
       ${sel ? `<span class="fc-badge">${icon('check')} Gewählt</span>` : ''}
     </button>${id ? howButton(id) : ''}</div>`;
   };
   return (team ? card('', TEAM_PICK, `<span class="lvl">${icon('users')}</span><span class="fc-min">Abstimmung</span>`, 0) : '')
     + ids.map((id, i) => card(id, FLOWS[id], `${levelDots(FLOWS[id])}<span class="fc-min">${FLOWS[id].minutes ? `≈ ${FLOWS[id].minutes} min` : esc(FLOWS[id].scope)}</span>`, i + (team ? 1 : 0))).join('')
-    + Array.from({ length: free }, (_, k) => `<div class="mc mc-free" style="--i:${ids.length + k}" title="Eine neue Methode kommt, wenn es aus der Nutzung einen Anlass gibt."><span>Hier kommt noch etwas.</span></div>`).join('');
+    + soon.map((name, k) => `<div class="mc mc-soon" style="--i:${ids.length + k}"><b>${cardName(name)}</b><span>folgt</span></div>`).join('');
 }
 
 /** „Im Raum“: Wer ist da? tag(p, v) liefert den Zusatz rechts. */

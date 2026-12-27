@@ -12,11 +12,21 @@ ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in 
 
 ## Was es kann
 
-**Retro**
-- Drei Formate: *Start, Stop, Continue* · *Was, warum, und jetzt?* · *TRIZ* – mit Regeln, Timer und Regie für die Moderation
-- Whiteboard mit Zetteln, Stapeln, wachsenden Feldern, Bühne, Punkten, Actions mit Wer & Bis wann
-- **Fokus beim Schreiben:** Man sieht, *dass* andere schreiben, nicht *was*. Danach steht an
-  jedem Zettel, von wem er ist.
+**Entdecken** (neu)
+- **Double Diamond** (Beta) – erst das richtige Problem, dann die richtige Lösung: Beobachtungen sammeln, sich auf ein Problem
+  einigen, Ideen entwickeln, prüfen und mit Begründung entscheiden. Zurückspringen geht jederzeit
+- **Karten** sagen auf Wunsch, was sie sind: Beobachtung, Hypothese oder Evidenz, mit Quelle, Bezügen und Prüfstatus
+- **Anknüpfen** – aus einer Karte eine neue herausziehen. Linien zeigen, worauf sich eine Idee stützt
+- **Auftrag** – Recherche, Bauen oder Testen nach draußen geben und Ergebnisse geprüft zurückholen, per Kopieren und Einfügen
+
+**Ausrichten** (neu)
+- **Wert-Check** – nicht „Wie groß?“, sondern „Woher wissen wir, dass es gebraucht wird?“: Belegstufen von Vermutung
+  bis gemessen, daraus der nächste Schritt (lernen, probieren, bauen, lassen) und je Item eine Wette mit Signal und
+  Termin zum Nachschauen
+- **Agenten-Übergabe** – „Wie viel kann unser Agent hier allein?“: Leitplanken für alle Items, Stufen 0–4, ⚠ für
+  Einbahnstraßen, ein Steckbrief je Item und eine Übergabe-Liste für die eigenen Agenten. Dazu eine DoR-Vorlage für
+  Agenten
+- Gleicher Tisch, gleicher Import, gleiche Ergebnis-Liste wie beim Schätzen
 
 **Schätzen**
 - **Planning Poker** mit Auswertung (Spanne, Ausreißer, Vorschlag – nie der Durchschnitt), auf Wunsch
@@ -26,21 +36,11 @@ ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in 
 - **Reife-Check** gegen die eigene Definition of Ready
 - Jira-Import (CSV, Excel), Ergebnis-Liste mit Strich („Das schaffen wir“)
 
-**Ausrichten** (neu)
-- **Wert-Check** – nicht „Wie groß?“, sondern „Woher wissen wir, dass es gebraucht wird?“: Belegstufen von Vermutung
-  bis gemessen, daraus der nächste Schritt (lernen, probieren, bauen, lassen) und je Item eine Wette mit Signal und
-  Termin zum Nachschauen
-- **Übergabe** – „Wie viel kann unser Agent hier allein?“: Leitplanken für alle Items, Stufen 0–4, ⚠ für
-  Einbahnstraßen, ein Steckbrief je Item und eine Übergabe-Liste für die eigenen Agenten. Dazu eine DoR-Vorlage für
-  Agenten
-- Gleicher Tisch, gleicher Import, gleiche Ergebnis-Liste wie beim Schätzen
-
-**Entdecken** (neu)
-- **Double Diamond** – erst das richtige Problem, dann die richtige Lösung: Beobachtungen sammeln, sich auf ein Problem
-  einigen, Ideen entwickeln, prüfen und mit Begründung entscheiden. Zurückspringen geht jederzeit
-- **Karten** sagen auf Wunsch, was sie sind: Beobachtung, Hypothese oder Evidenz, mit Quelle, Bezügen und Prüfstatus
-- **Anknüpfen** – aus einer Karte eine neue herausziehen. Linien zeigen, worauf sich eine Idee stützt
-- **Auftrag** – Recherche, Bauen oder Testen nach draußen geben und Ergebnisse geprüft zurückholen, per Kopieren und Einfügen
+**Reflektieren**
+- Drei Retro-Formate: *Start, Stop, Continue* · *Was, warum, und jetzt?* · *TRIZ* – mit Regeln, Timer und Regie für die Moderation
+- Whiteboard mit Zetteln, Stapeln, wachsenden Feldern, Bühne, Punkten, Actions mit Wer & Bis wann
+- **Fokus beim Schreiben:** Man sieht, *dass* andere schreiben, nicht *was*. Danach steht an
+  jedem Zettel, von wem er ist.
 
 **Für alle**
 - Chat in der Seitenleiste. Er schreibt mit, was wann dran war, mit Links zur Stelle
