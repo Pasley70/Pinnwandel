@@ -27,6 +27,8 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
   sind, schrumpfen die Karten auf eine Zeile.
 - **Rubriken neu geordnet:** Entdecken, Ausrichten, Planen (bisher Schätzen), Reflektieren (bisher Retro), jede mit einer Zeile, worum es geht.
   Discovery Sprint, AI Hackathon und User Story Mapping stehen gestrichelt mit „folgt“ da. Double Diamond ist als Beta markiert.
+- **Lange Abläufe in der Kopfzeile:** Drei Schritte davor und danach stehen mit Zahl, der Rest als Punkt. Pausen haben eine weiße Tasse auf Dunkel.
+- Die Lobby nutzt große Bildschirme besser aus.
 - Die Übergabe heißt jetzt „Agenten-Übergabe“.
 - Der Timer-Knopf in der Regie heißt „Anhalten“ statt „Pause“. Oben steht dann „steht“.
 - Neue Zettel halten Abstand zu hohen Nachbarn und verdecken deren Namen nicht mehr.

@@ -292,9 +292,10 @@ export class RoomUI {
     if (v.phase === 'retro') {
       const f = FLOWS[v.formatId];
       rail = f.steps.map((s, i) => {
-        const cls = i < v.stepIdx ? 'done' : i === v.stepIdx ? 'now' : '';
-        return `<li class="${cls}">${v.isMod ? `<button data-goto="${i}" title="Zu „${esc(s.title)}“ springen">` : '<span class="rl">'}
-          <span class="rn">${i < v.stepIdx ? icon('check') : s.type === 'break' ? icon('coffee') : i + 1}</span><span class="rt">${esc(s.title)}</span>${v.isMod ? '</button>' : '</span>'}</li>`;
+        const pause = s.type === 'break', d = Math.abs(i - v.stepIdx);
+        const cls = [i < v.stepIdx ? 'done' : i === v.stepIdx ? 'now' : '', pause ? 'brk' : d > 3 ? 'far' : d > 1 ? 'mid' : ''].filter(Boolean).join(' '); // far, mid: bei langen Abläufen Punkte
+        return `<li class="${cls}"${d ? '' : ' aria-current="step"'}>${v.isMod ? `<button data-goto="${i}" title="Zu „${esc(s.title)}“ springen" aria-label="Schritt ${i + 1}: ${esc(s.title)}">` : '<span class="rl">'}
+          <span class="rn">${pause ? icon('coffee') : i < v.stepIdx ? icon('check') : i + 1}</span><span class="rt">${esc(s.title)}</span>${v.isMod ? '</button>' : '</span>'}</li>`;
       }).join('');
     } else {
       const label = v.phase === 'lobby' ? (isEst(v) ? (v.isMod ? 'Vorbereitung' : `Lobby · Gleich wird ${graded(v) ? 'eingestuft' : 'geschätzt'}`) : !fixedPick(v) ? 'Lobby · Format wählen' : v.isMod ? 'Vorbereitung' : 'Lobby') : v.archive ? 'Ergebnis' : 'Beendet';

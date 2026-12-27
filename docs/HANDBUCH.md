@@ -134,6 +134,9 @@ Formate sind reine Daten in `public/js/formats.js`: Rubrik (`kind`), Felder, Sch
 Hat eine Rubrik nur ein Format, ist es schon gewählt. Was die Moderation festlegt, steht als `pick` im Raumzustand, `null` heißt: Das Team stimmt ab.
 Ein Wechsel verwirft abgegebene Stimmen. Vorher fragt die Seite nach.
 
+**Lange Abläufe:** Ab zwölf Schritten zeigt die Kopfzeile nur drei Schritte davor und danach mit Zahl, bei schmalem Fenster einen. Der
+Rest sind Punkte, auch sie lassen sich anklicken. Pausen bleiben immer als Tasse sichtbar und teilen die Leiste in Blöcke.
+
 **Zurückspringen:** Über den Ablauf in der Kopfzeile geht es jederzeit zurück. Was schon aufgedeckt war, bleibt für alle
 lesbar. Neue Zettel in einem stillen Schritt sind wieder verdeckt, bis er vorbei ist.
 
