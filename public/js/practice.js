@@ -8,9 +8,10 @@
 
 import { Host } from './host.js';
 import { LocalSession } from './session.js';
-import { FORMATS, NOTE_W, NOTE_H } from './formats.js';
+import { FORMATS, NOTE_W, NOTE_H, activeZone } from './formats.js';
 import { pokerStats, scaleValues, deckOf, fitScale, wsjfScale, wsjfRanking, resultOrder } from './estimate.js';
 import { flowOf } from './flows.js';
+import { freeSpot, guessH } from './layout.js';
 import { parseCsv, analyze, toItems } from './importer.js';
 import { sampleCsv } from './sample.js';
 import { uid } from './util.js';
@@ -138,11 +139,11 @@ function slot(s, zoneId) {
   return { x: z.x + 140, y: z.y + 600 };
 }
 
-function writeNote(r, b, n, slow) {
+function writeNote(r, b, n, slow, spot = slot) {
   const old = r.s.notes[n.id];
   if (!old && !r.once.has(n.id)) { // einmal geschrieben: Was die Moderation löscht, bleibt weg
     r.once.add(n.id);
-    r.send(b, { t: 'note:add', id: n.id, ...slot(r.s, n.zone), zone: n.zone, az: n.zone, text: slow ? '' : n.text });
+    r.send(b, { t: 'note:add', id: n.id, ...spot(r.s, n.zone), zone: n.zone, az: n.zone, text: slow ? '' : n.text, type: n.type, source: n.source, refs: n.refs });
     if (!slow) return;
     r.send(b, { t: 'typing', id: n.id });
     r.later(1500, () => r.send(b, { t: 'note:edit', id: n.id, text: n.text }));
@@ -225,6 +226,73 @@ const RETRO = {
       case 'actions': return s.actions.some((a) => a.by === s.modPid) ? 'Ein Schritt, ein Name, ein Termin. Mehr braucht es nicht. Weiter zum Abschluss.'
         : 'Klick beim Top-Thema auf „Ableiten“ und trag ein: was, wer, bis wann.';
       case 'close': return r.all((b) => s.roti[b.pid]) ? 'Alle haben bewertet. Jetzt kannst du die Retro beenden.' : 'Dein Team bewertet gerade, ob sich die Zeit gelohnt hat.';
+      default: return '';
+    }
+  },
+};
+
+/* ---------- Entdecken: Double Diamond ---------- */
+
+// step = Schritt, in dem der Zettel entsteht. Bezüge zeigen nach links. Bens Idee hat keinen, daran übt man das Verknüpfen, an Toms Test den Prüfstatus.
+const DD_NOTES = [
+  { id: 'abbruch', by: AYLIN, step: 'discover', type: 'observation', text: 'Am Handy brechen viele beim zweiten Schritt ab', source: 'Auswertung vom November' },
+  { id: 'telefon', by: BEN, step: 'discover', type: 'question', text: 'Liegt es am Pflichtfeld Telefon?' },
+  { id: 'zulang', by: MIRA, step: 'discover', type: 'hypothesis', text: 'Das Formular ist am Handy zu lang' },
+  { id: 'anrufe', by: TOM, step: 'discover', type: 'observation', text: 'Beim Support rufen viele wegen der Anmeldung an', source: '12 Tickets in zwei Wochen' },
+  { id: 'zuviel', by: AYLIN, step: 'frame', type: 'problem', text: 'Neue Kund:innen geben am Handy auf, weil wir zu viel fragen', refs: ['probeabbruch', 'probezulang'] },
+  { id: 'wozu', by: TOM, step: 'frame', type: 'problem', text: 'Wer neu ist, weiß nicht, wozu wir die Daten brauchen', refs: ['probetelefon'] },
+  { id: 'gast', by: BEN, step: 'ideas', type: 'idea', text: 'Kaufen als Gast' },
+  { id: 'mail', by: MIRA, step: 'ideas', type: 'idea', text: 'Nur die E-Mail abfragen, den Rest später', refs: ['probezuviel'] },
+  { id: 'warum', by: AYLIN, step: 'ideas', type: 'idea', text: 'An jedem Feld erklären, wozu wir es brauchen', refs: ['probewozu'] },
+  { id: 'test', by: TOM, step: 'check', type: 'evidence', text: 'Vier von fünf kamen ohne Telefonnummer schneller durch', source: 'Kurzer Test mit fünf Leuten', refs: ['probemail'] },
+].map((n) => ({ ...n, id: `probe${n.id}` }));
+const DD_DOTS = [['mail', 'mail', 'warum'], ['gast', 'mail', 'gast'], ['mail', 'gast', 'warum'], ['mail', 'mail', 'gast']];
+
+const DISCOVER = {
+  flow: 'dd',
+  key: (s) => [s.phase, s.stepIdx].join('|'),
+
+  play(r, b) {
+    const { s } = r, n = b.i, step = s.phase === 'retro' ? r.step() : null;
+    if (!step) return;
+    const { steps, zones } = FORMATS.dd, at = (k) => steps.findIndex((x) => x.key === k);
+    const spot = (st, zone) => freeSpot(zones.find((z) => z.id === zone), Object.values(st.notes).filter((x) => x.az === zone && !x.in)
+      .map((x) => ({ x: x.x, y: x.y, h: guessH(DD_NOTES.find((d) => d.id === x.id) || x) })));
+    // Der Zettel gehört in das Feld, das in seinem Schritt neu dazukommt.
+    const note = (x) => ({ ...x, zone: steps[at(x.step)].zones.at(-1) });
+    const mine = DD_NOTES.filter((x) => x.by === n).map(note);
+    if (step.type === 'write') {
+      const now = mine.filter((x) => x.step === step.key);
+      now.forEach((x, k) => r.later(800 + n * 700 + k * 3000, () => writeNote(r, b, x, true, spot)));
+      r.later(1900 + n * 700 + now.length * 3000, () => r.send(b, { t: 'done', v: true }));
+    } else if (step.type === 'discuss') { // Übersprungenes liegt jetzt da, soweit sein Feld offen ist
+      mine.filter((x) => at(x.step) <= s.stepIdx && step.zones.includes(x.zone))
+        .forEach((x) => r.later(x.step === step.key ? 2500 : 100 + n * 120, () => writeNote(r, b, x, false, spot)));
+    } else if (step.type === 'vote') {
+      const wish = DD_DOTS[n].filter((id) => s.notes[`probe${id}`]);
+      wish.slice(dotsUsed(s, b.pid)).forEach((id, k) => r.later(900 + n * 500 + k * 800, () => r.send(b, { t: 'dot', id: rootOf(s, s.notes[`probe${id}`])?.id, d: 1 })));
+    } else if (step.type === 'close') r.later(1200 + n * 900, () => r.send(b, { t: 'roti', v: ROTI[n] }));
+  },
+
+  say(r) {
+    const { s } = r;
+    if (s.phase === 'lobby') return 'Thema im Beispiel: Viele brechen die Registrierung ab. Starte, wenn dein Team da ist.';
+    if (s.phase !== 'retro') return '';
+    const step = r.step(), next = FORMATS.dd.steps[s.stepIdx + 1]?.title;
+    if (step.type === 'write') return r.all((b) => s.people[b.pid]?.done) ? `Alle sind fertig. Weiter zu „${next}“.` : activeZone(FORMATS.dd, step) === FORMATS.dd.zones[0].id ? 'Dein Team schreibt still. Schreib gern mit.' : 'Dein Team schreibt still. Schreib mit: Fahr links über eine Karte und zieh am Loch unten rechts eine neue heraus.';
+    switch (step.key) {
+      case 'rules': return 'In echt liest du das kurz vor. Hier reicht „Los geht’s“.';
+      case 'sift': return s.briefs.length ? `So geht Arbeit hinaus. Zurück kommt sie im selben Fenster. Weiter zu „${next}“.`
+        : 'Bens Frage ist offen. Klick unten auf „Auftrag“, schreib ein Ziel dazu und kopier ihn. Verschickt wird nichts.';
+      case 'agree': return s.notes.probezuviel && s.notes.probewozu && rootOf(s, s.notes.probezuviel) !== rootOf(s, s.notes.probewozu)
+        ? 'Zwei Sätze zum Problem. In echt sucht ihr jetzt eine gemeinsame Fassung. Zieh hier den einen auf den anderen.' : `Ein Problem, auf das ihr euch einigt. Weiter zu „${next}“.`;
+      case 'shape': return s.notes.probegast && s.notes.probezuviel && !s.notes.probegast.refs ? 'Bens „Kaufen als Gast“ ist noch ohne Bezug. Zieh am Loch von Aylins Problem bis auf seinen Zettel.'
+        : `In echt stellt jede:r die eigene Idee vor. Hier reicht ein Blick. Weiter zu „${next}“.`;
+      case 'check': return !s.notes.probetest ? 'Tom bringt gleich ein Testergebnis mit.'
+        : s.notes.probetest.status ? `Eingeschätzt, mit deinem Namen. Weiter zu „${next}“.` : 'Tom hat getestet. Fahr über seinen Zettel, öffne die Karte und setz den Prüfstatus.';
+      case 'vote': return r.all((b) => dotsUsed(s, b.pid) >= step.dots) ? `Alle Punkte sind vergeben. Weiter zu „${next}“.` : 'Dein Team punktet still, nur auf Ideen.';
+      case 'actions': return s.actions.some((a) => a.by === s.modPid) ? 'Entschieden, mit Grund. Weiter zum Abschluss.' : 'Klick beim Top-Thema auf „Ableiten“ und trag ein, was ihr macht und warum.';
+      case 'close': return r.all((b) => s.roti[b.pid]) ? 'Alle haben bewertet. Jetzt kannst du die Runde beenden.' : 'Dein Team bewertet gerade, ob sich die Zeit gelohnt hat.';
       default: return '';
     }
   },
@@ -386,4 +454,5 @@ export const PRACTICE = {
   retro: { label: 'Retro üben', kind: 'retro', script: RETRO },
   est: { label: 'Poker üben', kind: 'est', script: POKER },
   wsjf: { label: 'WSJF üben', kind: 'est', script: WSJF },
+  dd: { label: 'Double Diamond üben', kind: 'discover', script: DISCOVER },
 };

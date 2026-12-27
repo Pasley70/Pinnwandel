@@ -2,15 +2,19 @@
 // Ein neues Format = ein neuer Eintrag in FORMATS (+ ID in FORMAT_ORDER).
 //   kind     – Rubrik (KINDS in flows.js)
 //   acts     – eigene Wörter für die Actions (siehe actWords), sonst heißen sie Actions
+//   cards    – Kartentypen (cards.js). Fehlt das, gibt es nur einfache Zettel
+//   orders   – Aufträge nach draußen (briefing.js): je Art das Feld, in dem Ergebnisse landen sollen
 //   about    – Worum geht's? (für alle, in der Regel-Ansicht)
 //   modTips  – Tipps nur für die Moderation
 //   rules    – Spielregeln, kurz
 //   steps    – Ablauf; cue = Regie-Stichworte (höchstens drei), hint = Text für alle
 //              zones (Schreiben & Besprechen) = offene Felder; die übrigen sind abgedunkelt und zu.
+//              type an einem Feld: Typ, mit dem neue Zettel dort beginnen. Danach hängt er am Zettel.
 //              sign an einem Feld: Zeichen im Kopf (Name aus ICONS).
 //              Ohne zones ist alles offen. Die Moderation darf immer überall hin.
 
 import { stacks } from './stacks.js';
+import { CARD_ORDER } from './cards.js';
 
 export const NOTE_W = 176;
 export const NOTE_H = 100;
@@ -55,6 +59,9 @@ export const ICONS = {
   dockt: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><rect x="12.5" y="8" width="4.5" height="3.5" rx=".6" fill="currentColor"/>',
   sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.7a7.5 7.5 0 0 1 0 10.6"/>',
   mute: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
+  ask: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8"/><path d="M12 16.6h.01" stroke-width="2.6"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',
+  book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.500 4H19v13H6.500A1.500 1.500 0 0 0 5 18.500z"/><path d="M5 18.500A1.500 1.500 0 0 0 6.500 20H19v-3"/>',
   widen: '<path d="M18 4 6 12l12 8"/>',
   narrow: '<path d="m6 4 12 8-12 8"/>',
   // Schätzen
@@ -222,21 +229,24 @@ export const FORMATS = {
     about: 'Zweimal öffnen, zweimal verdichten: Wir sammeln, was wir über ein Problem wissen, und einigen uns auf den Kern. Dann entwickeln wir mehrere Lösungen, prüfen sie und entscheiden.',
     rules: ['Erst das Problem, dann die Lösung.', 'Sag dazu, was du weißt und was du vermutest.', 'Ein Gedanke pro Zettel.', 'Zurückgehen ist erlaubt. Verwerfen auch.', 'Nach dem Schreiben steht dein Name am Zettel.'],
     modTips: ['Vorab klären: Um welches Thema geht es, und für wen?', 'Neue Erkenntnis? Spring über den Ablauf oben zurück. Alle Zettel bleiben.', 'Braucht ihr erst Interviews oder Daten? Mach Pause. Der Raum bleibt 7 Tage in deinem Browser.', 'Was eine KI vorschlägt, ist eine Vermutung, kein Beleg.', 'Herkunft: Design Council (2005).'],
+    cards: CARD_ORDER,
+    derive: true, // Felder bauen aufeinander auf: Aus Karten lassen sich rechts neue ziehen. Felder, die nicht dran sind, sind fest
+    orders: { research: 'discover', build: 'develop', test: 'deliver', story: 'develop' },
     acts: { one: 'Entscheidung', many: 'Entscheidungen', ours: 'Unsere Entscheidungen', none: 'Keine Entscheidungen.', goal: 'mit Begründung' },
     zones: [
       { id: 'discover', label: 'Entdecken', hint: 'Discover · Was beobachten wir? Was wissen wir noch nicht?', sign: 'widen', tone: 'sky', x: 0, y: 0, w: 400, h: 760 },
-      { id: 'define', label: 'Definieren', hint: 'Define · Welches Problem lösen wir, und für wen?', sign: 'narrow', tone: 'sand', x: 428, y: 0, w: 400, h: 760 },
-      { id: 'develop', label: 'Entwickeln', hint: 'Develop · Wie könnten wir es lösen?', sign: 'widen', tone: 'lilac', x: 888, y: 0, w: 400, h: 760 },
+      { id: 'define', label: 'Definieren', hint: 'Define · Welches Problem lösen wir, und für wen?', sign: 'narrow', type: 'problem', tone: 'sand', x: 428, y: 0, w: 400, h: 760 },
+      { id: 'develop', label: 'Entwickeln', hint: 'Develop · Wie könnten wir es lösen?', sign: 'widen', type: 'idea', tone: 'lilac', x: 888, y: 0, w: 400, h: 760 },
       { id: 'deliver', label: 'Überprüfen', hint: 'Deliver · Was spricht dafür, was dagegen?', sign: 'narrow', tone: 'mint', x: 1316, y: 0, w: 400, h: 760 },
     ],
     steps: [
       STEP_RULES({ min: 5, cue: ['Thema und Zielgruppe in einem Satz.', 'Erst Problem, dann Lösung. Regeln vorlesen.', 'Sagen, wie viel Zeit ihr habt.'] }),
       { key: 'discover', type: 'write', title: 'Entdecken', min: 10, focus: true, zones: ['discover'], hint: 'Was hast du beobachtet? Was fragst du dich? Noch keine Lösungen.', cue: ['Beobachtungen, Fragen, Vermutungen. Keine Lösungen.', 'Woher wissen wir das? Quelle dazuschreiben.'] },
-      { key: 'sift', type: 'discuss', title: 'Sichten', min: 15, zones: ['discover'], hint: 'Lesen, nachfragen, Ähnliches stapeln.', cue: ['„Bühne starten“: Zettel für Zettel.', 'Bei jedem fragen: Wissen wir das, oder vermuten wir es?', 'Ähnliches stapeln. Lücken als Frage aufschreiben.'] },
-      { key: 'frame', type: 'write', title: 'Problem', min: 7, focus: true, zones: ['define'], hint: 'Dein Satz zum Problem: Wer hat es? Was hindert sie? Woran merken wir, dass es besser ist?', cue: ['Jede:r schreibt einen eigenen Satz.', 'Steckt eine Lösung darin? Dann noch mal.'] },
+      { key: 'sift', type: 'discuss', title: 'Sichten', min: 15, zones: ['discover'], hint: 'Lesen, nachfragen, Ähnliches stapeln.', cue: ['„Bühne starten“: Zettel für Zettel.', 'Bei jedem fragen: Wissen wir das, oder vermuten wir es?', 'Ähnliches stapeln. Lücken als Frage aufschreiben oder als „Auftrag“ hinausgeben.'] },
+      { key: 'frame', type: 'write', title: 'Problem', min: 7, focus: true, zones: ['define'], hint: 'Dein Satz zum Problem: Wer hat es? Was hindert sie? Zieh ihn am Loch aus einer Karte links heraus oder schreib frei.', cue: ['Jede:r schreibt einen eigenen Satz.', 'Worauf stützt er sich? Am Loch unten rechts aus der Karte ziehen.', 'Steckt eine Lösung darin? Dann noch mal.'] },
       { key: 'agree', type: 'discuss', title: 'Einigen', min: 15, zones: ['discover', 'define'], hint: 'Aus vielen Sätzen wird einer. Was offen ist, bleibt als Frage stehen.', cue: ['Sätze vorlesen. Was ist gleich, was nicht?', 'Eine gemeinsame Fassung schreiben, den Rest daraufstapeln.', 'Fragen: Kann jede:r damit arbeiten? Sonst zurück zu „Entdecken“.'] },
-      { key: 'ideas', type: 'write', title: 'Ideen', min: 10, focus: true, zones: ['develop'], hint: 'Wie könnten wir das Problem lösen? Mehrere Ideen, auch ungewöhnliche.', cue: ['Problem noch einmal vorlesen.', 'Menge vor Güte. Mindestens zwei Ideen pro Person.'] },
-      { key: 'shape', type: 'discuss', title: 'Ausarbeiten', min: 15, zones: ['develop'], hint: 'Ideen vorstellen, zusammenlegen, weiterdenken.', cue: ['„Bühne starten“: Idee für Idee.', 'Jedes Mal fragen: Welchen Teil des Problems löst das?', 'Prototyp gebaut? Link auf einen Zettel, zur Idee stapeln.'] },
+      { key: 'ideas', type: 'write', title: 'Ideen', min: 10, focus: true, zones: ['develop'], hint: 'Wie könnten wir das Problem lösen? Zieh Ideen am Loch aus dem Problem heraus oder schreib frei. Mehrere Ideen, auch ungewöhnliche.', cue: ['Problem noch einmal vorlesen. Ideen am Loch herausziehen.', 'Menge vor Güte. Mindestens zwei Ideen pro Person.'] },
+      { key: 'shape', type: 'discuss', title: 'Ausarbeiten', min: 15, zones: ['develop'], hint: 'Ideen vorstellen, zusammenlegen, weiterdenken.', cue: ['„Bühne starten“: Idee für Idee.', 'Jedes Mal fragen: Welchen Teil des Problems löst das?', '„Ohne Bezug“: verknüpfen, stehen lassen oder verwerfen?', 'Etwas ausprobieren? „Auftrag“ in der Leiste unten.'] },
       { key: 'check', type: 'discuss', title: 'Überprüfen', min: 15, zones: ['develop', 'deliver'], hint: 'Was spricht für die Ideen, was dagegen? Was müssten wir testen?', cue: ['Ideen bleiben links. Befunde und Zweifel kommen nach rechts.', 'Was müsste stimmen, damit das klappt?', 'Problem falsch verstanden? Zurück zu „Einigen“.'] },
       STEP_VOTE({ min: 4, voteZones: ['develop'], hint: '3 Punkte auf die Ideen, je Klick einer. Womit sollten wir weitermachen?', cue: ['Gepunktet werden Ideen, nicht Befunde.', 'Summen gibt’s erst danach.', 'Punkte zeigen eine Tendenz. Entschieden wird im nächsten Schritt.'] }),
       STEP_ACTIONS({ title: 'Entscheiden', head: 'Was machen wir daraus?', hint: 'Bauen, weiter testen, verwerfen oder zurück zum Problem. Immer mit Grund.', placeholder: 'Wir bauen / testen / verwerfen …, weil …', cue: ['Pro Idee: bauen, weiter testen oder verwerfen?', 'Das „weil“ gehört dazu.', 'Wer kümmert sich, bis wann?'] }),
@@ -265,6 +275,21 @@ export function zoneAt(fmt, x, y) {
 }
 
 export const zoneOf = (fmt, id) => fmt?.zones.find((z) => z.id === id) || null;
+
+/** Platz eines Felds in der Reihe, von links. -1 = kein Feld. */
+export const zoneIdx = (fmt, id) => (fmt ? fmt.zones.findIndex((z) => z.id === id) : -1);
+/** Das Feld, an dem gerade gearbeitet wird: das am weitesten rechts im Schritt. Nur bei Formaten mit `derive`, sonst null. */
+export function activeZone(fmt, step) {
+  if (!fmt?.derive || !step?.zones || !['write', 'discuss'].includes(step.type)) return null;
+  return fmt.zones.filter((z) => step.zones.includes(z.id)).at(-1)?.id || null;
+}
+/** Nicht dran in diesem Schritt: Das Feld ist auf dem Board blass. */
+export function isIdle(step, id) {
+  const open = ['write', 'discuss'].includes(step?.type) ? step.zones : step?.type === 'vote' ? step.voteZones : null;
+  return !!open && !open.includes(id);
+}
+/** Blasse Felder sind in Formaten mit `derive` fest: nichts dazu, nichts weg, nichts verschieben, auch nicht durch die Moderation. */
+export const isFrozen = (fmt, step, id) => !!fmt?.derive && zoneIdx(fmt, id) >= 0 && isIdle(step, id);
 
 // Reihenfolge, in der die Moderation Zettel auf die Bühne holt: Feld für Feld, von oben nach unten.
 // Stapel zählen als ein Eintrag.

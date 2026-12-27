@@ -11,7 +11,9 @@ import { MAX_NOTES } from './host-est.js';
 import { CHAT_MAX } from './log.js';
 import { flowOf, stepNow, isEst } from './flows.js';
 import { estText, briefOf } from './estimate.js';
-import { freeSpot } from './layout.js';
+import { freeSpot, guessH } from './layout.js';
+import { CARD_TYPES, typeOf, statusText, SOURCE_MAX, REFS_MAX } from './cards.js';
+import { isFrozen } from './formats.js';
 import { uid, clamp } from './util.js';
 
 const VERSION = 1;
@@ -29,7 +31,7 @@ await pinnwandel.stand({ item: 'id' })                dazu die volle Beschreibun
 await pinnwandel.warte({ seit, sekunden: 15 })        wartet auf Neues, höchstens ${WAIT.max} Sekunden. „seit“ kommt aus stand() oder dem letzten warte().
 await pinnwandel.tu({ was: 'chat', text })            an alle schreiben
 await pinnwandel.tu({ was: 'notiz', item: 'id', text })    Notiz an ein Item
-await pinnwandel.tu({ was: 'zettel', feld: 'id', text })   Zettel in ein Feld
+await pinnwandel.tu({ was: 'zettel', feld: 'id', text })   Zettel in ein Feld. Hat der Schritt „kartentypen“, gehen dazu typ, quelle und bezug: ['id']
 await pinnwandel.tu({ was: 'aendern', id, text })     eigenen Zettel ändern
 await pinnwandel.tu({ was: 'loeschen', id })          eigenen Zettel oder eigene Notiz löschen
 await pinnwandel.tu({ was: 'melden', an: true })      Hand heben, mit an: false senken
@@ -56,7 +58,7 @@ const itemOf = (v, id) => v.est?.items.find((i) => i.id === id) || null;
 
 /** Zettel schreiben, ändern und löschen geht wie auf der Seite nur beim Schreiben und Besprechen. */
 const boardOpen = (v) => !isEst(v) && ['write', 'discuss'].includes(stepNow(v)?.type);
-const ownNote = (v, id) => boardOpen(v) && v.notes.some((n) => n.mine && (!id || n.id === id));
+const ownNote = (v, id) => boardOpen(v) && v.notes.some((n) => n.mine && (!id || n.id === id) && !isFrozen(flowOf(v), stepNow(v), n.zone));
 /** Offene Felder für neue Zettel. */
 const openZones = (v) => {
   const st = stepNow(v);
@@ -76,6 +78,16 @@ const textOf = (a, max) => {
   const text = typeof a.text === 'string' ? a.text.trim() : '';
   return !text ? { bad: '„text“ fehlt.' } : text.length > max ? { bad: `„text“ ist zu lang: ${text.length} Zeichen, höchstens ${max}.` } : { text };
 };
+/** Kartenfelder zu einem neuen Zettel, oder ein Satz, was nicht stimmt. Den Prüfstatus setzen nur Menschen. */
+function cardOf(v, a) {
+  const types = flowOf(v).cards;
+  if (a.typ === undefined && a.quelle === undefined && a.bezug === undefined) return {};
+  if (!types) return 'Kartentypen, Quellen und Bezüge gibt es in diesem Ablauf nicht.';
+  if (a.typ !== undefined && !types.includes(a.typ)) return `„typ“ kennt nur: ${types.join(', ')}.`;
+  if (a.quelle !== undefined && (typeof a.quelle !== 'string' || a.quelle.length > SOURCE_MAX)) return `„quelle“ ist ein Text mit höchstens ${SOURCE_MAX} Zeichen.`;
+  if (a.bezug !== undefined && (!Array.isArray(a.bezug) || a.bezug.length > REFS_MAX || a.bezug.some((id) => !v.notes.some((n) => n.id === id && !n.ghost && !n.hid)))) return `„bezug“ ist eine Liste mit höchstens ${REFS_MAX} IDs von Zetteln, die alle lesen können.`;
+  return { ...(a.typ ? { type: a.typ } : {}), ...(a.quelle ? { source: a.quelle } : {}), ...(a.bezug ? { refs: a.bezug } : {}) };
+}
 const ACTIONS = {
   chat: {
     off: () => '',
@@ -106,14 +118,16 @@ const ACTIONS = {
       if (!z) return `„feld“ fehlt oder ist zu. Offen: ${open.map((x) => x.id).join(', ')}.`;
       const { bad, text } = textOf(a, TEXT_MAX);
       if (bad) return bad;
+      const card = cardOf(v, a);
+      if (typeof card === 'string') return card;
       const id = uid(10);
-      return { msg: { t: 'note:add', id, ...freeSpot(z, v.notes.filter((n) => n.az === z.id && !n.in)), zone: z.id, az: z.id, text }, done: (n) => n.notes.some((x) => x.id === id), out: () => ({ id }) };
+      return { msg: { t: 'note:add', id, ...freeSpot(z, v.notes.filter((n) => n.az === z.id && !n.in).map((n) => ({ ...n, h: guessH(n) }))), zone: z.id, az: z.id, text, ...card }, done: (n) => n.notes.some((x) => x.id === id), out: () => ({ id }) };
     },
   },
   aendern: {
     off: (v) => (ownNote(v) ? '' : 'Eigene Zettel ändern geht nur beim Schreiben und Besprechen, und nur, wenn du einen hast.'),
     make(v, a) {
-      if (!a.id || !ownNote(v, a.id)) return '„id“ fehlt oder ist kein Zettel von dir.';
+      if (!a.id || !ownNote(v, a.id)) return '„id“ fehlt, ist kein Zettel von dir oder liegt in einem Feld, das schon fest ist.';
       const { bad, text } = textOf(a, TEXT_MAX);
       return bad || { msg: { t: 'note:edit', id: a.id, text }, done: (n) => n.notes.some((x) => x.id === a.id && flat(x.text) === flat(text)) };
     },
@@ -123,7 +137,7 @@ const ACTIONS = {
     make(v, a) {
       if (a.id && ownNote(v, a.id)) return { msg: { t: 'note:del', id: a.id }, done: (n) => !n.notes.some((x) => x.id === a.id) };
       const it = v.est?.items.find((i) => i.notes.some((n) => n.id === a.id && n.mine));
-      return it ? { msg: { t: 'e:unnote', id: it.id, nid: a.id }, done: (n) => !itemOf(n, it.id)?.notes.some((x) => x.id === a.id) } : '„id“ fehlt oder ist nicht von dir.';
+      return it ? { msg: { t: 'e:unnote', id: it.id, nid: a.id }, done: (n) => !itemOf(n, it.id)?.notes.some((x) => x.id === a.id) } : '„id“ fehlt, ist nicht von dir oder liegt in einem Feld, das schon fest ist.';
     },
   },
   melden: {
@@ -151,6 +165,7 @@ function stepView(v) {
   return {
     nr: v.stepIdx + 1, von: flow.steps.length, titel: st.title, ablauf: flow.name, ...(st.hint ? { hinweis: st.hint } : {}),
     ...(st.focus ? { still: true } : {}), // stilles Schreiben: nicht stören
+    ...(flow.cards && boardOpen(v) ? { kartentypen: Object.fromEntries(flow.cards.map((k) => [k, CARD_TYPES[k].name])) } : {}),
     ...(flow.zones ? { felder: flow.zones.map((z) => ({ id: z.id, titel: z.label, frage: z.hint, offen: open.has(z.id) })) } : {}),
   };
 }
@@ -179,7 +194,7 @@ function roomView(v) {
       ...(v.est.current && v.est.round ? { runde: v.est.round } : {}),
       ...(v.est.revealed ? { karten: vote.seats.some((s) => s.v != null) ? vote.seats.filter((s) => s.v != null).map((s) => ({ name: s.name, karte: s.v })) : vote.cards } : {}),
     } : {
-      zettel: v.notes.filter((n) => !n.ghost).map((n) => ({ id: n.id, feld: n.zone, text: n.text, ...from(n), ...(n.in ? { stapel: n.in } : {}), ...(n.dots ? { punkte: n.dots } : {}) })),
+      zettel: v.notes.filter((n) => !n.ghost).map((n) => ({ id: n.id, feld: n.zone, text: n.text, ...from(n), ...(n.in ? { stapel: n.in } : {}), ...(typeOf(n) ? { typ: n.type } : {}), ...(statusText(n) ? { status: statusText(n) } : {}), ...(n.source ? { quelle: n.source } : {}), ...(n.refs ? { bezug: n.refs } : {}), ...(n.made === 'ai' ? { mitKi: true } : {}), ...(n.dots ? { punkte: n.dots } : {}) })),
       ...(hidden ? { verdeckt: hidden } : {}),
       dran: v.spotlight,
       actions: v.actions.map((a) => ({ text: a.text, ...(a.owner ? { wer: a.owner } : {}), ...(a.due ? { bis: a.due } : {}), ...from(a) })),

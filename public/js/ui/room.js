@@ -4,6 +4,8 @@
 import { icon, stageOrder, formatsOf, actWords } from '../formats.js';
 import { FLOWS, flowOf, isEst, kindOf, nounOf } from '../flows.js';
 import { METHODS } from '../estimate.js';
+import { stacks } from '../stacks.js';
+import { isLoose } from '../cards.js';
 import { esc, avatar, fmtTime, copyText } from '../util.js';
 import { REACTIONS } from '../host.js';
 import { toast, floatReaction, LOGO, aiTagBtn, aiInfoText, personOf, kickBtn, markBtn, agentInvite, agentTask, AI_NOTE } from './common.js';
@@ -439,9 +441,10 @@ export class RoomUI {
     // Die Statuszeile ist Beiwerk: Scheitert sie, bleiben Timer und Vor/Zurück trotzdem bedienbar.
     let status = '';
     const words = actWords(f);
+    const loose = isEst(v) ? 0 : stacks(v.notes).filter((g) => isLoose(f, g.items)).length;
     this.guard('status', () => { status = isEst(v) ? estStatus(v, st) : {
       write: `${done}/${parts.length} fertig · ${v.notes.length} Zettel`,
-      discuss: `${v.notes.length} Zettel auf dem Board`,
+      discuss: `${v.notes.length} Zettel auf dem Board${loose ? ` · ${loose} ohne Bezug` : ''}`,
       vote: `${done}/${parts.length} haben alle Punkte gesetzt`,
       actions: `${v.actions.length} ${v.actions.length === 1 ? words.one : words.many} · Ziel: ${words.goal}`,
       close: `${v.roti.count}/${parts.length} haben bewertet`,

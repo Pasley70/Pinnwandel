@@ -47,16 +47,25 @@ export function flash(el) {
   setTimeout(() => el.classList.remove('found'), 2200);
 }
 
-export function toast(msg, kind = '') {
+/** Kurze Meldung unten. act: { label, run } = ein Knopf darin, zum Beispiel „Rückgängig“. Dann bleibt sie länger stehen. */
+export function toast(msg, kind = '', act = null) {
   const host = document.getElementById('toasts');
   if (!host) return;
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
   el.textContent = msg;
+  if (act) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = act.label;
+    b.addEventListener('click', () => { el.remove(); act.run(); }, { once: true });
+    el.appendChild(b);
+  }
   host.appendChild(el);
   while (host.children.length > 3) host.firstChild.remove();
-  setTimeout(() => el.classList.add('out'), 2800);
-  setTimeout(() => el.remove(), 3200);
+  const ms = act ? 7000 : 2800;
+  setTimeout(() => el.classList.add('out'), ms);
+  setTimeout(() => el.remove(), ms + 400);
 }
 
 /** „Ergebnis sichern“: Wo liegt es, und wie lange? Für Moderation, Gäste und gespeicherte Ergebnisse verschieden. */

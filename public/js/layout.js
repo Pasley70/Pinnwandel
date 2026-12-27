@@ -31,7 +31,10 @@ export function overlapZone(rects, x, y, w = NOTE_W, h = NOTE_H) {
   return best;
 }
 
-export const isFree = (x, y, list) => !list.some((n) => Math.abs(n.x - x) < NOTE_W - 30 && n.y - y < NOTE_H - 20 && y - n.y < (n.h || NOTE_H) - 20);
+export const isFree = (x, y, list) => !list.some((n) => Math.abs(n.x - x) < NOTE_W - 30 && n.y - y < NOTE_H && y - n.y < (n.h ? n.h + 6 : NOTE_H - 20));
+
+/** Geschätzte Höhe eines Zettels, wo niemand messen kann (Schnittstelle, Proberaum, noch nicht gezeichnet). */
+export const guessH = (n) => Math.max(NOTE_H, 46 + Math.ceil((n.text || '').length / 16) * 21 + (n.type || n.source ? 26 : 0));
 
 /** Freier Platz in einem Feld (Grundraster). Ist es voll, geht es nach unten weiter, das Feld wächst mit. list: Zettel, um dx verschoben. */
 export function freeSpot(z, list, dx = 0) {

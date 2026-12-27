@@ -39,7 +39,7 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
 
 - **„Wie läuft das?“** an jeder Methoden-Karte (Lobby und Vorbereitung): worum es geht, Ablauf mit Zeiten und die Tipps
   für die Moderation, bevor die Wahl fällt. Der Text ist derselbe wie im Regeln-Schritt.
-- **Proberaum** („Retro üben“, „Poker üben“ oder „WSJF üben“ auf der Startseite, in der Karte „Raum erstellen“): ein Raum mit vier
+- **Proberaum** („Retro üben“, „Poker üben“, „WSJF üben“ oder „Double Diamond üben“ auf der Startseite, in der Karte „Raum erstellen“): ein Raum mit vier
   erfundenen Leuten, rund fünf Minuten. Titel, Code und Name braucht es nicht. Wer danach „Jetzt mit deinem Team“
   klickt, legt einen echten Raum in der geübten Rubrik an.
   - *Retro:* Start, Stop, Continue – abstimmen lassen, Zettel stapeln, Bühne, Wortmeldung, Punkte, Actions.
@@ -48,13 +48,14 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
     das wichtigste Epic auf Vorarbeit eines anderen Teams. Eigene Items gehen auch: Beispiele entfernen, Export laden.
     Das Team schätzt sie mit erfundenen Werten.
   - *Ausrichten:* Wert-Check und Übergabe laufen am selben Tisch wie Planning Poker. Geübt wird deshalb dort.
-  - *Entdecken:* hat noch keinen Proberaum. Das Board funktioniert wie in der Retro.
+  - *Entdecken:* ein Double Diamond zur Frage, warum viele die Registrierung abbrechen. Einen Auftrag kopieren, zwei Sätze
+    zum Problem stapeln, eine Idee mit dem Problem verknüpfen, ein Testergebnis einschätzen, mit Grund entscheiden.
   - Die Regie führt wie im echten Raum. Dazu kommt ein Satz „Probier mal“, der sich nach dem Stand richtet.
   - Kein Netz, kein Code, niemand kann hinein, und nichts wird gespeichert. Neu laden beginnt von vorn.
   - *Mit eigenem KI-Agenten:* „Meine KI dazuholen“ (in der Lobby und in der Leute-Liste) öffnet den Raum fürs Netz
     und zeigt einen fertigen Auftrag mit Link. Nur Agenten kommen damit hinein. Das erfundene Team spielt weiter, chattet
     aber nicht. Sprich den Agenten im Chat an. Mehr unter [Eine KI als Gast](#eine-ki-als-gast).
-  - Direkter Link: `?practice=retro`, `?practice=est` oder `?practice=wsjf`.
+  - Direkter Link: `?practice=retro`, `?practice=est`, `?practice=wsjf` oder `?practice=dd`.
 
 ---
 
@@ -226,6 +227,8 @@ In der Ansicht einer KI gibt es `window.pinnwandel` (`js/agent.js`). Menschen un
 - **`seit`** ist ein Merkzettel aus dem letzten Aufruf. Damit geht nichts verloren, was zwischen zwei Aufrufen passiert.
 - **Rückmeldung:** `ok: true` heißt, die Wirkung steht im Raum. Sonst steht unter `grund`, warum nicht. `ende: true` heißt, der Auftrag ist beendet.
 - **Rechte:** Sie liest dieselbe Sicht wie die Seite und schickt dieselben Nachrichten wie ein Klick. Der Host prüft wie immer.
+- **Karten:** Kennt der Ablauf Kartentypen (Double Diamond), stehen sie unter `schritt.kartentypen`. Ein neuer Zettel nimmt dann auch
+  `typ`, `quelle` und `bezug` an. Den Prüfstatus liest die KI, setzen kann sie ihn nicht.
 - **Vertrag:** Fremde Agenten verlassen sich auf das Format. Neue Felder sind in Ordnung, alles andere braucht eine neue `VERSION`.
 
 ---
@@ -654,6 +657,68 @@ Zweimal öffnen (<), zweimal verdichten (>). Der erste Diamant klärt das Proble
   (siehe [Gespeicherte Räume](#gespeicherte-räume)).
 - **Danach schätzen:** Dafür einen neuen Raum öffnen. Ein Raum läuft mit einer Methode.
 
+### Karten: Was wissen wir, was vermuten wir?
+
+Ein Zettel kann sagen, was er ist. Das Symbol am Zettel öffnet seine Karte. Alles darin ist freiwillig.
+
+- **Typ:** Beobachtung, Frage, Hypothese, Evidenz, Problem, Idee oder Prototyp. Neue Zettel in „Definieren“ beginnen als Problem, in
+  „Entwickeln“ als Idee. Der Typ hängt am Zettel, nicht am Feld: Verschieben ändert ihn nicht.
+- **Quelle:** freier Text, bis 200 Zeichen. Steht eine Webadresse darin, lässt sie sich öffnen.
+- **Bezüge:** bis zu fünf andere Zettel, die schon alle lesen können. Sie entstehen auf dem Board (siehe [Anknüpfen](#anknüpfen-von-links-nach-rechts)), im Karten-Fenster lassen sie sich nachlesen und lösen. Sie überstehen Stapeln und Verschieben. Wird ein Zettel gelöscht, verschwindet der Bezug.
+- **Prüfstatus:** nur an Hypothese und Evidenz: offen, gestützt, widerlegt, unklar. Beim Besprechen setzt ihn jeder Mensch im Raum, mit
+  Namen. Eine KI kann das nicht. Ändern sich Text, Typ oder Quelle, ist die Karte wieder offen.
+- Typ, Quelle und Bezüge ändert, wer den Zettel geschrieben hat, oder die Moderation. Beim stillen Schreiben sind sie verdeckt wie der Text.
+- Im Ergebnis stehen die Angaben unter dem Zettel.
+
+### Anknüpfen: von links nach rechts
+
+Die Felder bauen aufeinander auf. Aus Beobachtungen wird ein Problem, aus dem Problem eine Idee. So bleibt sichtbar, worauf sich etwas stützt.
+
+- **Herausziehen:** Fahr über eine Karte. Gibt es rechts davon ein offenes Feld, erscheint unten rechts ein Loch mit „+“. Klick darauf und zieh eine neue
+  Karte heraus, in ein offenes Feld weiter rechts. Woanders losgelassen, verschwindet sie wieder.
+- **Verknüpfen:** Bis auf eine vorhandene Karte weiter rechts ziehen. Das kann, wer diese geschrieben hat, oder die Moderation.
+- **Nur tippen:** Ein Klick auf das Loch ohne Ziehen legt die Karte gleich ins aktive Feld. Am Handy erst die Karte antippen, dann das Loch.
+- **Trennen:** Fahr über den Endpunkt links an der späteren Karte. Er wird zum „×“, ein Klick trennt, „Rückgängig“ steht kurz in der Meldung. Am Handy erst die
+  Karte antippen. Es gelten dieselben Rechte wie beim Verknüpfen, bei einem Stapel für alle Zettel, die an der Linie hängen.
+- **Linien** führen vom Loch zur linken Kante der späteren Karte. Sie laufen unter den Karten durch. Ist eine Karte markiert, liegen ihre Linien
+  farbig obenauf. Im Stapel gelten sie für den ganzen Stapel.
+- **Frei schreiben** geht immer. Ab dem zweiten Feld steht dann „ohne Bezug“ an der Karte, und die Regie nennt beim Besprechen die Zahl. Hat eine
+  Karte im Stapel einen Bezug, gilt er für den ganzen Stapel. Verknüpfen, stehen lassen oder verwerfen entscheidet das Team.
+- **Schloss:** Blasse Felder sind nicht dran und darum fest, auch für die Moderation: nichts dazu, nichts weg, nichts verschieben oder ändern. Lesen,
+  herausziehen und beim Besprechen den Prüfstatus setzen geht. In offenen Feldern lässt sich alles bearbeiten, auch links. Ein Sprung über den Ablauf öffnet ein Feld wieder.
+
+### Auftrag: Arbeit nach draußen und zurück
+
+Recherche, Interviews oder ein Prototyp passieren außerhalb des Raums, von Menschen oder mit einer eigenen KI. „Auftrag“ in der Leiste
+unten hilft beim Übergeben, solange ihr besprecht. Pinnwandel verschickt nichts und ruft keine KI auf.
+
+- **Vergeben:** Art wählen (Recherche, Bauen, Testen, Stories), Ziel schreiben, Karten anhaken, kopieren. Problem und offene Fragen sind
+  vorausgewählt. Die Vorschau zeigt genau den Text, der in der Zwischenablage landet.
+- **Ohne Namen:** Der Text enthält weder die Namen an den Karten noch Raum-Code oder Titel. Was jemand in eine Karte getippt hat, steht darin.
+  Vor dem Kopieren lesen.
+- **Zurückbringen:** Antwort einfügen und prüfen lassen. Jedes Ergebnis lässt sich einzeln abwählen. Erst „Übernehmen“ macht Karten daraus.
+- **Herkunft:** Die Karten tragen den Namen der Person, die sie übernimmt. „Mit KI entstanden“ ist vorausgewählt und lässt sich
+  abschalten. Das ist eine Angabe, kein Nachweis. Alle Ergebnisse kommen offen an, den Prüfstatus setzt das Team.
+- **Hinweise:** wenn Evidenz keine Quelle hat, ein Bezug fehlt oder sich eine Karte seit dem Auftrag geändert hat. Dasselbe Ergebnis geht nur einmal.
+- **Der Raum merkt sich** Art, Ziel, Person und welche Karten dabei waren, höchstens 50 Aufträge. Die Leitplanken und den fertigen Text merkt er sich nicht.
+
+**Format der Rückgabe** (steht auch in jedem Auftrag), höchstens 12 Ergebnisse:
+
+```json
+{
+  "schemaVersion": 1,
+  "briefId": "Auftrags-ID aus dem Text",
+  "findings": [
+    { "resultId": "ergebnis-1", "type": "evidence", "text": "…", "source": "…", "refs": ["ID einer Karte"] }
+  ]
+}
+```
+
+`type` ist `observation`, `question`, `hypothesis`, `evidence`, `problem`, `idea` oder `prototype`. Text um den Block herum stört nicht.
+
+**Technik:** `cards` und `orders` am Format schalten Karten und Aufträge frei, `derive` das Herausziehen, die Linien und das Schloss (`activeZone` und `isFrozen` in `formats.js`), `type` an einem Feld ist der Anfangstyp. Prüfungen stehen in
+`cards.js` und `briefing.js`, der Host prüft jede Karte noch einmal. Die Retro-Formate haben beides nicht.
+
 ---
 
 ## Gestaltung
@@ -811,6 +876,8 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/config.js         Name, Standardwerte, liest config.json (Umgebung, STUN/TURN, PeerJS-Server)
   js/host.js           Zustand, Regeln, Projektion (Retro + gemeinsamer Rahmen)
   js/host-est.js       Schätzen: Aktionen, Kartenverteilung, Projektion
+  js/cards.js          Karten mit Bedeutung: Typen, Prüfstatus, Quelle, Bezüge
+  js/briefing.js       Auftrag als Text, Rückgabe prüfen. Rechnet nur, kein Netz
   js/log.js            Chat und Protokoll: Einträge, Obergrenze, Sicht einer Person
   js/parts.js          Große Nachrichten in Teilen verschicken (PeerJS-Grenze 16.300 Bytes)
   js/agent.js          Schnittstelle für eine KI im Raum: window.pinnwandel (Stand, Warten, Handeln)
@@ -828,6 +895,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/export.js         Ergebnis vom Board (Retro, Entdecken) als Markdown, HTML (Confluence) und HTML-Datei
   js/export-est.js     Schätz-Ergebnis als Markdown, HTML, HTML-Datei, CSV
   js/ui/*.js           Startseite, Lobby, Board, Actions, Abschluss, Raum-Rahmen
+  js/ui/cards.js       Karten-Fenster und Auftrag-Fenster auf dem Board
   js/ui/chat.js        Chat in der Seitenleiste, Sprung zur Stelle
   js/ui/about.js       „Wie läuft das?“: Methode ansehen, bevor sie gewählt ist
   js/ui/prep.js        Schätzen: Vorbereitung (Methode, Einstellungen, Import, DoR)

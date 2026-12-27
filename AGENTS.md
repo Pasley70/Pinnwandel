@@ -26,7 +26,7 @@ Nutzung, nicht nur eine gute Idee.
 
 - `python3 tools/check.py` – Zugangsdaten, Importe, JavaScript-Syntax, Prüfsumme von PeerJS, alte Namen, Durchlauf.
   Muss grün sein.
-- `node tools/durchlauf.mjs` – spielt Retro, Planning Poker, WSJF und Übergabe im Proberaum, dazu einen Double Diamond ohne Browser durch (Node ab 20).
+- `node tools/durchlauf.mjs` – spielt Retro, Planning Poker, WSJF und Übergabe im Proberaum, dazu einen Double Diamond mit Karten und Aufträgen, ohne Browser durch (Node ab 20).
   Neue Abläufe bekommen hier einen Lauf.
 - Was im Browser sichtbar ist, im Browser ansehen: Desktop und 375 px breit.
 - Safari prüft ein Mensch im echten Safari. Ein grüner Lauf in einer anderen WebKit-Umgebung beweist dort nichts.
@@ -52,6 +52,12 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 | Räume, die noch mit anonymen Zetteln angelegt wurden, bleiben anonym (`names` fehlt im Raumzustand). | Dort wurde unter einem anderen Versprechen geschrieben. |
 | Was einmal aufgedeckt war, bleibt offen, auch wenn die Moderation in einen stillen Schritt zurückspringt. Nur Neues ist dort verdeckt. | Gelesen ist gelesen. Zurückspringen gehört zur Arbeit. |
 | Double Diamond: Auf das Problem einigt sich das Team ohne Abstimmung. Gepunktet wird einmal, am Ende, nur auf Ideen. | Eine Mehrheit macht einen Befund nicht wahr. |
+| Kartentypen, Quelle, Bezüge und Prüfstatus sind freiwillig. Der Typ hängt am Zettel, nie am Feld. | Ein Zettel soll schnell geschrieben sein. Verschieben ändert nicht, was etwas ist. |
+| Double Diamond: Verknüpfte Karten zieht man am Loch unten rechts heraus, nach rechts in ein offenes Feld. Linien zeigen die Bezüge. Ein Bezug ist nie Pflicht, sein Fehlen steht als „ohne Bezug“ an der Karte. | Der Fokus bleibt sichtbar. Eine Pflicht brächte Alibi-Bezüge und bremst das stille Schreiben. |
+| Double Diamond: Blasse Felder tragen ein Schloss und sind fest, auch für die Moderation. Offene Felder bleiben ganz bearbeitbar. Ein Sprung im Ablauf öffnet ein Feld. Das ist eine Ausnahme von „keine Sperren“. | Was blass ist, ist nicht dran. So ändert sich dort nichts aus Versehen. |
+| Den Prüfstatus setzt beim Besprechen jeder Mensch, mit Namen, nie eine KI. Neuer Text, Typ oder neue Quelle setzt ihn zurück. | Wer etwas einschätzt, ist ansprechbar. Die Einschätzung galt für die alte Fassung. |
+| Ein Auftrag nach draußen enthält keine Namen, keinen Raum-Code und keinen Titel. Das ist die Ausnahme von „Namen auch im Export“. | Der Text geht oft an fremde Dienste. |
+| Pinnwandel verschickt Aufträge nicht. Menschen kopieren hinaus und fügen ein. Zurück kommt alles offen und erst nach einem Klick, „mit KI entstanden“ ist vorausgewählt. | Keine KI im Produkt. Wer etwas hereinholt, hat es gelesen und steht mit Namen daran. |
 | Punkte, ROTI und Confidence Vote bleiben geheim. | Das sind Stimmen, keine Beiträge. |
 | Eine KI im Raum hat eine eigene Rolle (`ai`) und ist überall gekennzeichnet. Sie chattet, schreibt Notizen und meldet sich, sonst nichts. | Alle wissen, wer spricht. Entscheiden tun Menschen. |
 | Eine KI kommt über den persönlichen KI-Link eines Menschen dazu, eine pro Person. Fürs Erste hat ihn nur die Moderation. Der Weg für Teilnehmende ist fertig und bleibt im Code (`AI_INVITERS` in `host.js`). Das Badge „KI“ zeigt auf Klick, von wem. Bei der Anmeldung gibt es dafür weder Häkchen noch Pflichtfeld. | Ein Mensch bürgt für seine KI. Der Raum weiß, wessen Link es war, niemand muss es eintippen. Im Link steht ein geheimer Schlüssel, nie die ID: Die kennen alle im Raum. |
@@ -65,7 +71,7 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 | Planning Poker deckt mit Namen auf, anonym ist eine Option. | Ausreißer erklären ihre Karte. |
 | Im Bucket System tragen Karten den Namen der Person, die sie legt. | Alle sehen, wen sie zu einer Karte fragen können. |
 | Wer eine Karte mit ⚑ zum Besprechen markiert, steht mit Namen daran. | Wer etwas anders sieht, begründet es, wie beim Planning Poker. |
-| Anweisungen zum Ablauf gibt die Moderation, die Regie erinnert sie daran. Keine Sperren und keine doppelten Hinweise auf dem Board. Einzige Ausnahme: Geht es Item für Item, ist „Weiter“ in der Regie gesperrt, bis alle Items durch sind. | Der Fluss soll nicht stocken, und niemand liest dasselbe zweimal. „Weiter“ neben „Nächster Eintrag“ war zu leicht zu verwechseln. |
+| Anweisungen zum Ablauf gibt die Moderation, die Regie erinnert sie daran. Keine Sperren und keine doppelten Hinweise auf dem Board. Ausnahme in der Regie: Geht es Item für Item, ist „Weiter“ in der Regie gesperrt, bis alle Items durch sind. | Der Fluss soll nicht stocken, und niemand liest dasselbe zweimal. „Weiter“ neben „Nächster Eintrag“ war zu leicht zu verwechseln. |
 | Namen und Item-Titel sind frei wählbar („Kim, Team A“, „[Team A] …“). Kein Code und kein Text leitet daraus Regeln ab, auch nicht für Rolle, Team oder Zuarbeit. | Jede:r schreibt etwas anderes. Klarheit entsteht im Gespräch, nicht durch Bürokratie. |
 | WSJF: Skalen-Optionen ändern nur die Skala. | Aufbau, Moderationstexte und Einstellungen passen zu jeder Skala. |
 | Einstiegshilfen (Proberaum, Vorschau) sind für die Moderation. | Die Moderation führt das Team. Mehr Lesestoff macht es nicht besser. |

@@ -1,5 +1,5 @@
 // Automatischer Durchlauf: Im Proberaum (public/js/practice.js) wird eine Retro (Start, Stop, Continue) und eine
-// Schätzung (Planning Poker, WSJF, Übergabe), dazu ein Double Diamond ohne erfundenes Team, von Anfang bis Ende durchgespielt, ohne Browser. Braucht Node ab Version 20, sonst nichts.
+// Schätzung (Planning Poker, WSJF, Übergabe), dazu ein Double Diamond (mit und ohne erfundenes Team), von Anfang bis Ende durchgespielt, ohne Browser. Braucht Node ab Version 20, sonst nichts.
 //
 //   node tools/durchlauf.mjs                 prüft public/js
 //   node tools/durchlauf.mjs --js <ordner>   prüft einen anderen Ordner, z. B. eine absichtlich kaputte Kopie
@@ -113,7 +113,9 @@ const { estReady } = await mod('ui/estparts.js');
 const { parseCsv, analyze, readList } = await mod('importer.js');
 const { sampleCsv } = await mod('sample.js');
 const { handoverMarkdown, estMarkdown, estCsv } = await mod('export-est.js');
-const { toMarkdown, fileName } = await mod('export.js');
+const { toMarkdown, toHtml, fileName } = await mod('export.js');
+const { sourceUrl, isLoose } = await mod('cards.js');
+const { briefText, parseReturn, drift } = await mod('briefing.js');
 const { sealRoom, loadHosted, forgetHosted } = await mod('rooms.js');
 const { offerAgentApi } = await mod('agent.js');
 const { pack, unpacker } = await mod('parts.js');
@@ -220,7 +222,6 @@ async function retro() {
       await send({ t: 'note:add', id: 'modzettel01', x: 34, y: 640, zone: 'start', az: 'start', text: 'Mehr Pausen zwischen Meetings' });
       ok(s.notes.modzettel01, 'Zettel der Moderation fehlt');
       await until(() => team().every((b) => b.done), 'alle fertig');
-      sagt(s, 'Alle sind fertig');
       const vomTeam = zettel().filter((n) => n.author !== s.modPid);
       gleich(vomTeam.length, 8, 'Zettel vom Team');
       ok(vomTeam.every((n) => n.text), 'Zettel vom Team ohne Text');
@@ -1357,7 +1358,8 @@ async function entfernen() {
 /** Ohne Proberaum: ein echter Raum mit zwei Leuten und einer KI. Er wird gespeichert, darum räumt der Lauf am Ende auf. */
 async function doubleDiamond() {
   const line = () => ({ send() {}, close() {}, destroy() {} });
-  const flow = FLOWS.dd, at = (key) => flow.steps.findIndex((x) => x.key === key);
+  const flow = FLOWS.dd;
+  const at = (key) => { const i = flow.steps.findIndex((x) => x.key === key); ok(i >= 0, `Schritt „${key}“ gibt es nicht`); return i; };
   let h = new Host({ code: 'DD-TEST', title: 'Registrierung', modName: 'Moderation', kind: 'retro', transport: line() });
   const mod = h.modPid;
   const als = async (pid, m) => { h.receive(pid, m); await settle(); };
@@ -1452,7 +1454,8 @@ async function doubleDiamond() {
     });
 
     await schritt('Entscheiden, beenden, Ergebnis mit eigenen Wörtern', async () => {
-      await gehe('decide');
+      await gehe('actions');
+      gleich(h.step().title, 'Entscheiden', 'Schritt');
       await send({ t: 'act:add', text: 'Wir testen „Nur E-Mail“, weil es am wenigsten kostet', owner: 'Anna', ref: 'ideekurz01' });
       await gehe('close');
       await send({ t: 'end' });
@@ -1472,11 +1475,271 @@ async function doubleDiamond() {
   }
 }
 
+async function karten() {
+  const line = () => ({ send() {}, close() {}, destroy() {} });
+  const flow = FLOWS.dd;
+  let h = new Host({ code: 'DD-KARTE', title: 'Geheimprojekt', modName: 'Moderation', kind: 'discover', transport: line() });
+  const mod = h.modPid, als = async (pid, m) => { h.receive(pid, m); await settle(); }, send = (m) => als(mod, m);
+  const gehe = async (key) => { const i = flow.steps.findIndex((x) => x.key === key); ok(i >= 0, `Schritt „${key}“ gibt es nicht`); await send({ t: 'goto', i }); };
+  const sicht = (pid) => project(h.state, pid, 0), n = (id) => h.state.notes[id];
+  const neu = (pid, id, zone, text, mehr = {}) => als(pid, { t: 'note:add', id, x: flow.zones.find((z) => z.id === zone).x + 40, y: 130, zone, az: zone, text, ...mehr });
+  const rein = async (cid, m) => { h.onData(cid, { t: 'join', secret: `geheim-${cid}`, ...m }); await settle(); };
+  const auftrag = 'auftrag001';
+  const rueckgabe = (findings, mehr = {}) => JSON.stringify({ schemaVersion: 1, briefId: auftrag, findings, ...mehr });
+  const pruefe = (roh, pid = 'anna1') => parseReturn(roh, sicht(pid), flow, 280);
+  try {
+    await schritt('Karte: Typ, Quelle, Bezüge. Verdecktes verrät nichts', async () => {
+      await rein('g1', { pid: 'anna1', name: 'Anna' });
+      await rein('g2', { pid: 'bert1', name: 'Bert' });
+      await send({ t: 'start', f: 'dd' });
+      await send({ t: 'agent' });
+      await rein('g3', { pid: 'robo1', name: 'Robo', ki: h.state.people[mod].ticket });
+      await gehe('discover');
+      await neu('anna1', 'hypothese1', 'discover', 'Das Formular ist zu lang', { type: 'hypothesis', source: ' Gespräch \n mit Support ' });
+      await neu('anna1', 'befund0001', 'discover', 'Viele brechen ab', { type: 'quatsch', refs: ['hypothese1', 'gibtsnicht', 'befund0001'] });
+      gleich([n('hypothese1').type, n('hypothese1').source, n('befund0001').type, n('befund0001').refs], ['hypothesis', 'Gespräch mit Support', undefined, undefined], 'Felder, noch ohne Bezug auf Verdecktes');
+      const ghost = sicht('bert1').notes.find((x) => x.id === 'hypothese1');
+      ok(ghost.ghost && !['type', 'source', 'refs', 'text', 'by', 'rev'].some((k) => k in ghost), 'Verdeckter Zettel verrät Felder');
+      await neu('bert1', 'bertfrage1', 'discover', 'Was sagt der Support?', { type: 'question', refs: ['hypothese1'] });
+      ok(!n('bertfrage1').refs, 'Bezug auf einen verdeckten Zettel');
+      await als('bert1', { t: 'note:card', id: 'hypothese1', type: 'idea' });
+      await als('robo1', { t: 'note:card', id: 'hypothese1', type: 'idea' });
+      gleich(n('hypothese1').type, 'hypothesis', 'Fremde Karte geändert');
+      await als('anna1', { t: 'note:status', id: 'hypothese1', s: 'supported' });
+      ok(!n('hypothese1').status, 'Prüfstatus beim stillen Schreiben');
+      gleich([sourceUrl('siehe https://example.org/a.').href, sourceUrl('javascript:alert(1)'), sourceUrl('https://a:b@example.org')], ['https://example.org/a', null, null], 'Adressen in der Quelle');
+      return '3 Karten';
+    });
+
+    await schritt('Prüfstatus: jeder Mensch, nie die KI, neuer Text setzt zurück', async () => {
+      await gehe('sift');
+      await als('anna1', { t: 'note:card', id: 'befund0001', refs: ['hypothese1', 'gibtsnicht', 'befund0001'] });
+      gleich(n('befund0001').refs, ['hypothese1'], 'Bezug beim Besprechen');
+      await als('robo1', { t: 'note:status', id: 'hypothese1', s: 'supported' });
+      ok(!n('hypothese1').status, 'KI setzt den Prüfstatus');
+      await als('bert1', { t: 'note:status', id: 'bertfrage1', s: 'supported' });
+      ok(!n('bertfrage1').status, 'Prüfstatus an einer Frage');
+      await als('bert1', { t: 'note:status', id: 'hypothese1', s: 'supported' });
+      const k = sicht('anna1').notes.find((x) => x.id === 'hypothese1');
+      gleich([k.status, k.statusBy], ['supported', 'Bert'], 'Status mit Namen');
+      await als('anna1', { t: 'note:edit', id: 'hypothese1', text: 'Das Formular ist am Handy zu lang' });
+      gleich([n('hypothese1').status, n('hypothese1').rev], [undefined, 1], 'Nach neuem Text');
+      await als('bert1', { t: 'note:move', id: 'befund0001', onto: 'bertfrage1' });
+      gleich([n('befund0001').in, n('befund0001').refs], ['bertfrage1', ['hypothese1']], 'Stapeln behält Bezüge');
+      return 'Bert schätzt ein';
+    });
+
+    await schritt('Stilles Schreiben: Bezug auf Offenes geht, auf Verdecktes nicht', async () => {
+      await gehe('frame');
+      await neu('anna1', 'problem001', 'define', 'Die Anmeldung kostet zu viel Zeit', { refs: ['hypothese1'] });
+      await neu('anna1', 'problem002', 'define', 'Zu viele Felder', { refs: ['problem001'] });
+      gleich([n('problem001').refs, n('problem002').refs], [['hypothese1'], undefined], 'Bezüge');
+      const v = sicht('anna1').notes;
+      gleich(['problem001', 'hypothese1'].map((id) => !!v.find((x) => x.id === id).hid), [true, false], 'Kennzeichen für Verdecktes');
+      for (const id of ['problem001', 'problem002']) await send({ t: 'note:del', id });
+      await gehe('sift');
+      return 'erst Aufgedecktes';
+    });
+
+    await schritt('Blasse Felder sind fest, auch für die Moderation. Offene bleiben bearbeitbar', async () => {
+      await gehe('frame');
+      await advance(6000); // Was beim Wechsel noch getippt wurde, ist durch
+      const vorher = JSON.stringify(n('hypothese1')), ort = { x: flow.zones[1].x + 40, y: 130, az: 'define' };
+      for (const pid of ['anna1', mod]) for (const m of [{ t: 'note:edit', text: 'Anders' }, { t: 'note:card', type: 'idea' }, { t: 'note:move', ...ort }, { t: 'note:del' }]) await als(pid, { ...m, id: 'hypothese1' });
+      await send({ t: 'note:unstack', id: 'befund0001', ...ort });
+      gleich([JSON.stringify(n('hypothese1')), n('befund0001').in], [vorher, 'bertfrage1'], 'Karten im festen Feld');
+      for (const zone of ['discover', 'develop', 'deliver']) await neu(mod, 'imfesten01', zone, 'Neu');
+      ok(!n('imfesten01'), 'Neue Karte in einem festen Feld');
+      await neu('anna1', 'problem003', 'define', 'Zu viele Felder', { refs: ['hypothese1', 'befund0001'] });
+      await neu('anna1', 'problem004', 'define', 'Frei geschrieben');
+      await send({ t: 'note:move', id: 'problem003', x: 40, y: 130, az: 'discover' });
+      await send({ t: 'note:move', id: 'problem003', onto: 'hypothese1' });
+      gleich([n('problem003').zone, n('problem003').in, n('problem003').refs], ['define', null, ['hypothese1', 'befund0001']], 'Abgeleitete Karte');
+      await als('bert1', { t: 'note:card', id: 'problem003', refs: [] });
+      gleich(n('problem003').refs?.length, 2, 'Fremde Verbindung getrennt');
+      await als('anna1', { t: 'note:card', id: 'problem003', refs: ['befund0001'] });
+      gleich(n('problem003').refs, ['befund0001'], 'Getrennt');
+      await als('anna1', { t: 'note:card', id: 'problem003', refs: ['befund0001', 'hypothese1'] });
+      gleich(n('problem003').refs, ['befund0001', 'hypothese1'], 'Rückgängig');
+      const lose = (...ids) => isLoose(flow, sicht('anna1').notes.filter((x) => ids.includes(x.id)));
+      gleich([lose('problem003'), lose('problem004'), lose('problem003', 'problem004'), lose('hypothese1')], [false, true, false, false], 'Ohne Bezug');
+      await gehe('agree');
+      await als('bert1', { t: 'note:status', id: 'hypothese1', s: 'unclear' });
+      gleich(n('hypothese1').status, 'unclear', 'Prüfstatus');
+      await als('anna1', { t: 'note:move', id: 'hypothese1', x: 60, y: 300, az: 'discover' });
+      gleich([n('hypothese1').x, n('hypothese1').y], [60, 300], 'Offenes Feld links lässt sich bearbeiten');
+      await gehe('ideas');
+      await als('anna1', { t: 'note:edit', id: 'problem004', text: 'Beim Wechsel noch getippt' });
+      gleich(n('problem004').text, 'Beim Wechsel noch getippt', 'Text direkt nach dem Wechsel');
+      await gehe('sift'); // Rücksprung öffnet das Feld wieder
+      await als('anna1', { t: 'note:status', id: 'hypothese1', s: null });
+      for (const id of ['problem003', 'problem004']) await send({ t: 'note:del', id });
+      gleich([n('problem003'), n('problem004')], [undefined, undefined], 'Nach dem Rücksprung');
+      return '2 Bezüge, 1 frei';
+    });
+
+    await schritt('Auftrag: ohne Namen, Code und Titel. Nur Verweise im Raum', async () => {
+      const refs = ['hypothese1', 'bertfrage1'];
+      await als('robo1', { t: 'brief:add', id: auftrag, kind: 'research', goal: 'Warum?', refs });
+      gleich(h.state.briefs, [], 'Auftrag von der KI');
+      await als('anna1', { t: 'brief:add', id: auftrag, kind: 'research', goal: 'Warum brechen so viele ab?', refs: [...refs, 'gibtsnicht'] });
+      gleich(h.state.briefs[0].refs, { hypothese1: 1, bertfrage1: 0 }, 'Verweise');
+      const t = briefText({ id: auftrag, kind: 'research', goal: 'Warum brechen so viele ab?', rules: 'Keine Kundendaten', cards: sicht('anna1').notes.filter((x) => refs.includes(x.id)), textMax: 280 });
+      for (const x of [auftrag, '[hypothese1]', 'Hypothese, offen', 'Quelle: Gespräch mit Support', 'Keine Kundendaten', 'Problemdefinition gibt es noch nicht']) ok(t.includes(x), `„${x}“ fehlt im Auftrag`);
+      for (const x of ['Anna', 'Bert', 'Moderation', 'DD-KARTE', 'Geheimprojekt']) ok(!new RegExp(`\\b${x}\\b`).test(t), `„${x}“ steht im Auftrag`);
+      const probe = pruefe(t.replace('Ein Gedanke, kurz und konkret', 'Drei Quellen sagen dasselbe')); // Der ganze Auftrag samt Beispiel, wie ihn eine KI zurückgibt
+      gleich([probe.error, probe.items[0].bad, probe.items[0].refs], [undefined, '', ['hypothese1']], 'Das Beispiel im Auftrag ist selbst gültig');
+      return `${t.length} Zeichen`;
+    });
+
+    await schritt('Rückgabe prüfen: kaputt, fremd, doppelt, zu lang', async () => {
+      for (const [roh, satz] of [['', 'Füg hier'], ['Hallo', 'kein gültiger'], ['{"schemaVersion":1,', 'kein gültiger'], [rueckgabe([], { schemaVersion: 2 }), 'schemaVersion'], [rueckgabe([{}], { briefId: 'fremd' }), 'nicht'], [rueckgabe([]), 'kein Ergebnis'], [rueckgabe(Array(13).fill({})), 'Höchstens 12'], ['x'.repeat(60001), 'zu lang']]) {
+        ok(pruefe(roh).error?.includes(satz), `„${satz}“ fehlt: ${pruefe(roh).error}`);
+      }
+      const r = pruefe(`Gern!\n\`\`\`json\n${rueckgabe([
+        { resultId: 'r1', type: 'evidence', text: 'Sieben Felder sind zu viel', source: 'Studie, 2025', refs: ['hypothese1', 'weg'], status: 'supported' },
+        { resultId: 'r1', type: 'evidence', text: 'Doppelt' }, { resultId: 'r2', type: 'story', text: 'Falscher Typ' },
+        { resultId: 'r3', type: 'idea', text: 'x'.repeat(281) }, { type: 'idea', text: 'Ohne Nummer' }, null, { resultId: '__proto__', type: '__proto__', text: '<img src=x onerror=1>' },
+      ])}\n\`\`\`\nViel Erfolg!`);
+      gleich(r.items.map((x) => !x.bad), [true, false, false, false, false, false, false], 'Gültig');
+      gleich([r.items[0].refs, r.items[0].notes.length], [['hypothese1'], 2], 'Bezug und Hinweise');
+      return '1 von 7 brauchbar';
+    });
+
+    await schritt('Übernehmen: offen, mit Namen und Herkunft, nie doppelt', async () => {
+      const add = (pid, id, mehr) => neu(pid, id, 'discover', 'Sieben Felder sind zu viel', { type: 'evidence', source: 'Studie, 2025', refs: ['hypothese1'], brief: auftrag, rid: 'r1', made: 'ai', ...mehr });
+      await add('robo1', 'ergebnis00');
+      await add('anna1', 'ergebnis00', { brief: 'fremd12345' });
+      ok(!n('ergebnis00'), 'Rückgabe durch die KI oder zu einem fremden Auftrag');
+      await add('anna1', 'ergebnis01', { status: 'supported' });
+      await add('bert1', 'ergebnis02');
+      ok(!n('ergebnis02'), 'Dasselbe Ergebnis zweimal');
+      const k = sicht('bert1').notes.find((x) => x.id === 'ergebnis01');
+      gleich([k.by, k.made, k.status, k.refs], ['Anna', 'ai', undefined, ['hypothese1']], 'Karte');
+      gleich(pruefe(rueckgabe([{ resultId: 'r1', type: 'evidence', text: 'x' }])).items[0].bad, 'Schon übernommen.', 'Zweite Rückgabe');
+      await als('anna1', { t: 'note:edit', id: 'hypothese1', text: 'Das Formular fragt zu viel' });
+      ok(pruefe(rueckgabe([{ resultId: 'r9', type: 'evidence', text: 'x', source: 'y', refs: ['hypothese1'] }])).items[0].notes[0].includes('geändert'), 'Hinweis auf geänderte Karte');
+      await send({ t: 'note:del', id: 'bertfrage1' });
+      gleich(drift(sicht(mod).briefs[0], sicht(mod).notes), { changed: 1, gone: 1 }, 'Änderungen seit dem Auftrag');
+      return '1 Karte';
+    });
+
+    await schritt('Laden, löschen, sichern', async () => {
+      h.suspend();
+      h = new Host({ code: 'DD-KARTE', transport: line(), restore: loadHosted('DD-KARTE') });
+      gleich([h.state.briefs.length, n('ergebnis01').refs, n('ergebnis01').rid], [1, ['hypothese1'], 'r1'], 'Nach dem Laden');
+      const v = sicht(mod), md = toMarkdown(v), html = toHtml(v);
+      for (const t of ['Evidenz, offen · Quelle: Studie, 2025 · Bezug: „Das Formular fragt zu viel“ · mit KI entstanden', '## Aufträge', 'Recherche: Warum brechen so viele ab? (Anna), 1 Ergebnis']) ok(md.includes(t), `„${t}“ fehlt im Ergebnis`);
+      ok(html.includes('<em>Evidenz, offen') && html.includes('<h2>Aufträge</h2>'), 'HTML ohne Karten oder Aufträge');
+      await send({ t: 'note:del', id: 'hypothese1' });
+      ok(!n('ergebnis01').refs, 'Bezug auf eine gelöschte Karte');
+      return 'Markdown und HTML';
+    });
+
+    await schritt('Voller Raum: 400 Karten mit allen Feldern', async () => {
+      for (let i = Object.keys(h.state.notes).length; i < 400; i++) await neu(mod, `voll${String(i).padStart(4, '0')}`, 'discover', 'x'.repeat(120), { type: 'evidence', source: 'Quelle '.repeat(5), refs: ['ergebnis01'] });
+      await neu(mod, 'voll99999', 'discover', 'zu viel');
+      gleich(Object.keys(h.state.notes).length, 400, 'Zettel');
+      const msg = { t: 'state', state: sicht('anna1') }, kb = Math.round(JSON.stringify(msg).length / 1024);
+      const take = unpacker();
+      let got = null;
+      for (const p of [pack(msg)].flat()) got = take(p) || got;
+      gleich(got?.state.notes.length, 400, 'Über die Leitung');
+      ok(kb < 250, `Stand ist ${kb} KB groß`);
+      return `${kb} KB je Person`;
+    });
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  } finally {
+    h.destroy();
+    await advance(1000);
+    forgetHosted('DD-KARTE');
+    clock.q.clear();
+  }
+}
+
+async function probeEntdecken() {
+  const r = proberaum('dd');
+  const { s, send, team } = r;
+  const gehe = async (key) => { const i = FLOWS.dd.steps.findIndex((x) => x.key === key); ok(i >= 0, key); await send({ t: 'goto', i }); };
+  const fertig = () => until(() => team().every((b) => b.done), 'alle fertig');
+  try {
+    await schritt('Proberaum: Start bis Einigen, mit Auftrag', async () => {
+      sagt(s, 'Registrierung');
+      await until(() => team().length === 4 && team().every((b) => b.online), 'vier Leute');
+      await send({ t: 'start', f: 'dd' });
+      sagt(s, 'Los geht');
+      await gehe('discover');
+      sagt(s, 'schreibt still');
+      await fertig();
+      gleich(Object.values(s.notes).map((x) => x.type).sort(), ['hypothesis', 'observation', 'observation', 'question'], 'Karten');
+      await gehe('sift');
+      const ki = await kiMitSchnittstelle(r), tu = async (a) => (await ruf(ki, () => ki.api.tu({ was: 'zettel', feld: 'discover', text: 'Liegt es am Netz?', ...a }), 100)).r;
+      const { r: st } = await ruf(ki, () => ki.api.stand());
+      gleich([Object.keys(st.schritt.kartentypen).length, st.raum.zettel.find((x) => x.id === 'probezulang').status], [7, 'offen'], 'Karten im Stand der KI');
+      ok(!(await tu({ typ: 'story' })).ok && !(await tu({ bezug: ['weg'] })).ok, 'Falscher Typ oder Bezug');
+      const { id } = await tu({ typ: 'hypothesis', quelle: 'Vermutung', bezug: ['probezulang'] });
+      gleich([s.notes[id]?.type, s.notes[id]?.source, s.notes[id]?.refs], ['hypothesis', 'Vermutung', ['probezulang']], 'Karte der KI');
+      sagt(s, 'Bens Frage');
+      await send({ t: 'brief:add', id: 'probeauftrag', kind: 'research', goal: 'Klären', refs: ['probetelefon'] });
+      sagt(s, 'So geht Arbeit hinaus');
+      await gehe('frame');
+      await fertig();
+      await gehe('agree');
+      sagt(s, 'Zwei Sätze');
+      await send({ t: 'note:move', id: 'probewozu', onto: 'probezuviel' });
+      sagt(s, 'Ein Problem');
+      return '6 Karten, 1 Auftrag';
+    });
+    await schritt('Proberaum: Ideen bis Ende, mit Prüfstatus', async () => {
+      await gehe('ideas');
+      await fertig();
+      await gehe('shape');
+      sagt(s, 'ohne Bezug');
+      await send({ t: 'note:card', id: 'probegast', refs: ['probezuviel'] });
+      sagt(s, 'In echt stellt');
+      await gehe('check');
+      await until(() => s.notes.probetest, 'Toms Test');
+      gleich([s.notes.probetest.zone, s.notes.probetest.refs], ['deliver', ['probemail']], 'Toms Karte');
+      sagt(s, 'setz den Prüfstatus');
+      await send({ t: 'note:status', id: 'probetest', s: 'supported' });
+      sagt(s, 'Eingeschätzt');
+      await gehe('vote');
+      await until(() => s.practice.say.includes('Alle Punkte'), 'alle Punkte');
+      await gehe('actions');
+      sagt(s, 'Ableiten');
+      await send({ t: 'act:add', text: 'Wir testen „Nur die E-Mail“, weil der Test dafür spricht', ref: 'probemail' });
+      sagt(s, 'Entschieden');
+      await gehe('close');
+      await until(() => s.practice.say.includes('beenden'), 'alle bewertet');
+      await send({ t: 'end' });
+      return 'Runde beendet';
+    });
+    await schritt('Proberaum: Schritte überspringen bricht nichts', async () => {
+      const r2 = proberaum('dd');
+      try {
+        await until(() => r2.team().length === 4, 'vier Leute');
+        await r2.send({ t: 'start', f: 'dd' });
+        await r2.send({ t: 'goto', i: FLOWS.dd.steps.findIndex((x) => x.key === 'check') });
+        await advance(6000);
+        ok(r2.s.notes.probemail && r2.s.notes.probetest, 'Ideen oder Test fehlen');
+        gleich(r2.s.notes.probetest.refs, ['probemail'], 'Bezug');
+      } finally { await r2.schliessen(); }
+      return 'direkt zu „Überprüfen“';
+    });
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  }
+  await aufraeumen(r).catch((e) => { if (!(e instanceof Abbruch)) throw e; });
+}
+
 /* ---------- Los ---------- */
 
 const LAEUFE = [
   ['Retro · Start, Stop, Continue', () => retro()],
   ['Entdecken · Double Diamond, mit Rücksprung', () => doubleDiamond()],
+  ['Entdecken · Karten, Aufträge, Rückgabe', () => karten()],
+  ['Entdecken · Proberaum', () => probeEntdecken()],
   ['Schätzen · Planning Poker · Fibonacci, Karten mit Namen', () => poker({ scale: 'fib', named: true })],
   ['Schätzen · Planning Poker · T-Shirt, anonym aufgedeckt', () => poker({ scale: 'tshirt', named: false })],
   ['Schätzen · Planning Poker · #NoEstimates, passt oder zu groß', () => poker({ scale: 'noest', named: true })],

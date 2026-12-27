@@ -124,7 +124,7 @@ export function lobbyScreen(el, ctx) {
       const sw = v.isMod && !v.practice; // Die Moderation sieht die Rubrik im Umschalter, alle anderen lesen sie hier
       q('.lb-eye').textContent = sw ? 'Vorbereitung' : `Lobby · ${kindOf(v.kind).lobby}`;
       q('.lobby-title').textContent = v.title;
-      q('.lobby-sub').textContent = formatsOf(v.kind).length === 1 ? (v.isMod ? 'Teile den Code. Dann los.' : 'Schön, dass du da bist.') : v.isMod
+      q('.lobby-sub').textContent = formatsOf(v.kind).length === 1 ? (v.practice ? 'Dein Team kommt dazu. Dann los.' : v.isMod ? 'Teile den Code. Dann los.' : 'Schön, dass du da bist.') : v.isMod
         ? (v.revealed ? 'Das Team hat gewählt. Du entscheidest.' : v.practice ? 'Das Team wählt ein Format.' : 'Teile den Code. Das Team wählt ein Format.')
         : v.isAi ? 'Das Team wählt ein Format.' : (v.revealed ? 'Das Ergebnis ist da.' : 'Welches Format heute? Wähl eine Karte.');
       cards(v, prev);

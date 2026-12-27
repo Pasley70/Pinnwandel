@@ -4,6 +4,8 @@
 import { formatOf, actWords } from './formats.js';
 import { kindOf } from './flows.js';
 import { stacks } from './stacks.js';
+import { cardLine } from './cards.js';
+import { orderOf } from './briefing.js';
 import { APP_NAME } from './config.js';
 import { ppl, signer } from './util.js';
 
@@ -23,7 +25,7 @@ function digest(v) {
   const gs = stacks(v.notes.filter((n) => !n.ghost))
     .map((g) => ({ ...g, items: g.items.filter((n) => n.text) }))
     .filter((g) => g.items.length)
-    .map((g) => ({ texts: g.items.map((n) => n.text), who: g.items.map(by), ids: g.items.map((n) => n.id), dots: g.root.dots || 0, zone: g.root.zone || null }));
+    .map((g) => ({ texts: g.items.map((n) => n.text), who: g.items.map(by), ids: g.items.map((n) => n.id), cards: g.items.map((n) => line(cardLine(n, (id) => v.notes.find((x) => x.id === id && !x.ghost)))), dots: g.root.dots || 0, zone: g.root.zone || null }));
   const zones = [...(f?.zones || []), { id: null, label: 'Ohne Feld' }]
     .map((z) => ({ label: z.label, groups: gs.filter((g) => g.zone === z.id) }))
     .filter((z) => z.groups.length);
@@ -35,6 +37,7 @@ function digest(v) {
     actions: v.actions.map((a) => ({ text: a.text, owner: a.owner, due: a.due, ref: gs.find((g) => g.ids.includes(a.ref))?.texts || null })),
     top: gs.filter((g) => g.dots > 0).sort((a, b) => b.dots - a.dots).map((g) => ({ ...g, zoneLabel: zl(g.zone) })),
     zones,
+    orders: (v.briefs || []).map((b) => { const n = v.notes.filter((x) => x.brief === b.id).length; return `${orderOf(b.kind)?.name || 'Auftrag'}: ${line(b.goal)}${by(b)}, ${n ? `${n} ${n === 1 ? 'Ergebnis' : 'Ergebnisse'}` : 'noch nichts zurück'}`; }),
     roti: v.roti.count ? { avg: v.roti.avg.toFixed(1).replace('.', ','), count: v.roti.count } : null,
   };
 }
@@ -62,12 +65,13 @@ export function toMarkdown(v) {
     md += `\n### ${z.label}\n\n`;
     for (const g of z.groups) {
       const dt = g.dots ? ` (${g.dots} ●)` : '';
-      if (g.texts.length === 1) { md += `- ${line(g.texts[0])}${g.who[0]}${dt}\n`; continue; }
+      if (g.texts.length === 1) { md += `- ${line(g.texts[0])}${g.who[0]}${dt}\n${g.cards[0] ? `  - ${g.cards[0]}\n` : ''}`; continue; }
       md += `- Stapel aus ${g.texts.length}${dt}\n`;
-      g.texts.forEach((t, i) => { md += `  - ${line(t)}${g.who[i]}\n`; });
+      g.texts.forEach((t, i) => { md += `  - ${line(t)}${g.who[i]}\n${g.cards[i] ? `    - ${g.cards[i]}\n` : ''}`; });
     }
   }
 
+  if (d.orders.length) md += `\n## Aufträge\n\n${d.orders.map((x) => `- ${x}\n`).join('')}`;
   if (d.roti) md += `\n## ROTI\n\nØ ${d.roti.avg} von 5 (${votes(d.roti.count)})\n`;
   md += `\n---\n_${FOOT}_\n`;
   return md;
@@ -81,6 +85,7 @@ export function toHtml(v) {
   const d = digest(v);
   const stackHtml = (texts, who = []) => texts.map((t, i) => escBr(t) + esc(who[i] || '')).join('<br>');
   const out = [];
+  const card = (t) => (t ? `<br><em>${esc(t)}</em>` : '');
 
   out.push(`<h1>${esc(d.title)}</h1>`);
   out.push(`<p>${esc(d.date)} · ${esc(d.format)} · ${ppl(d.people)}</p>`);
@@ -106,12 +111,13 @@ export function toHtml(v) {
     out.push(`<h3>${esc(z.label)}</h3><ul>`);
     for (const g of z.groups) {
       const dt = g.dots ? ` <em>(${pts(g.dots)})</em>` : '';
-      if (g.texts.length === 1) { out.push(`<li>${escBr(g.texts[0])}${esc(g.who[0])}${dt}</li>`); continue; }
-      out.push(`<li>Stapel aus ${g.texts.length}${dt}<ul>${g.texts.map((t, i) => `<li>${escBr(t)}${esc(g.who[i])}</li>`).join('')}</ul></li>`);
+      if (g.texts.length === 1) { out.push(`<li>${escBr(g.texts[0])}${esc(g.who[0])}${dt}${card(g.cards[0])}</li>`); continue; }
+      out.push(`<li>Stapel aus ${g.texts.length}${dt}<ul>${g.texts.map((t, i) => `<li>${escBr(t)}${esc(g.who[i])}${card(g.cards[i])}</li>`).join('')}</ul></li>`);
     }
     out.push('</ul>');
   }
 
+  if (d.orders.length) out.push(`<h2>Aufträge</h2><ul>${d.orders.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`);
   if (d.roti) out.push(`<h2>ROTI</h2><p>Ø <strong>${d.roti.avg}</strong> von 5 (${votes(d.roti.count)})</p>`);
   out.push(`<hr><p><em>${FOOT}</em></p>`);
   return out.join('\n');

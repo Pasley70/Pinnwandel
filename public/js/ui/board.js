@@ -1,18 +1,23 @@
 // Das Board: ein bewusst einfaches Whiteboard.
 //   Mausrad/Pinch = zoomen · Ziehen auf freier Fläche = verschieben · Doppelklick ins Feld = neue Notiz
 //   Zettel ziehen = umsortieren · Zettel auf Zettel = Stapel · Klick auf markierten eigenen Zettel = bearbeiten
+//   Bauen Felder aufeinander auf (derive): Am Loch unten rechts lässt sich eine neue, verknüpfte Karte herausziehen, in ein Feld weiter rechts.
+//   Auf eine vorhandene Karte gezogen, verknüpft das Loch beide. Linien zeigen, was woran hängt. Klick auf ihren Endpunkt trennt.
 //   Abstimmen = Klick auf Zettel oder Stapel
 //   Felder wachsen mit ihren Zetteln und schieben die Nachbarn beiseite (siehe layout.js).
 //   Zettel liegen im Grundraster (x, y + Anker az); gezeichnet wird die Welt-Lage aus dem Layout.
 
-import { formatOf, NOTE_W, NOTE_H, zoneOf, icon, levelDots } from '../formats.js';
+import { formatOf, NOTE_W, NOTE_H, zoneOf, zoneIdx, activeZone, isIdle, isFrozen, icon, levelDots } from '../formats.js';
 import { stacks, rootIdOf } from '../stacks.js';
 import { computeLayout, anchorOf, freeSpot, isFree } from '../layout.js';
 import { esc, uid, throttle, clamp, hash } from '../util.js';
 import { toast, byline, flash } from './common.js';
+import { isLoose, REFS_MAX } from '../cards.js';
+import { cardMeta, cardDialog, orderDialog } from './cards.js';
 
 const MINZ = 0.2, MAXZ = 2.5;
 const STACK_HIT = 0.45; // Anteil Überdeckung, ab dem zwei Zettel verschmelzen
+const HOLE = 20;        // Mitte des Lochs, von rechts und unten am Zettel (wie .n-hole)
 const LINE_CHARS = 20;  // so viele Zeichen passen etwa in eine Zeile: für die grauen Linien verdeckter Zettel
 
 export function boardScreen(el, ctx) {
@@ -22,7 +27,10 @@ export function boardScreen(el, ctx) {
       <div class="world">
         <div class="l-zones"></div>
         <div class="l-deco"></div>
+        <svg class="l-links" aria-hidden="true"></svg>
         <div class="l-notes"></div>
+        <svg class="l-links on" aria-hidden="true"></svg>
+        <div class="l-ends"></div>
         <div class="l-cursors"></div>
       </div>
     </div>
@@ -34,7 +42,8 @@ export function boardScreen(el, ctx) {
 
   const $ = (s) => el.querySelector(s);
   const boardEl = $('.board'), vp = $('.viewport'), world = $('.world');
-  const lZones = $('.l-zones'), lDeco = $('.l-deco'), lNotes = $('.l-notes'), lCur = $('.l-cursors');
+  const lZones = $('.l-zones'), lDeco = $('.l-deco'), lLinks = $('.l-links:not(.on)'), lLinksOn = $('.l-links.on'), // unter den Karten, die der markierten Karte darüber
+     lEnds = $('.l-ends'), lNotes = $('.l-notes'), lCur = $('.l-cursors');
   const hintEl = $('.hint'), stageEl = $('.stage'), toolEl = $('.toolbar'), rulesEl = $('.rules');
 
   const cam = { x: 40, y: 80, z: 0.8 };
@@ -45,7 +54,7 @@ export function boardScreen(el, ctx) {
   // Layout der wachsenden Spalten + Welt-Lage jedes Stapels (Wurzel-ID -> {x, y, h})
   let lay = null, freshFormat = false;
   const wpos = new Map();
-  let editing = null, selected = null, drag = null, pan = null, pinch = null, dropZone = null;
+  let editing = null, selected = null, drag = null, pull = null, pulled = false, pan = null, pinch = null, dropZone = null;
   const sig = {};
 
   /* ---------- Kamera ---------- */
@@ -110,7 +119,7 @@ export function boardScreen(el, ctx) {
     };
     let b = box(zs);
     // Zu klein zum Lesen? Dann erstes Feld zeigen, der Rest liegt seitlich.
-    if (narrow() && Math.min(aw / b.bw, ah / b.bh) < 0.45) b = box([zs[0]]);
+    if (narrow() && Math.min(aw / b.bw, ah / b.bh) < 0.45) b = box([zs.find((z) => z.id === activeZone(fmt, step)) || zs[0]]);
     const { minX, minY, bw, bh } = b;
     cam.z = clamp(Math.min(aw / bw, ah / bh), MINZ, 1.1);
     cam.x = a.l + (aw - bw * cam.z) / 2 - minX * cam.z;
@@ -135,18 +144,23 @@ export function boardScreen(el, ctx) {
   const inStep = (...types) => v?.phase === 'retro' && step && types.includes(step.type);
   // Offene Felder im Schritt (Schreiben & Besprechen). Ohne Angabe: alle. Die Moderation darf immer.
   const stepOpen = (zid) => !step?.zones || step.zones.includes(zid);
-  function canWriteZone(zid) {
-    if (!zid || !inStep('write', 'discuss')) return false;
-    return v.isMod || stepOpen(zid);
-  }
+  const ice = (zid) => isFrozen(fmt, step, zid); // nicht dran und darum fest
+  const canWriteZone = (zid) => !!zid && inStep('write', 'discuss') && !ice(zid) && (v.isMod || stepOpen(zid));
   // Darf ein Zettel in dieses Feld wandern?
-  const zoneOpen = (zid) => !zid || v.isMod || !inStep('write', 'discuss') || stepOpen(zid);
+  const zoneOpen = (zid) => !zid || (!ice(zid) && (v.isMod || !inStep('write', 'discuss') || stepOpen(zid)));
   const itemsOf = (rid) => groups.get(rid) || (byId.has(rid) ? [byId.get(rid)] : []);
   const hasText = (rid) => itemsOf(rid).some((n) => n.text);
-  const canMove = (n) => !!n && !n.ghost && v.phase === 'retro' && (v.isMod || n.mine || step?.type === 'discuss');
-  const canEdit = (n) => !!n && !n.ghost && n.mine && inStep('write', 'discuss');
-  const canDel = (n) => !!n && !n.ghost && (n.mine || v.isMod) && inStep('write', 'discuss');
-  const canUnstack = (n) => !!n && !n.ghost && inStep('write', 'discuss') && (v.isMod || n.mine || step.type === 'discuss');
+  const canMove = (n) => !!n && !n.ghost && !ice(n.zone) && v.phase === 'retro' && (v.isMod || n.mine || step?.type === 'discuss');
+  const canEdit = (n) => !!n && !n.ghost && !ice(n.zone) && n.mine && inStep('write', 'discuss');
+  const canDel = (n) => !!n && !n.ghost && !ice(n.zone) && (n.mine || v.isMod) && inStep('write', 'discuss');
+  const canCard = (n) => !!fmt?.cards && !!n && !n.ghost && !!n.text && inStep('write', 'discuss');
+  const canUnstack = (n) => !!n && !n.ghost && !ice(n.zone) && inStep('write', 'discuss') && (v.isMod || n.mine || step.type === 'discuss');
+  // Herausziehen geht nur nach rechts in ein offenes Feld, und nur aus Karten, die schon alle lesen können.
+  const rightOf = (src, zid) => zoneIdx(fmt, zid) > zoneIdx(fmt, src.zone);
+  const canPullTo = (src, zid) => canWriteZone(zid) && rightOf(src, zid);
+  const canPull = (n) => !!fmt?.derive && !!n && !n.ghost && !n.hid && !!n.text && !!n.zone && fmt.zones.some((z) => canPullTo(n, z.id));
+  const pullFrom = (rid) => itemsOf(rid).find(canPull) || null; // ein Stapel hat ein Loch, es gehört zum obersten Zettel
+  const canLink = (src, n) => canCard(n) && !ice(n.zone) && rightOf(src, n.zone);
   const canVote = (n) => !v.isAi && !!n && !n.ghost && hasText(n.id) && step?.type === 'vote' && (!step.voteZones || step.voteZones.includes(n.zone));
   const canUnvote = (n) => !v.isAi && !!n && !n.ghost && step?.type === 'vote' && n.myDots > 0; // auch wenn der Zettel inzwischen woanders liegt
   function canStackOnto(dragId, t) {
@@ -155,8 +169,7 @@ export function boardScreen(el, ctx) {
     if (step.type === 'discuss' || v.isMod) return true;
     return [...itemsOf(dragId), ...itemsOf(t.id)].every((n) => n.mine);
   }
-  const isDim = (zid) => !!step && ((['write', 'discuss'].includes(step.type) && !stepOpen(zid))
-    || (step.type === 'vote' && !!step.voteZones && !step.voteZones.includes(zid)));
+  const isDim = (zid) => isIdle(step, zid);
 
   /* ---------- Felder ---------- */
 
@@ -165,6 +178,7 @@ export function boardScreen(el, ctx) {
       <section class="zone tone-${z.tone}" data-zone="${z.id}" style="left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px">
         <header>
           <div class="z-tx"><h3>${z.sign ? icon(z.sign, 'z-sign') : ''}${esc(z.label)}</h3><p>${esc(z.hint)}</p></div>
+          ${fmt.derive ? `<span class="z-ice" title="Dieses Feld ist gerade fest.">${icon('lock')}</span>` : ''}
           <button class="z-add" data-add="${z.id}" title="Neue Notiz in „${esc(z.label)}“ · oder Doppelklick ins Feld">${icon('plus')}<span>Notiz</span></button>
         </header>
       </section>`).join('');
@@ -177,6 +191,7 @@ export function boardScreen(el, ctx) {
       const id = zel.dataset.zone;
       zel.classList.toggle('writable', canWriteZone(id));
       zel.classList.toggle('dim', isDim(id));
+      zel.classList.toggle('frozen', ice(id));
     }
   }
 
@@ -204,7 +219,7 @@ export function boardScreen(el, ctx) {
       out.push(m);
     }
     for (const [id, p] of pending) {
-      if (p.isNew && !p.deleted && !ids.has(id)) out.push({ id, x: p.x, y: p.y, az: p.az ?? null, z: p.z, in: null, zone: p.zone, text: p.text ?? '', mine: true, myDots: 0, dots: null });
+      if (p.isNew && !p.deleted && !ids.has(id)) out.push({ id, x: p.x, y: p.y, az: p.az ?? null, z: p.z, in: null, zone: p.zone, text: p.text ?? '', ...(p.refs ? { refs: p.refs } : {}), mine: true, myDots: 0, dots: null });
     }
     return out;
   }
@@ -238,12 +253,15 @@ export function boardScreen(el, ctx) {
           <span class="n-by"></span>
           <span class="n-count">${icon('stack')}<b></b></span>
           <span class="n-tools">
+            <button class="n-card-b" data-card title="Typ, Quelle und Bezüge" aria-label="Karte öffnen">${icon('clipboard')}</button>
             <button class="n-spot" data-spot title="Auf die Bühne holen" aria-label="Auf die Bühne">${icon('spot')}</button>
             <button class="n-del" data-del title="Löschen" aria-label="Löschen">${icon('x')}</button>
           </span>
           <span class="n-total"></span>
           <button class="n-minus" data-dot="-1" title="Punkt zurücknehmen" aria-label="Punkt zurücknehmen">${icon('minus')}</button>
         </div>
+        <i class="n-stub"></i>
+        <button class="n-hole" data-pull title="Neue Karte herausziehen" aria-label="Neue Karte daraus ableiten">${icon('plus')}</button>
       </div>`;
     return e;
   }
@@ -252,8 +270,9 @@ export function boardScreen(el, ctx) {
     const ie = document.createElement('div');
     ie.className = 'n-item';
     ie.dataset.item = id;
-    ie.innerHTML = `<div class="n-body"></div>
+    ie.innerHTML = `<div class="n-body"></div><div class="n-meta"></div>
       <div class="n-irow"><span class="n-by"></span><span class="n-iact">
+        <button data-card title="Typ, Quelle und Bezüge" aria-label="Karte öffnen">${icon('clipboard')}</button>
         <button data-out title="Aus dem Stapel lösen" aria-label="Aus dem Stapel lösen">${icon('out')}</button>
         <button data-idel title="Diesen Zettel löschen" aria-label="Zettel löschen">${icon('x')}</button>
       </span></div>`;
@@ -266,14 +285,17 @@ export function boardScreen(el, ctx) {
   }
 
   // Ein Zettel im Stapel: Text oder (verdeckt) graue Linien.
-  function paintItem(e, ie, n) {
+  function paintItem(e, ie, n, loose) {
     const by = ie.querySelector('.n-by');
     setBy(by, n);
     ie.classList.toggle('has-by', !!by._h);
     ie.classList.toggle('ghost', !!n.ghost);
     ie.querySelector('[data-out]').hidden = !canUnstack(n);
     ie.querySelector('[data-idel]').hidden = !canDel(n);
-    ie.classList.toggle('can-act', canUnstack(n) || canDel(n));
+    ie.querySelector('[data-card]').hidden = !canCard(n);
+    ie.classList.toggle('can-act', canUnstack(n) || canDel(n) || canCard(n));
+    const meta = ie.querySelector('.n-meta'), mh = cardMeta(n, loose);
+    if (meta._h !== mh) { meta._h = mh; meta.innerHTML = mh; }
     if (editing === n.id) return;
     const body = ie.querySelector('.n-body');
     if (n.ghost) {
@@ -303,20 +325,24 @@ export function boardScreen(el, ctx) {
     e.classList.toggle('movable', canMove(n));
     e.classList.toggle('votable', canVote(n));
     e.classList.toggle('can-del', !stacked && canDel(n));
+    e.classList.toggle('can-card', !stacked && canCard(n));
+    const hole = items.some(canPull);
+    e.classList.toggle('can-pull', hole);
+    e.querySelector('.n-hole').disabled = !hole;
     e.classList.toggle('can-spot', v.isMod && step?.type === 'discuss' && !n.ghost);
     e.classList.toggle('sel', selected === n.id);
     e.classList.toggle('dimmed', step?.type === 'vote' && !canVote(n));
 
     // Zettel im Stapel abgleichen, ohne ein offenes Textfeld anzufassen.
     const box = e.querySelector('.n-items');
-    const want = items.map((x) => x.id);
+    const want = items.map((x) => x.id), loose = isLoose(fmt, items);
     const have = new Map([...box.children].map((c) => [c.dataset.item, c]));
     for (const [id, c] of have) if (!want.includes(id)) c.remove();
     want.forEach((id, i) => {
       let ie = have.get(id) || null;
       if (!ie) ie = itemEl(id) || makeItem(id); // aus einem anderen Stapel herübergewandert
       if (box.children[i] !== ie) box.insertBefore(ie, box.children[i] || null);
-      paintItem(e, ie, items[i]);
+      paintItem(e, ie, items[i], loose);
     });
 
     e.querySelector('.n-count b').textContent = stacked ? String(items.length) : '';
@@ -330,6 +356,7 @@ export function boardScreen(el, ctx) {
     const tt = showTot ? `● ${n.dots}` : '';
     if (tot.textContent !== tt) tot.textContent = tt;
     tot.hidden = !showTot;
+    e.classList.toggle('has-total', showTot);
     e.querySelector('.n-minus').hidden = !canUnvote(n);
   }
 
@@ -361,6 +388,7 @@ export function boardScreen(el, ctx) {
       e.classList.add('leaving');
       setTimeout(() => e.remove(), 200);
     }
+    paintLinks();
     relayout();
     // Bearbeiteter Zettel ist verschwunden oder umgezogen? Dann sauber beenden.
     if (editing && !itemEl(editing)?.querySelector('textarea')) { editing = null; renderNotes(); }
@@ -399,6 +427,7 @@ export function boardScreen(el, ctx) {
       if ((drag?.id === id && drag.moved) || e.classList.contains('remote')) continue; // folgt gerade dem Zeiger
       place(e, p);
     }
+    drawLinks();
   }
   const relayoutSoon = () => { if (!relayoutSoon.r) relayoutSoon.r = requestAnimationFrame(() => { relayoutSoon.r = 0; relayout(); }); };
 
@@ -407,13 +436,63 @@ export function boardScreen(el, ctx) {
     noteEls.get(selected)?.classList.remove('sel');
     selected = id;
     noteEls.get(id)?.classList.add('sel');
+    paintLinks();
+    drawLinks();
+  }
+
+  /* ---------- Verbindungen: vom Loch der früheren Karte an die linke Kante der späteren ---------- */
+
+  const livePos = (id) => (drag?.id === id && drag.moved ? drag : noteEls.get(id)?._live || wpos.get(id));
+  const holeOf = (id) => { const p = livePos(id); return p && { x: p.x + NOTE_W - HOLE, y: p.y + hOf(id) - HOLE }; };
+  function curve(a, b) {
+    const x = a.x + HOLE, d = Math.max(40, Math.abs(b.x - x) / 2);
+    return `M${a.x} ${a.y}H${x}C${x + d} ${a.y} ${b.x - d} ${b.y} ${b.x} ${b.y}`;
+  }
+  const lineTo = (a, b) => `<path d="${curve(a, b)}"/><rect x="${b.x - 9}" y="${b.y - 4}" width="10" height="8" rx="2"/>`;
+
+  let hot = null; // Linie, über deren Endpunkt der Zeiger steht: 'Ziel|Quelle'
+  /** Zettel im Stapel id, die an der Karte oder dem Stapel src hängen. Eine Linie kann für mehrere stehen. */
+  const linkedTo = (id, src) => itemsOf(id).filter((n) => n.refs?.some((r) => rootOf(r) === src));
+  const canCut = (id, src) => linkedTo(id, src).every((n) => canCard(n) && !ice(n.zone) && (n.mine || v.isMod));
+
+  function drawLinks() {
+    const out = new Set();
+    let html = '', top = '', ends = '';
+    for (const [id] of noteEls) {
+      const to = livePos(id);
+      if (!to) continue;
+      const from = [...new Set(itemsOf(id).flatMap((n) => n.refs || []).map(rootOf))].filter((r) => r !== id && noteEls.has(r) && livePos(r))
+        .map((r) => ({ r, a: holeOf(r) })).sort((p, q) => p.a.y - q.a.y);
+      from.forEach(({ r, a }, i) => {
+        out.add(r);
+        const y = Math.round(to.y + (hOf(id) * (i + 1)) / (from.length + 1)), key = `${id}|${r}`, line = lineTo(a, { x: to.x, y });
+        if (canCut(id, r)) ends += `<button class="l-end${selected === id ? ' on' : ''}" data-cut="${key}" style="left:${to.x - 4}px;top:${y}px" title="Verbindung trennen" aria-label="Verbindung trennen">${icon('x')}</button>`;
+        if (selected === id || selected === r || hot === key) top += line; else html += line;
+      });
+    }
+    if (sig.links !== html) { sig.links = html; lLinks.innerHTML = html; }
+    if (sig.linksOn !== top) { sig.linksOn = top; lLinksOn.innerHTML = top; }
+    if (sig.ends !== ends) { sig.ends = ends; lEnds.innerHTML = ends; }
+    for (const [id, e] of noteEls) e.classList.toggle('has-out', out.has(id));
+  }
+  const drawSoon = () => { if (!drawSoon.r) drawSoon.r = requestAnimationFrame(() => { drawSoon.r = 0; drawLinks(); }); };
+
+  // Ist eine Karte markiert, leuchten die Karten mit, an denen sie hängt und die an ihr hängen.
+  function paintLinks() {
+    const own = itemsOf(selected), ids = new Set(own.map((n) => n.id)), up = new Set(own.flatMap((n) => n.refs || []));
+    for (const [id, e] of noteEls) e.classList.toggle('linked', id !== selected && itemsOf(id).some((n) => up.has(n.id) || n.refs?.some((r) => ids.has(r))));
   }
 
   const roots = () => [...noteEls.values()].map((e) => e._n).filter(Boolean);
   // Frei = kein anderer Stapel deckt die Stelle deutlich ab (Welt-Lagen, Höhe zählt mit).
 
   // Freier Platz im Feld (Grundraster). dx: so weit ist das Feld gerade verschoben.
-  const freeIn = (z) => freeSpot(z, [...wpos.values()], lay ? lay.toWorld({ x: 0, y: 0, az: z.id }).x : 0);
+  function freeIn(z, more = []) { // more: gerade vergebene Plätze (Grundraster), die noch nicht gezeichnet sind
+    const dx = lay ? lay.toWorld({ x: 0, y: 0, az: z.id }).x : 0;
+    return freeSpot(z, [...wpos.values(), ...more.map((p) => ({ ...p, x: p.x + dx }))], dx);
+  }
+  const cardDlg = cardDialog(ctx);
+  const orderDlg = orderDialog(ctx, { place: freeIn, openZones: () => fmt.zones.filter((z) => canWriteZone(z.id)) });
 
   // Platz neben einem Stapel (Welt-Lage), für herausgelöste Zettel.
   function freeNear(r) {
@@ -424,16 +503,55 @@ export function boardScreen(el, ctx) {
     return { x: Math.round(hit[0]), y: Math.round(hit[1]) };
   }
 
-  // x, y im Grundraster; az = Feld, an dem der Zettel hängt (null = frei daneben)
-  function createNote(x, y, zid, az = zid) {
+  // x, y im Grundraster; az = Feld, an dem der Zettel hängt (null = frei daneben); refs = Karten, aus denen er entsteht
+  function createNote(x, y, zid, az = zid, refs = null) {
     const id = uid(10);
-    const seq = ctx.send({ t: 'note:add', id, x, y, zone: zid, az, text: '' });
-    setPending(id, { isNew: true, x, y, az, z: 1e9, text: '', zone: zid }, seq);
+    const seq = ctx.send({ t: 'note:add', id, x, y, zone: zid, az, text: '', ...(refs ? { refs } : {}) });
+    setPending(id, { isNew: true, x, y, refs, az, z: 1e9, text: '', zone: zid }, seq);
     renderNotes();
     select(id);
     const n = noteOf(id);
     if (n) ensureVisible(n);
     startEdit(id);
+  }
+
+  /** Neue Karte aus einer früheren. at: Welt-Lage, sonst ein freier Platz im aktiven Feld. */
+  function derive(src, zid = activeZone(fmt, step), at = null) {
+    if (!canPull(src) || !canPullTo(src, zid)) return;
+    const p = at ? lay.toBase(at.x, at.y, zid) : freeIn(zoneOf(fmt, zid));
+    createNote(p.x, p.y, zid, zid, [src.id]);
+  }
+
+  /** Bezüge eines Zettels neu setzen und sofort zeigen. Der Host bestätigt gleich. */
+  function setRefs(id, refs) {
+    ctx.send({ t: 'note:card', id, refs });
+    const vn = v.notes.find((x) => x.id === id);
+    if (vn) vn.refs = refs;
+  }
+
+  function cut(id, src) {
+    if (!canCut(id, src)) return;
+    const cuts = linkedTo(id, src).map((n) => ({ id: n.id, gone: n.refs.filter((r) => rootOf(r) === src) }));
+    for (const c of cuts) setRefs(c.id, noteOf(c.id).refs.filter((r) => !c.gone.includes(r)));
+    hot = null;
+    renderNotes();
+    toast('Verbindung getrennt.', '', { label: 'Rückgängig', run() {
+      const back = cuts.filter((c) => { const n = noteOf(c.id); return canCard(n) && !ice(n.zone) && c.gone.some((r) => noteOf(r)); });
+      if (!back.length) return toast('Das geht gerade nicht mehr.');
+      for (const c of back) setRefs(c.id, [...new Set([...(noteOf(c.id).refs || []), ...c.gone.filter((r) => noteOf(r))])].slice(0, REFS_MAX));
+      renderNotes();
+    } });
+  }
+
+  function link(src, n) {
+    if (!n.mine && !v.isMod) return toast('Verknüpfen kann hier, wer die Karte geschrieben hat, oder die Moderation.');
+    const refs = n.refs || [];
+    if (refs.includes(src.id)) return toast('Die beiden sind schon verknüpft.');
+    if (refs.length >= REFS_MAX) return toast(`Mehr als ${REFS_MAX} Bezüge gehen nicht.`);
+    setRefs(n.id, [...refs, src.id]);
+    renderNotes();
+    select(rootOf(n.id));
+    toast('Verknüpft.');
   }
 
   function addSomewhere() {
@@ -578,9 +696,13 @@ export function boardScreen(el, ctx) {
       place(e, m); // Welt-Lage beim Ziehenden
       e.style.zIndex = 1400;
       e.classList.add('remote');
+      e._live = { x: m.x, y: m.y };
+      drawSoon();
       clearTimeout(e._rt);
       e._rt = setTimeout(() => {
         e.classList.remove('remote');
+        e._live = null;
+        drawSoon();
         const p = wpos.get(m.id);
         if (p && drag?.id !== m.id) place(e, p); // zurück ins Layout (bzw. an die neue Lage)
       }, 450);
@@ -599,6 +721,14 @@ export function boardScreen(el, ctx) {
     if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) { startPinch(); return; }
+    pulled = false;
+    const he = e.target.closest('[data-pull]')?.closest('.note'), from = he && pullFrom(he.dataset.id);
+    if (from) {
+      if (editing) commitEdit();
+      select(he.dataset.id);
+      pull = { src: from.id, rid: he.dataset.id, sx: e.clientX, sy: e.clientY };
+      return;
+    }
     if (e.target.closest('button, textarea')) return;
 
     const ne = e.target.closest('.note');
@@ -651,15 +781,65 @@ export function boardScreen(el, ctx) {
     d.el.classList.toggle('will-stack', !!id);
   }
 
+  /* Herausziehen: Eine leere Karte hängt am Zeiger, die Linie führt zum Loch. Losgelassen wird sie in einem Feld weiter rechts, sonst verschwindet sie. */
+  function movePull(e, w) {
+    const d = pull, src = noteOf(d.src), a = holeOf(d.rid);
+    if (!src || !a) return endPull();
+    if (!d.el) {
+      d.el = document.createElement('div');
+      d.el.className = 'l-pull';
+      d.el.innerHTML = '<svg class="l-links on" aria-hidden="true"></svg><div class="pl-card">Neue Karte</div>';
+      world.appendChild(d.el);
+      pulled = true;
+    }
+    const hit = document.elementFromPoint(e.clientX, e.clientY), te = vp.contains(hit) ? hit.closest('.note') : null;
+    const n = te && noteOf(hit.closest('.n-item')?.dataset.item || te.dataset.id);
+    d.onto = n && canLink(src, n) ? n.id : null;
+    if (d.over !== te || !d.onto) { d.over?.classList.remove('stack-target'); d.over = d.onto ? te : null; d.over?.classList.add('stack-target'); }
+    const zid = lay?.zoneAt(w.x, w.y) || null;
+    d.zone = !d.onto && canPullTo(src, zid) ? zid : null;
+    markDrop(d.zone);
+    d.at = { x: Math.round(w.x - NOTE_W / 2), y: Math.round(w.y - 24) };
+    const card = d.el.querySelector('.pl-card'), root = d.onto && rootOf(d.onto), t = root && wpos.get(root);
+    card.style.transform = `translate(${d.at.x}px,${d.at.y}px)`;
+    card.dataset.tone = d.zone ? toneOf(d.zone) : '';
+    card.classList.toggle('ok', !!d.zone);
+    card.classList.toggle('over', !!d.onto);
+    d.el.querySelector('svg').innerHTML = lineTo(a, t ? { x: t.x, y: t.y + hOf(root) / 2 } : { x: d.at.x, y: d.at.y + NOTE_H / 2 });
+  }
+  function endPull(drop) {
+    const d = pull;
+    pull = null;
+    markDrop(null);
+    if (!d?.el) return;
+    d.over?.classList.remove('stack-target');
+    const src = noteOf(d.src), n = d.onto && noteOf(d.onto);
+    if (drop && src && (n || d.zone)) {
+      d.el.remove();
+      if (n) link(src, n); else derive(src, d.zone, d.at);
+      return;
+    }
+    d.el.classList.add('gone');
+    setTimeout(() => d.el.remove(), 200);
+  }
+  function markDrop(zid) {
+    if (zid === dropZone) return;
+    lZones.querySelector(`[data-zone="${dropZone}"]`)?.classList.remove('drop');
+    dropZone = zid;
+    if (zid) lZones.querySelector(`[data-zone="${zid}"]`)?.classList.add('drop');
+  }
+
   function onMove(e) {
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch) { if (pointers.size === 2) doPinch(); return; }
-    const overBoard = vp.contains(e.target) || drag || pan;
+    const overBoard = vp.contains(e.target) || drag || pull || pan;
     if (!overBoard) return;
     const w = toWorld(e.clientX, e.clientY);
     if (v?.phase === 'retro') sendCursor(Math.round(w.x), Math.round(w.y));
 
-    if (drag) {
+    if (pull) {
+      if (pull.el || Math.hypot(e.clientX - pull.sx, e.clientY - pull.sy) >= 4) movePull(e, w);
+    } else if (drag) {
       const far = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) >= 4;
       if (!drag.moved && !far) return;
       if (drag.fixed) { drag.moved = true; return; }
@@ -668,13 +848,10 @@ export function boardScreen(el, ctx) {
       drag.y = Math.round(w.y - drag.oy);
       drag.el.style.transform = `translate(${drag.x}px,${drag.y}px)`;
       sendDrag(drag.id, drag.x, drag.y);
+      drawSoon();
       setTarget(drag, stackTarget(drag));
       const zid = drag.tgt ? null : lay?.anchorAt(drag.x, drag.y, dragH(drag)) || null;
-      if (zid !== dropZone) {
-        lZones.querySelector(`[data-zone="${dropZone}"]`)?.classList.remove('drop');
-        dropZone = zid;
-        if (zid) lZones.querySelector(`[data-zone="${zid}"]`)?.classList.add('drop');
-      }
+      markDrop(zid);
     } else if (pan) {
       const dx = e.clientX - pan.sx, dy = e.clientY - pan.sy;
       if (!pan.moved && Math.hypot(dx, dy) < 3) return;
@@ -688,10 +865,11 @@ export function boardScreen(el, ctx) {
   function onUp(e) {
     pointers.delete(e.pointerId);
     if (pinch) { if (pointers.size < 2) pinch = null; return; }
+    if (pull) { endPull(e.type !== 'pointercancel'); return; }
     if (drag) {
       const d = drag;
       drag = null;
-      if (dropZone) { lZones.querySelector(`[data-zone="${dropZone}"]`)?.classList.remove('drop'); dropZone = null; }
+      markDrop(null);
       const tgt = d.tgt;
       setTarget(d, null);
       if (d.moved && !d.fixed) {
@@ -712,6 +890,7 @@ export function boardScreen(el, ctx) {
           toast('Dieses Feld ist gerade zu.');
           const p = wpos.get(d.id);
           if (p) place(d.el, p);
+          drawLinks();
           return;
         }
         // Ohne den gezogenen Zettel gerechnet: So bleibt er genau da, wo er losgelassen wurde –
@@ -732,6 +911,8 @@ export function boardScreen(el, ctx) {
   function startPinch() {
     const [a, b] = [...pointers.values()];
     if (drag?.moved && !drag.fixed) { drag.el.classList.remove('dragging'); setTarget(drag, null); }
+    endPull();
+    markDrop(null);
     drag = null; pan = null;
     vp.classList.remove('panning');
     pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: cam.z, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, camx: cam.x, camy: cam.y };
@@ -785,7 +966,10 @@ export function boardScreen(el, ctx) {
     if (e.detail > 1 && b.closest('.n-tools, .n-iact')) return;
     const nid = b.closest('.note')?.dataset.id;
     const iid = b.closest('.n-item')?.dataset.item;
-    if (b.dataset.add) {
+    if (b.dataset.cut) cut(...b.dataset.cut.split('|'));
+    else if (b.hasAttribute('data-pull')) { if (!pulled) derive(pullFrom(nid)); pulled = false; } // Tippen oder Enter: legt die Karte ins aktive Feld
+    else if (b.hasAttribute('data-card')) { const id = iid || nid; if (editing) commitEdit(); if (canCard(noteOf(id))) cardDlg.open(id); }
+    else if (b.dataset.add) {
       const z = zoneOf(fmt, b.dataset.add);
       if (z && canWriteZone(z.id)) { const p = freeIn(z); createNote(p.x, p.y, z.id); }
     } else if (b.hasAttribute('data-out') && iid) unstack(iid);
@@ -796,6 +980,7 @@ export function boardScreen(el, ctx) {
     else if (b.dataset.act) {
       switch (b.dataset.act) {
         case 'add': addSomewhere(); break;
+        case 'order': orderDlg.open(); break;
         case 'done': ctx.send({ t: 'done', v: !v.people.find((p) => p.pid === v.me)?.done }); break;
         case 'zin': zoomBy(1.25); break;
         case 'zout': zoomBy(0.8); break;
@@ -807,8 +992,8 @@ export function boardScreen(el, ctx) {
   }
 
   function onKey(e) {
-    if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable]') || (e.key === 'Enter' && e.target.closest?.('button'))) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('.modal')) return; // im Fenster gelten keine Board-Tasten
     const n = noteOf(selected);
     const single = n && itemsOf(n.id).length === 1;
     if ((e.key === 'Delete' || e.key === 'Backspace') && single && canDel(n)) { e.preventDefault(); deleteNote(n.id); }
@@ -822,6 +1007,9 @@ export function boardScreen(el, ctx) {
 
   const onLeaveVp = () => { if (v?.phase === 'retro') ctx.send({ t: 'cursor', off: true }); };
 
+  const onEnd = (e) => { const k = (e.type === 'pointerover' && e.target.closest('[data-cut]')?.dataset.cut) || null; if (k !== hot) { hot = k; drawLinks(); } };
+  lEnds.addEventListener('pointerover', onEnd);
+  lEnds.addEventListener('pointerout', onEnd);
   vp.addEventListener('pointerdown', onDown);
   vp.addEventListener('wheel', onWheel, { passive: false });
   vp.addEventListener('dblclick', onDbl);
@@ -855,6 +1043,7 @@ export function boardScreen(el, ctx) {
     if (!step) return;
     const parts = [];
     if (inStep('write', 'discuss')) parts.push(`<button class="tb-btn tb-add" data-act="add" title="Neue Notiz (N) · oder Doppelklick ins Feld">${icon('plus')}<span>Notiz</span></button>`);
+    if (fmt.orders && step.type === 'discuss' && !v.isAi) parts.push(`<button class="tb-btn tb-order" data-act="order" title="Arbeit nach draußen geben und Ergebnisse zurückbringen" aria-label="Auftrag">${icon('out')}<span>Auftrag</span></button>`);
     if (step.type === 'write' && !v.isMod && !v.isAi) {
       const done = !!v.people.find((p) => p.pid === v.me)?.done;
       parts.push(`<button class="tb-btn tb-done${done ? ' on' : ''}" data-act="done" aria-pressed="${done}">${icon('check')}<span>${done ? 'Fertig!' : 'Ich bin fertig'}</span></button>`);
@@ -886,7 +1075,8 @@ export function boardScreen(el, ctx) {
     }
     const items = itemsOf(n.id).filter((x) => x.text);
     const z = zoneOf(fmt, n.zone);
-    const stBy = (x) => { const h = byline(x); return h ? `<span class="by">${h}</span>` : ''; };
+    const loose = isLoose(fmt, items);
+    const stBy = (x) => { const h = byline(x), m = cardMeta(x, loose); return `${h ? `<span class="by">${h}</span>` : ''}${m ? `<span class="n-meta">${m}</span>` : ''}${x.source ? `<span class="st-src">Quelle: ${esc(x.source)}</span>` : ''}`; };
     const body = items.length > 1
       ? `<ol class="st-stack">${items.map((x) => `<li>${esc(x.text)}${stBy(x)}</li>`).join('')}</ol>`
       : `<p class="st-text">${esc(items[0]?.text || '')}</p>${items[0] ? stBy(items[0]) : ''}`;
@@ -957,6 +1147,8 @@ export function boardScreen(el, ctx) {
     renderTools();
     renderStage();
     renderRules();
+    cardDlg.update(v);
+    orderDlg.update(v);
     if (!fitted) { fitted = true; requestAnimationFrame(() => fit(false)); }
   }
 
@@ -977,6 +1169,8 @@ export function boardScreen(el, ctx) {
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
       window.removeEventListener('keydown', onKey);
+      cardDlg.close();
+      orderDlg.close();
       clearCursors();
     },
   };

@@ -38,6 +38,9 @@ ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in 
 **Entdecken** (neu)
 - **Double Diamond** – erst das richtige Problem, dann die richtige Lösung: Beobachtungen sammeln, sich auf ein Problem
   einigen, Ideen entwickeln, prüfen und mit Begründung entscheiden. Zurückspringen geht jederzeit
+- **Karten** sagen auf Wunsch, was sie sind: Beobachtung, Hypothese oder Evidenz, mit Quelle, Bezügen und Prüfstatus
+- **Anknüpfen** – aus einer Karte eine neue herausziehen. Linien zeigen, worauf sich eine Idee stützt
+- **Auftrag** – Recherche, Bauen oder Testen nach draußen geben und Ergebnisse geprüft zurückholen, per Kopieren und Einfügen
 
 **Für alle**
 - Chat in der Seitenleiste. Er schreibt mit, was wann dran war, mit Links zur Stelle

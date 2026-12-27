@@ -9,6 +9,18 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 - **Entdecken mit Double Diamond:** Eine vierte Rubrik für die Zeit vor den Stories. In elf Schritten vom Problem zur
   Lösung: sammeln, auf ein Problem einigen, Ideen entwickeln, prüfen, entscheiden. Eine Abstimmung gibt es nur am Ende.
   Die Moderation startet direkt, das Team wählt hier kein Format.
+- **Karten mit Bedeutung:** Im Double Diamond kann ein Zettel sagen, ob er Beobachtung, Frage, Hypothese, Evidenz, Problem, Idee oder
+  Prototyp ist. Dazu Quelle, Bezüge und für Hypothese und Evidenz ein Prüfstatus. Alles freiwillig.
+- **Anknüpfen:** Im Double Diamond hat jede Karte unten rechts ein Loch. Daraus ziehst du eine neue, verknüpfte Karte in ein Feld weiter rechts.
+  Linien zeigen die Verbindungen, ein Klick auf den Endpunkt trennt sie. Frei schreiben geht weiter, dann steht „ohne Bezug“ an der Karte.
+- **Schloss:** Blasse Felder sind im Double Diamond fest, auch für die Moderation.
+- **Auftrag:** Arbeit nach draußen geben und Ergebnisse zurückholen. Du kopierst den Text selbst, ohne Namen, Raum-Code und Titel.
+  Was zurückkommt, wird geprüft und erst nach deinem Klick zu Karten. „Mit KI entstanden“ steht daran.
+- **Double Diamond üben:** ein vierter Proberaum.
+- **Schnittstelle für die KI:** liest Kartentypen, Quellen, Bezüge und Prüfstatus und kann die ersten drei an neue Zettel schreiben.
+
+### Geändert
+- Neue Zettel halten Abstand zu hohen Nachbarn und verdecken deren Namen nicht mehr.
 
 ### Behoben
 - **Zurückspringen verdeckt nichts mehr:** Ging die Moderation in einen stillen Schreibschritt zurück, waren die schon
