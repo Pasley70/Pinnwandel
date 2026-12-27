@@ -153,7 +153,7 @@ export const cardOf = (mid, v) => cardsOf(mid)?.find((c) => c.v === v) || null;
 export const briefOf = (mid) => METHODS[mid]?.brief || null;
 /** Nächster Schritt beim Wert-Check: aus der Stufe, „✕“ heißt lassen. */
 export const nextOf = (mid, v) => (!METHODS[mid]?.next ? null : v === EXTRAS.drop.v ? NEXT.drop : NEXT[cardOf(mid, v)?.next] || null);
-/** Welcher Rubrik eine Methode gehört (est = Schätzen, decide = Ausrichten). */
+/** Welcher Rubrik eine Methode gehört (est = Planen, decide = Ausrichten). */
 export const methodKind = (id) => METHODS[id]?.kind || 'est';
 
 /** Name einer Karte der Skala („Passt“, „Zu groß“) – leer bei Skalen ohne Namen und bei Methoden mit Stufen. */

@@ -1,5 +1,5 @@
 // Startseite: Raum betreten (Teilnehmende) oder Raum erstellen (Moderation). Ein neuer Raum startet als Retro;
-// Retro, Schätzen oder Ausrichten wählt die Moderation in der Lobby, wo sie die Methoden sieht.
+// Die Rubrik wählt die Moderation in der Lobby, wo sie die Methoden sieht.
 // Dazu: die gespeicherten Räume der Moderation und der Einstieg in den Proberaum.
 
 import { icon } from '../formats.js';

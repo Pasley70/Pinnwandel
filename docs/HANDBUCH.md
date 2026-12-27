@@ -10,13 +10,13 @@ Ein neuer Raum startet mit **Reflektieren**, also als Retro. In der Lobby wählt
 
 | Rubrik | Worum es geht | Methoden |
 |---|---|---|
-| **Entdecken** | Probleme verstehen, Lösungen entwickeln | Double Diamond (Beta) · *Discovery Sprint, AI Hackathon, User Story Mapping folgen* |
+| **Entdecken** | Probleme verstehen, Lösungen entwickeln | Double Diamond (Beta) · *Discovery Sprint, AI Hackathon folgen* |
 | **Ausrichten** | Wert erkennen, Entscheidungen treffen | Wert-Check · Agenten-Übergabe |
-| **Schätzen** | Aufwand verstehen, Arbeit priorisieren | Planning Poker · Bucket System · WSJF · Reife-Check |
+| **Planen** | Aufwand schätzen, Arbeit priorisieren | Planning Poker · Bucket System · WSJF · Reife-Check · *User Story Mapping folgt* |
 | **Reflektieren** | Zurückschauen und besser werden | Start, Stop, Continue · Was, warum, und jetzt? · TRIZ |
 
 Die Auswahl steht unter dem Raumnamen, nur für die Moderation. Was noch folgt, ist gestrichelt und nicht wählbar (`soon` an der Rubrik).
-Die Runde heißt beim Reflektieren weiter „Retro“, auch in Dateinamen (`noun`).
+Die Runden heißen weiter „Schätzung“ und „Retro“, auch in Dateinamen (`noun`).
 
 Überall gilt: Karte wählen, einstellen, starten. Bei der Retro ist „Team wählt selbst“ vorausgewählt. Die Rubriken stehen an einer Stelle: `KINDS` in
 `public/js/flows.js`. Welche Methode wohin gehört, sagt `kind` am Eintrag in `METHODS` oder `FORMATS`. Die Ablaufart
@@ -259,7 +259,7 @@ In der Ansicht einer KI gibt es `window.pinnwandel` (`js/agent.js`). Menschen un
 
 ---
 
-## Schätzen
+## Planen
 
 Vier Methoden. Post-its spielen hier kaum eine Rolle – dafür gibt es eigene Module:
 Kartentisch (Poker), Eimer-Board (Bucket/WSJF), Rangliste (WSJF) und Reife-Checkliste (DoR).
@@ -652,7 +652,7 @@ Ausrichten heißt das:
 
 ## Entdecken
 
-Schätzen und Ausrichten brauchen Items. Entdecken kommt davor: Welches Problem lösen wir überhaupt? Die Rubrik läuft auf
+Planen und Ausrichten brauchen Items. Entdecken kommt davor: Welches Problem lösen wir überhaupt? Die Rubrik läuft auf
 demselben Board wie die Retro, mit Zetteln, Stapeln, Bühne und Punkten.
 
 ### Double Diamond
@@ -1049,7 +1049,7 @@ Vorgemerkt (Methoden):
   Features in 20–40 min zu ordnen. Sie füllt die Lücke zwischen Bucket (nur Größe) und WSJF (vier Spalten,
   60–100 min). Bewusst keine Eisenhower-Matrix: „Wichtig“ und „dringend“ liegen beide auf der Wert-Seite, die Größe
   fehlt. Die Wertfrage lautet „Was geht verloren, wenn wir es nicht tun?“. Das ist Cost of Delay in einem Satz.
-  - Eigene Methode in „Schätzen“ neben WSJF. Keine WSJF-Variante: Zwei Spalten statt vier ändern den Aufbau. Auch
+  - Eigene Methode in „Planen“ neben WSJF. Keine WSJF-Variante: Zwei Spalten statt vier ändern den Aufbau. Auch
     keine Option von Bucket: Ein Raum läuft mit einer Methode, und ihre Schritte stehen fest in der Definition.
   - Geschätzt wird wie bei WSJF Spalte für Spalte im Eimer-Board, erst Wert, dann Aufwand. Getrennte Spalten halten
     die beiden Urteile unabhängig. Der letzte Schritt zeigt statt der Rangliste ein Gitter aus den Stufen.
@@ -1065,14 +1065,25 @@ Vorgemerkt (Methoden):
 
   Nur mit Anlass aus der Nutzung.
 
-- **User Story Mapping** (nach Jeff Patton, in „Entdecken“ schon als „folgt“ zu sehen). Oben steht der Prozess aus Sicht
+- **User Story Mapping** (nach Jeff Patton, in „Planen“ schon als „folgt“ zu sehen). Oben steht der Prozess aus Sicht
   der Nutzer:innen, Schritt für Schritt: das Rückgrat („Backbone“). Seine Spalten legt das Team selbst fest. Darunter
   hängen die Stories, das Wichtigste oben. So werden Zusammenhänge, Abhängigkeiten und Lücken sichtbar.
   - Wie bei Patton: Das Rückgrat trägt die großen Schritte, dort stecken auch die Epics. Eine waagerechte Bahn ist ein
     Release. Die oberste enthält das Wenige, mit dem der ganze Weg einmal funktioniert.
   - Verworfen: eine Bahn pro Epic. Dann zeigt die Höhe nicht mehr, was zuerst kommt.
+  - Gehört zu „Planen“, weil die Bahnen Releases sind. Der Weg der Nutzer:innen darüber ist auch Entdecken.
+  - Vorher nötig: Die Ablaufart (`flow`) hängt heute an der Rubrik, und „Planen“ läuft mit Items. Die Story Map ist
+    ein Board. Die Ablaufart muss also an die Methode wandern.
   - Vorher nötig: Felder, die das Team im Raum anlegt, benennt und verschiebt. Heute stehen sie fest im Format.
   - Aufwand noch nicht geschätzt.
+
+Vorgemerkt (Methoden filtern):
+
+- **Eine Methode in mehreren Rubriken**, die Reiter oben werden zum Filter über alle Methoden, dazu „Alle“. Erster echter
+  Fall wäre die Story Map (Planen und Entdecken).
+- Vorher nötig: `kind` an der Methode wird eine Liste. Ablaufart, Name der Runde und die Auswahl bei „Team wählt selbst“
+  hängen dann nicht mehr an der Rubrik.
+- Zwischenschritt: Dieselbe Karte steht in zwei Reitern. Den Filter erst bauen, wenn man in den Reitern suchen muss.
 
 Vorgemerkt (Methoden verketten):
 

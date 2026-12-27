@@ -28,7 +28,7 @@ ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in 
   Agenten
 - Gleicher Tisch, gleicher Import, gleiche Ergebnis-Liste wie beim Schätzen
 
-**Schätzen**
+**Planen**
 - **Planning Poker** mit Auswertung (Spanne, Ausreißer, Vorschlag – nie der Durchschnitt), auf Wunsch
   ohne Punkte: Skala „#NoEstimates“
 - **Bucket System / Magic Estimation** für viele Items

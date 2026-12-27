@@ -1,4 +1,4 @@
-// Vorbereitung beim Schätzen und Ausrichten (Lobby): Methode wählen, Skala einstellen, Items laden (Jira-Export,
+// Vorbereitung beim Planen und Ausrichten (Lobby): Methode wählen, Skala einstellen, Items laden (Jira-Export,
 // Einfügen, von Hand), Definition of Ready ansehen und ersetzen. Teilnehmende sehen Methode, Regeln und die Items.
 
 import { icon, levelDots } from '../formats.js';
@@ -470,7 +470,7 @@ export function prepScreen(el, ctx) {
       if (prev && prev.kind !== v.kind) cardsOpen = true; // Neue Rubrik: Die Methode ist noch nicht gewählt
       const ho = !!METHODS[v.est.method]?.cards; // Übergabe, Wert-Check: Es wird eingestuft, nicht geschätzt
       const sw = v.isMod && !v.practice; // Mit Umschalter steht die Rubrik schon dort
-      q('.pr-eye').textContent = sw ? 'Vorbereitung' : v.isMod ? `Vorbereitung · ${KINDS[v.kind]?.name || 'Schätzen'}` : `Lobby · Gleich wird ${ho ? 'eingestuft' : 'geschätzt'}`;
+      q('.pr-eye').textContent = sw ? 'Vorbereitung' : v.isMod ? `Vorbereitung · ${KINDS[v.kind].name}` : `Lobby · Gleich wird ${ho ? 'eingestuft' : 'geschätzt'}`;
       q('.lobby-title').textContent = v.title;
       q('.lobby-sub').textContent = v.isMod
         ? (v.practice ? 'Die Items liegen bereit. Dann los.' : 'Methode wählen, Items laden, Code teilen. Dann los.')

@@ -25,7 +25,7 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 ### Geändert
 - **Methodenwahl überall gleich:** Karte wählen, einstellen, starten. Sobald Items geladen
   sind, schrumpfen die Karten auf eine Zeile.
-- **Rubriken neu geordnet:** Entdecken, Ausrichten, Schätzen, Reflektieren (bisher Retro), jede mit einer Zeile, worum es geht.
+- **Rubriken neu geordnet:** Entdecken, Ausrichten, Planen (bisher Schätzen), Reflektieren (bisher Retro), jede mit einer Zeile, worum es geht.
   Discovery Sprint, AI Hackathon und User Story Mapping stehen gestrichelt mit „folgt“ da. Double Diamond ist als Beta markiert.
 - Die Übergabe heißt jetzt „Agenten-Übergabe“.
 - Der Timer-Knopf in der Regie heißt „Anhalten“ statt „Pause“. Oben steht dann „steht“.

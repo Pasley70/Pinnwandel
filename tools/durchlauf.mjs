@@ -1372,12 +1372,12 @@ async function doubleDiamond() {
     await schritt('Rubriken: Reihenfolge, Methoden, Skalen mit Namen', async () => {
       gleich(KIND_ORDER.map((k) => [KINDS[k].name, ...idsOf(k).map((id) => FLOWS[id].name)]), [
         ['Entdecken', 'Double Diamond'], ['Ausrichten', 'Wert-Check', 'Agenten-Übergabe'],
-        ['Schätzen', 'Planning Poker', 'Bucket System', 'WSJF', 'Reife-Check'],
+        ['Planen', 'Planning Poker', 'Bucket System', 'WSJF', 'Reife-Check'],
         ['Reflektieren', 'Start, Stop, Continue', 'Was, warum, und jetzt?', 'TRIZ'],
       ], 'Rubriken');
       ok(KIND_ORDER.every((k) => KINDS[k].claim), 'Rubrik ohne Zeile darunter');
       ok(['poker', 'bucket'].every((m) => scalesFor(m).every((id) => SCALES[id].short)), 'Skala ohne Kurznamen');
-      return KINDS.discover.soon.join(' und ') + ' folgen';
+      return `folgt: ${KIND_ORDER.flatMap((k) => KINDS[k].soon || []).join(', ')}`;
     });
     await schritt('Lobby: Moderation legt ein Format fest oder lässt das Team wählen', async () => {
       await rein('g1', { pid: 'anna1', name: 'Anna' });

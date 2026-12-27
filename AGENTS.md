@@ -52,7 +52,7 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 | Räume, die noch mit anonymen Zetteln angelegt wurden, bleiben anonym (`names` fehlt im Raumzustand). | Dort wurde unter einem anderen Versprechen geschrieben. |
 | Was einmal aufgedeckt war, bleibt offen, auch wenn die Moderation in einen stillen Schritt zurückspringt. Nur Neues ist dort verdeckt. | Gelesen ist gelesen. Zurückspringen gehört zur Arbeit. |
 | Die Methodenwahl läuft in jeder Rubrik gleich: Karte wählen, einstellen, starten, alles auf der Seite. Bei der Retro ist „Team wählt selbst“ eine Karte und vorausgewählt. | Eine Seite, ein Muster. Einstellungen und Items brauchen mehr Zeit als die Wahl, ein Popup würde sie verdecken. |
-| Rubriken in dieser Reihenfolge: Entdecken, Ausrichten, Schätzen, Reflektieren. Geplantes steht gestrichelt mit „folgt“ dabei, ohne Funktion. Die Runde heißt weiter „Retro“. | Die Reihenfolge folgt der Arbeit: vom Problem bis zum Rückblick. |
+| Rubriken in dieser Reihenfolge: Entdecken, Ausrichten, Planen, Reflektieren. Geplantes steht gestrichelt mit „folgt“ dabei, ohne Funktion. Die Runden heißen weiter „Schätzung“ und „Retro“. | Die Reihenfolge folgt der Arbeit: vom Problem bis zum Rückblick. |
 | Double Diamond: Auf das Problem einigt sich das Team ohne Abstimmung. Gepunktet wird einmal, am Ende, nur auf Ideen. | Eine Mehrheit macht einen Befund nicht wahr. |
 | Kartentypen, Quelle, Bezüge und Prüfstatus sind freiwillig. Der Typ hängt am Zettel, nie am Feld. | Ein Zettel soll schnell geschrieben sein. Verschieben ändert nicht, was etwas ist. |
 | Double Diamond: Verknüpfte Karten zieht man am Loch unten rechts heraus, nach rechts in ein offenes Feld. Linien zeigen die Bezüge. Ein Bezug ist nie Pflicht, sein Fehlen steht als „ohne Bezug“ an der Karte. | Der Fokus bleibt sichtbar. Eine Pflicht brächte Alibi-Bezüge und bremst das stille Schreiben. |
@@ -92,7 +92,7 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 - Peer-to-Peer über WebRTC. Der Browser der Moderation hält den Zustand und schickt jeder Person nur, was sie sehen
   darf (`project` in `host.js`, `projectEst` in `host-est.js`).
 - Methoden und Formate sind Daten: `METHODS` in `public/js/estimate.js`, `FORMATS` in `public/js/formats.js`.
-  Die Rubriken (Entdecken, Ausrichten, Schätzen, Reflektieren) stehen in `KINDS` in `public/js/flows.js`.
+  Die Rubriken (Entdecken, Ausrichten, Planen, Reflektieren) stehen in `KINDS` in `public/js/flows.js`.
 - Mehr in `docs/HANDBUCH.md`.
 
 ### Modular in kleinen Schritten
