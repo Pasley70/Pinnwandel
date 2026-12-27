@@ -48,7 +48,7 @@ export function erulesScreen(el, ctx) {
           <div class="rules-cols">
             <section><h5>Spielregeln</h5><ol class="rules-list">${m.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>
               ${extras.length ? `<p class="er-extras">${extras.map((x) => `<span>${esc(extraTxt[x])}</span>`).join('')}</p>` : ''}</section>
-            <section><h5>Ablauf</h5><ol class="agenda">${m.steps.map((s, i) => `<li class="${i === v.stepIdx ? 'now' : ''}"><span>${esc(s.title)}</span><em>${s.perItem ? `${e.timebox} min/Item` : `${s.min} min`}</em></li>`).join('')}</ol></section>
+            <section><h5>Ablauf</h5><ol class="agenda">${m.steps.map((s, i) => `<li class="${i === v.stepIdx ? 'now' : s.type === 'break' ? 'break' : ''}"><span>${esc(s.title)}</span><em>${s.perItem ? `${e.timebox} min/Item` : `${s.min} min`}</em></li>`).join('')}</ol></section>
             ${m.id === 'handover' ? `<section class="er-guards"><h5>Leitplanken · gelten für alle Items</h5><p class="er-gq">Stehen sie dort, wo euer Agent sie liest?</p>${guardsHtml(e, v.isMod)}</section>` : ''}
             ${m.cards ? `<section class="er-levels"><h5>Die Karten</h5>${levelsHtml(m.id)}</section>` : ''}
           </div>

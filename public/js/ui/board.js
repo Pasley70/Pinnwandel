@@ -1108,7 +1108,7 @@ export function boardScreen(el, ctx) {
           <p class="rules-tag">${esc(fmt.about || fmt.tagline)}</p>
           <div class="rules-cols">
             <section><h5>Spielregeln</h5><ol class="rules-list">${fmt.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol></section>
-            <section><h5>Ablauf</h5><ol class="agenda">${fmt.steps.map((s, i) => `<li class="${i === v.stepIdx ? 'now' : ''}"><span>${esc(s.title)}</span><em>${s.min} min</em></li>`).join('')}</ol></section>
+            <section><h5>Ablauf</h5><ol class="agenda">${fmt.steps.map((s, i) => `<li class="${i === v.stepIdx ? 'now' : s.type === 'break' ? 'break' : ''}"><span>${esc(s.title)}</span><em>${s.min} min</em></li>`).join('')}</ol></section>
           </div>
           <div class="rules-foot">${v.isMod
             ? `<button class="btn primary big" data-act="go">Los geht’s ${icon('arrow')}</button><span class="muted">Regeln kurz vorlesen. Dann starten.</span>`

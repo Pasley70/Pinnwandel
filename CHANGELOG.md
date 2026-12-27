@@ -25,7 +25,7 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 ### Geändert
 - **Methodenwahl überall gleich:** Karte wählen, einstellen, starten. Jeder Reiter nennt seine Methoden, auch am Handy. Sobald Items geladen
   sind, schrumpfen die Karten auf eine Zeile.
-- Der Timer-Knopf in der Regie heißt „Anhalten“ statt „Pause“.
+- Der Timer-Knopf in der Regie heißt „Anhalten“ statt „Pause“. Oben steht dann „steht“.
 - Neue Zettel halten Abstand zu hohen Nachbarn und verdecken deren Namen nicht mehr.
 
 ### Behoben

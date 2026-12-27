@@ -212,7 +212,8 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink) !important
 .tb-timer { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); font-variant-numeric: tabular-nums; font-weight: 700; font-size: 15px; transition: color .3s, background .3s, border-color .3s; }
 .tb-timer .tt-ic .ic { width: 16px; height: 16px; color: var(--ink-3); }
 .tb-timer.paused { color: var(--ink-3); }
-.tb-timer.paused .tt-v::after { content: ' · Pause'; font-weight: 500; font-size: 12px; }
+.tb-timer .tt-v { white-space: nowrap; }
+.tb-timer.paused .tt-v::after { content: ' · steht'; font-weight: 500; font-size: 12px; }
 .tb-timer.warn { color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft); }
 .tb-timer.over { color: #fff; background: var(--accent); border-color: var(--accent); }
 .tb-timer.over .ic { color: #fff; }
@@ -821,7 +822,8 @@ button.ai-tag::after { content: ''; position: absolute; inset: -10px -6px; } /* 
 .rules-list li::before { content: counter(r); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 750; }
 .agenda { display: grid; gap: 2px; }
 .agenda li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 9px; font-size: 14.5px; color: var(--ink-2); }
-.agenda li em { font-style: normal; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.agenda li em { font-style: normal; white-space: nowrap; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.agenda li.break { margin: 5px 0; border-block: 1.5px solid var(--line-2); border-radius: 0; color: var(--ink); } /* Linien statt Grau oder Fett: So sieht der aktuelle Schritt aus */
 .agenda li.now { background: var(--bg); color: var(--ink); font-weight: 650; }
 .rules-mod { padding: 14px 16px 16px; border-radius: 16px; background: var(--ink); color: #fff; }
 .rules-mod h5 { display: flex; align-items: center; gap: 6px; font-family: var(--font); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: rgba(255, 255, 255, .6); margin-bottom: 8px; }
@@ -989,6 +991,16 @@ button.ai-tag::after { content: ''; position: absolute; inset: -10px -6px; } /* 
   .rail .rt { display: none; }
   .rail li.now .rt, .rail li.solo .rt { display: inline; }
 }
+/* Sehr lange Abläufe (Double Diamond: 14 mit Pausen): dicht an dicht ohne Verbindungslinien, links gibt der Titel nach */
+.rail.xl { gap: 0; }
+.rail.xl .rt { display: none; }
+.rail.xl li.now .rt { display: inline; }
+.rail.xl li + li::before { display: none; }
+.rail.xl li > button, .rail.xl li > .rl { padding: 0 3px; }
+.rail.xl li.now > * { padding: 0 12px 0 6px; }
+@media (max-width: 1440px) { .topbar:has(.rail.xl) { grid-template-columns: minmax(0, 1fr) auto auto; } .topbar:has(.rail.xl) .tb-code { display: none; } }
+@media (max-width: 1180px) { .rail.xl .rn { width: 20px; height: 20px; font-size: 11px; } .rail.xl li > button, .rail.xl li > .rl { padding: 0 2px; } }
+@media (max-width: 900px) { .topbar:has(.rail.xl) .tb-probe, .rail.xl li.now .rt { display: none; } .rail.xl li > button, .rail.xl li > .rl, .rail.xl li.now > * { padding: 0 1px; } }
 @media (max-width: 960px) {
   .lobby { grid-template-columns: 1fr; gap: 28px; padding-top: 32px; }
   .lobby-side { position: static; grid-template-columns: 1fr 1fr; }

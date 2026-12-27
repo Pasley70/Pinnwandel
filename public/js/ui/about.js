@@ -16,7 +16,7 @@ export function openAbout(id) {
     <span class="eyebrow">${levelDots(f)} · ${f.minutes ? `≈ ${f.minutes} min` : `${esc(f.scope)} · ${esc(f.pace)}`}</span>
     <p class="rules-tag">${esc(f.about)}</p>
     <div class="about-cols">
-      <section><h5>Ablauf</h5><ol class="agenda">${f.steps.map((s) => `<li><span>${esc(s.title)}</span><em>${s.min} min${s.perItem ? ' pro Item' : ''}</em></li>`).join('')}</ol></section>
+      <section><h5>Ablauf</h5><ol class="agenda">${f.steps.map((s) => `<li class="${s.type === 'break' ? 'break' : ''}"><span>${esc(s.title)}</span><em>${s.min} min${s.perItem ? ' pro Item' : ''}</em></li>`).join('')}</ol></section>
       <section class="rules-mod"><h5>${icon('spark')} Nur für dich</h5><ul>${f.modTips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>
     </div>`;
 }

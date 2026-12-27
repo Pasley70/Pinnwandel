@@ -301,7 +301,9 @@ export class RoomUI {
       rail = `<li class="now solo"><span class="rl"><span class="rt">${label}</span></span></li>`;
     }
     if (this.sig.rail !== rail) { this.sig.rail = rail; this.el.rail.innerHTML = rail; }
-    this.el.rail.classList.toggle('long', v.phase === 'retro' && (FLOWS[v.formatId]?.steps.length || 0) > 6);
+    const steps = v.phase === 'retro' ? FLOWS[v.formatId]?.steps.length || 0 : 0;
+    this.el.rail.classList.toggle('long', steps > 6);
+    this.el.rail.classList.toggle('xl', steps > 11);
 
     const on = v.people.filter((p) => p.online);
     const hands = v.people.filter((p) => p.hand && p.online).length;
