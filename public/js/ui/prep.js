@@ -8,7 +8,7 @@ import { KINDS } from '../flows.js';
 import { FIELDS, readFile, readPaste, readList, analyze, toItems } from '../importer.js';
 import { SAMPLE_NAME, sampleCsv } from '../sample.js';
 import { parseDor, activeDor, saveOwnDor, resetOwnDor, roomDor, dorToMd, agentDor, DOR_NAME } from '../dor.js';
-import { kindSwitch, whoRenderer, inviteRenderer } from './lobby.js';
+import { kindSwitch, methodCards, whoRenderer, inviteRenderer } from './lobby.js';
 import { itemPanel, itemById, keyTag, typeBadge, matBadge, modal, wsjfPreview, short, levelsHtml } from './estparts.js';
 import { rangeStrip } from './range.js';
 import { toast, choice } from './common.js';
@@ -26,7 +26,7 @@ export function prepScreen(el, ctx) {
         <div class="kind-slot"></div>
         <p class="lobby-sub"></p>
       </header>
-      <div class="mcards"></div>
+      <div class="pr-cards"></div>
       <section class="panel pr-set" hidden></section>
       <section class="panel pr-items">
         <div class="panel-head"><h2>Items <span class="cnt"></span></h2><div class="pr-acts"></div></div>
@@ -61,6 +61,7 @@ export function prepScreen(el, ctx) {
   let v = null;
   let imp = null; // laufender Import: { name, header, body, map, off: Set(Typ), skip: Set(Zeile) }
   let dlg = null, dlgPanel = null, dlgId = null;
+  let cardsOpen = false; // Karten trotz Items offen: nach „Ändern“ oder einem Wechsel der Rubrik
   let setOpen = false; // Einstellungen (Poker, Bucket) starten als eine Zeile
   let dorDlg = null, dorKeep = true; // DoR-Dialog; Häkchen „für neue Räume merken“
 
@@ -71,8 +72,9 @@ export function prepScreen(el, ctx) {
     if (!b || !v) return;
     const d = b.dataset;
     if (d.roomKind) ctx.send({ t: 'kind', k: d.roomKind });
+    else if (b.hasAttribute('data-cards')) { cardsOpen = true; renderCards(); q('.mcard.chosen')?.focus({ preventScroll: true }); }
     else if (d.how) openAbout(d.how);
-    else if (d.method && v.isMod) ctx.send({ t: 'e:cfg', method: d.method });
+    else if (d.method && v.isMod) { cardsOpen = false; ctx.send({ t: 'e:cfg', method: d.method }); renderCards(); }
     else if (d.scale) ctx.send({ t: 'e:cfg', scale: d.scale });
     else if (d.wscale) ctx.send({ t: 'e:cfg', wsjfScale: d.wscale });
     else if (d.extra) ctx.send({ t: 'e:cfg', extras: { [d.extra]: !extraOn(v.est, d.extra) } });
@@ -310,23 +312,16 @@ export function prepScreen(el, ctx) {
 
   function renderCards() {
     const e = v.est;
-    let html;
+    let html, fold = false;
     if (v.isMod) {
       // Nur die Methoden der Rubrik. Ist die Reihe nicht voll, halten gestrichelte Plätze sie frei.
       const ids = methodsOf(v.kind);
       const free = (4 - (ids.length % 4)) % 4;
-      html = ids.map((id, i) => {
-        const m = METHODS[id];
-        const on = e.method === id;
-        const off = v.practice && v.practice.flow !== id; // Proberaum: nur die geübte Methode
-        return `<div class="mc" style="--i:${i}"><button class="fcard mcard${on ? ' chosen' : ''}${off ? ' off' : ''}" data-method="${id}" aria-pressed="${on}" ${off ? 'disabled title="Nicht im Proberaum"' : ''}>
-          <span class="fc-top">${levelDots(m)}<span class="fc-min">${esc(m.scope)}</span></span>
-          <span class="fc-art">${m.art}</span>
-          <span class="fc-name">${esc(m.name)}${m.fresh ? ' <span class="fc-new">Neu</span>' : ''}${m.alias && id === 'bucket' ? `<small>oder ${esc(m.alias)}</small>` : ''}</span>
-          <span class="fc-tag">${esc(m.tagline)}</span>
-          ${on ? `<span class="fc-badge">${icon('check')} Gewählt</span>` : ''}
-        </button>${howButton(id)}</div>`;
-      }).join('') + Array.from({ length: free }, (_, k) => `<div class="mc mc-free" style="--i:${ids.length + k}" title="Eine neue Methode kommt, wenn es aus der Nutzung einen Anlass gibt."><span>Hier kommt noch etwas.</span></div>`).join('');
+      // Liegen Items bereit, zählt die Methode nur noch als Zeile. „Ändern“ holt die Karten zurück.
+      fold = !!e.items.length && !cardsOpen;
+      const m = METHODS[e.method];
+      html = fold ? `<div class="panel-head"><h2>${esc(m.name)}</h2><span class="muted set-sum">${levelDots(m)} · ${esc(m.scope)} · ${esc(m.pace)}</span>${howButton(e.method)}${v.practice ? '' : '<button class="btn sm" data-cards aria-expanded="false">Ändern</button>'}</div>`
+        : methodCards(ids, { on: e.method, off: (id) => !!v.practice && v.practice.flow !== id, free }); // Proberaum: nur die geübte Methode
     } else {
       const m = methodFor(e);
       html = `<div class="card msolo">
@@ -339,10 +334,15 @@ export function prepScreen(el, ctx) {
     }
     if (sig.cards !== html) {
       sig.cards = html;
-      const box = q('.mcards');
+      const box = q('.pr-cards');
+      const had = box.contains(document.activeElement);
+      box.classList.toggle('mcards', !fold);
+      box.classList.toggle('panel', fold);
+      box.classList.toggle('m-line', fold);
       box.classList.toggle('solo', !v.isMod);
       if (!sig.intro && v.isMod) { sig.intro = true; box.classList.add('intro'); setTimeout(() => box.classList.remove('intro'), 1200); }
       box.innerHTML = html;
+      if (had) box.querySelector('[data-cards], .mcard.chosen')?.focus({ preventScroll: true });
     }
   }
 
@@ -464,14 +464,15 @@ export function prepScreen(el, ctx) {
   }
 
   return {
-    update(nv) {
+    update(nv, prev) {
       v = nv;
+      if (prev && prev.kind !== v.kind) cardsOpen = true; // Neue Rubrik: Die Methode ist noch nicht gewählt
       const ho = !!METHODS[v.est.method]?.cards; // Übergabe, Wert-Check: Es wird eingestuft, nicht geschätzt
       const sw = v.isMod && !v.practice; // Mit Umschalter steht die Rubrik schon dort
       q('.pr-eye').textContent = sw ? 'Vorbereitung' : v.isMod ? `Vorbereitung · ${KINDS[v.kind]?.name || 'Schätzen'}` : `Lobby · Gleich wird ${ho ? 'eingestuft' : 'geschätzt'}`;
       q('.lobby-title').textContent = v.title;
       q('.lobby-sub').textContent = v.isMod
-        ? (v.practice ? 'Methode wählen, Items laden. Dann los.' : 'Methode wählen, Items laden, Code teilen. Dann los.')
+        ? (v.practice ? 'Die Items liegen bereit. Dann los.' : 'Methode wählen, Items laden, Code teilen. Dann los.')
         : `Gleich ${ho ? 'stufen wir gemeinsam ein' : 'schätzen wir gemeinsam'}. Kurz die Regeln lesen.`;
       const ks = sw ? kindSwitch(v.kind) : '';
       if (sig.ks !== ks) { sig.ks = ks; q('.kind-slot').innerHTML = ks; }

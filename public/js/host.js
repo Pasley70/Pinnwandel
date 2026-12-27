@@ -55,7 +55,7 @@ function fresh(code, title, modName, kind, practice) {
       [modPid]: { pid: modPid, name: clean(modName, NAME_MAX) || 'Moderation', role: 'mod', color: '#1C1F26', online: true, joinedAt: Date.now(), done: false, hand: 0 },
     },
     colorIdx: 0,
-    votes: {}, revealed: false,
+    votes: {}, revealed: false, pick: null, // pick: Format, das die Moderation festlegt. null = das Team stimmt ab
     formatId: null, stepIdx: 0,
     timer: { dur: 0, left: 0, endsAt: null, running: false, rang: 0 },
     notes: {}, spotlight: null, actions: [], roti: {}, briefs: [], // briefs: Aufträge nach draußen (briefing.js)
@@ -81,6 +81,7 @@ export class Host {
     if (st.kind === 'est' && methodKind(st.est.method) === 'decide') st.kind = 'decide';
     // Format gibt es nicht mehr (z. B. Sailboat)? Zurück in die Lobby statt kaputtem Raum.
     for (const [p, f] of Object.entries(st.votes || {})) if (!FORMATS[f]) delete st.votes[p];
+    if (!FORMATS[st.pick]) st.pick = null;
     const known = estKind(st.kind) ? METHODS : FORMATS;
     if (st.formatId && !known[st.formatId]) Object.assign(st, { phase: 'lobby', formatId: null, stepIdx: 0, revealed: false, notes: {}, spotlight: null });
     // Räume von vor den wachsenden Spalten: Anker aus der Lage bestimmen (Grundraster = bisherige Welt).
@@ -455,16 +456,21 @@ export class Host {
       }
       case 'kind':
         if (mod && s.phase === 'lobby' && !s.practice && KINDS[m.k] && m.k !== s.kind) {
-          Object.assign(s, { kind: m.k, votes: {}, revealed: false });
+          Object.assign(s, { kind: m.k, votes: {}, revealed: false, pick: null });
           if (estKind(m.k) && methodKind(s.est.method) !== m.k) s.est.method = firstMethod(m.k); // Methode passt zur Rubrik
         }
         break;
+      case 'pick': { // Format festlegen oder (null) das Team wählen lassen
+        const f = m.f || null;
+        if (mod && s.phase === 'lobby' && !s.practice && !estKind(s.kind) && f !== s.pick && (!f || fitsKind(s.kind, f))) Object.assign(s, { pick: f, votes: {}, revealed: false });
+        break;
+      }
       case 'vote':
-        if (s.phase === 'lobby' && !s.revealed && !mod) {
+        if (s.phase === 'lobby' && !s.pick && !s.revealed && !mod) {
           if (fitsKind(s.kind, m.f)) s.votes[pid] = m.f; else delete s.votes[pid];
         }
         break;
-      case 'reveal': if (mod && s.phase === 'lobby') s.revealed = true; break;
+      case 'reveal': if (mod && s.phase === 'lobby' && !s.pick) s.revealed = true; break;
       case 'revote': if (mod && s.phase === 'lobby') { s.revealed = false; s.votes = {}; } break;
       case 'start':
         if (mod && s.phase === 'lobby' && fitsKind(s.kind, m.f) && (!s.practice || s.practice.flow === m.f)) {
@@ -782,7 +788,7 @@ export function project(s, viewer, ack) {
     me: viewer, isMod, isAi: me?.role === 'ai', aiLink: AI_INVITERS.has(me?.role), ticket: me?.ticket || null, // Schlüssel zum eigenen KI-Link, sieht sonst niemand
     people, names: !!s.names,
     gone: Object.values(s.people).filter((p) => p.out).map((p) => ({ pid: p.pid, name: p.name, color: p.color, ...aiInfo(s, p) })), // entfernt: nur für Namen an Beiträgen
-    revealed: s.revealed,
+    revealed: s.revealed, pick: s.pick || null,
     votes: { mine: s.votes[viewer] || null, count: parts.filter((p) => p.voted).length, of: parts.length, tally },
     timer: { ...s.timer },
     notes,

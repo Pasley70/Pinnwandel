@@ -1048,7 +1048,7 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .seg.sm button { height: 26px; padding: 0 9px; font-size: 12.5px; }
 /* Rubrik in der Vorbereitung: ganze Zeile, vier gleiche Felder, am Handy zwei mal zwei */
 .kind-slot:not(:empty) { margin: 20px 0 28px; }
-.lobby-head:has(.kind-slot:not(:empty)) + .fcards { margin-top: 22px; } /* wie bei den Methoden: nichts springt beim Wechseln */
+.lobby-head:has(.kind-slot:not(:empty)) + .lb-cards { margin-top: 22px; } /* wie bei den Methoden: nichts springt beim Wechseln */
 .seg.kind-sw { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 18px; }
 .kind-sw button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 2px 8px; height: auto; padding: 12px 16px; border-radius: 14px; text-align: left; white-space: normal; }
 .kind-sw .ic { width: 18px; height: 18px; }
@@ -1057,10 +1057,10 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .ks-sub { grid-column: 2; font-size: 13px; font-weight: 450; line-height: 1.35; color: var(--ink-2); text-wrap: balance; }
 @media (max-width: 720px) {
   .seg.kind-sw { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kind-sw button { display: flex; justify-content: center; gap: 6px; min-height: 44px; padding: 0 4px; }
+  .kind-sw button { gap: 2px 6px; min-height: 44px; padding: 9px 10px; }
   .kind-sw .ic { width: 15px; height: 15px; }
   .ks-name { font-size: 14px; }
-  .ks-sub { display: none; }
+  .ks-sub { font-size: 12px; }
 }
 
 /* Startseite */
@@ -1167,6 +1167,8 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 /* Vorbereitung */
 /* Flex statt Grid: In einem Grid käme die festgehaltene Startleiste nicht aus ihrer eigenen Zeile heraus */
 .prep .lobby-main { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.lb-cards.mcards { margin-top: 22px; }
+.lobby:not(.prep) .pr-bar.stick { margin-top: 22px; }
 .prep .lobby-main > * { min-width: 0; }
 .screen-prep { scroll-padding-bottom: 120px; }
 .mcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; perspective: 1200px; }
@@ -1178,6 +1180,7 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .mc:hover:has(.mcard:not(:disabled)) { transform: translateY(-4px) rotate(calc((var(--i) - 1) * .6deg)); }
 .mc > button.fcard:hover:not(:disabled) { transform: none; }
 .mcard { padding-bottom: 44px; }
+.mc:not(:has(.fc-how)) .mcard { padding-bottom: 16px; }
 .mcard.off { opacity: .5; }
 .mc > .fc-how { position: absolute; left: 16px; bottom: 14px; }
 .about-cols { display: grid; grid-template-columns: 1fr 1.25fr; gap: 24px; align-items: start; margin-top: 6px; }
@@ -1185,6 +1188,9 @@ code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(-
 .about-cols section:not(.rules-mod) h5 { margin-bottom: 8px; color: var(--ink-3); }
 .mcard .fc-name small { display: block; margin-top: 3px; font-family: var(--font); font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--ink-3); }
 .mcard .fc-tag { -webkit-line-clamp: 3; }
+/* Items liegen bereit: Die Methode ist nur noch eine Zeile */
+.m-line .panel-head { flex-wrap: wrap; }
+.m-line .lvl { vertical-align: 1px; }
 .mcards.solo { grid-template-columns: 1fr; }
 /* Freier Platz in einer Rubrik mit weniger als vier Methoden: gestrichelt, ohne Versprechen, nicht klickbar. */
 .mc-free { display: grid; place-items: center; min-height: 260px; padding: 20px; border: 1.5px dashed var(--line-2); border-radius: 24px; color: var(--ink-3); font-size: 13px; font-weight: 600; text-align: center; }
@@ -1690,6 +1696,9 @@ body > .ef-ghost { position: fixed; top: 0; z-index: 200; margin: 0; list-style:
   .mcard { grid-template-columns: 96px minmax(0, 1fr); }
   .mcard .fc-top { flex-wrap: wrap; gap: 0 8px; }
   .mc > .fc-how { left: 128px; }
+  .m-line [data-cards], .pr-set.folded [data-setopen] { margin-left: auto; }
+  :is(.m-line, .pr-set.folded) .set-sum { order: 1; flex: 0 0 100%; }
+  .m-line .fc-how { order: 2; }
   .mc-free { display: none; } /* untereinander wäre es nur leerer Platz */
   .er-levels .lv-list, .gd-list { grid-template-columns: 1fr; }
   .ib-row { grid-template-columns: 1fr; gap: 4px; }

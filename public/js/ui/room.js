@@ -1,8 +1,8 @@
 // Der Raum-Rahmen: Kopfzeile mit Ablauf & Timer, Leute-Leiste, Regie (Moderation), Melden & Reaktionen.
 // Darin wechseln die Ansichten: Lobby → Board → Actions → Abschluss.
 
-import { icon, stageOrder, formatsOf, actWords } from '../formats.js';
-import { FLOWS, flowOf, isEst, kindOf, nounOf } from '../flows.js';
+import { icon, stageOrder, actWords } from '../formats.js';
+import { FLOWS, flowOf, isEst, kindOf, nounOf, fixedPick } from '../flows.js';
 import { METHODS } from '../estimate.js';
 import { stacks } from '../stacks.js';
 import { isLoose } from '../cards.js';
@@ -293,7 +293,7 @@ export class RoomUI {
           <span class="rn">${i < v.stepIdx ? icon('check') : i + 1}</span><span class="rt">${esc(s.title)}</span>${v.isMod ? '</button>' : '</span>'}</li>`;
       }).join('');
     } else {
-      const label = v.phase === 'lobby' ? (isEst(v) ? (v.isMod ? 'Vorbereitung' : `Lobby · Gleich wird ${graded(v) ? 'eingestuft' : 'geschätzt'}`) : formatsOf(v.kind).length > 1 ? 'Lobby · Format wählen' : 'Lobby') : v.archive ? 'Ergebnis' : 'Beendet';
+      const label = v.phase === 'lobby' ? (isEst(v) ? (v.isMod ? 'Vorbereitung' : `Lobby · Gleich wird ${graded(v) ? 'eingestuft' : 'geschätzt'}`) : !fixedPick(v) ? 'Lobby · Format wählen' : v.isMod ? 'Vorbereitung' : 'Lobby') : v.archive ? 'Ergebnis' : 'Beendet';
       rail = `<li class="now solo"><span class="rl"><span class="rt">${label}</span></span></li>`;
     }
     if (this.sig.rail !== rail) { this.sig.rail = rail; this.el.rail.innerHTML = rail; }

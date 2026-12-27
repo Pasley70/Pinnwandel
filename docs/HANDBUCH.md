@@ -7,7 +7,8 @@ Der Moderations-Browser ist der Raum. Alle anderen verbinden sich per Peer-to-Pe
 Zettel, Namen, Schätzungen und Actions liegen nur in den Browsern der Teilnehmenden.
 
 Ein neuer Raum startet als **Retro**. In der Lobby wählt die Moderation bis zum Start, was im Raum passiert:
-**Retro**, **Schätzen**, **Ausrichten** oder **Entdecken**. Die Auswahl steht unter dem Raumnamen, nur für die Moderation. Dort sieht sie zu jeder Rubrik die Methoden. Die Rubriken stehen an einer Stelle: `KINDS` in
+**Retro**, **Schätzen**, **Ausrichten** oder **Entdecken**. Die Auswahl steht unter dem Raumnamen, nur für die Moderation. Jeder Reiter nennt seine Methoden (`short` oder `name`).
+Überall gilt: Karte wählen, einstellen, starten. Bei der Retro ist „Team wählt selbst“ vorausgewählt. Die Rubriken stehen an einer Stelle: `KINDS` in
 `public/js/flows.js`. Welche Methode wohin gehört, sagt `kind` am Eintrag in `METHODS` oder `FORMATS`. Die Ablaufart
 (`flow`) sagt, ob die Rubrik auf dem Board läuft oder Item für Item am Tisch.
 
@@ -66,7 +67,7 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
 | Phase | Moderation | Teilnehmende |
 |---|---|---|
 | **Raum** | Titel eingeben, Link kopieren. Der Code (z. B. `OTTER-KEKS-427`) ist schon gewürfelt, der eigene Name optional | Code + Name, „Rein da“ |
-| **Lobby** | Sieht, wer da ist und wer gewählt hat. Deckt auf, wenn alle gewählt haben – oder wartet. | Wählen geheim eines von 3 Formaten |
+| **Lobby** | „Team wählt selbst“: sieht, wer gewählt hat, und deckt auf. Oder sie klickt ein Format an und startet ohne Abstimmung. | Wählen geheim eines von 3 Formaten. Steht das Format fest, sehen sie nur diese Karte. |
 | **Regeln** | „Los geht’s“ · sieht zusätzlich Tipps nur für die Moderation | Lesen: Worum geht’s, Spielregeln, Ablauf |
 | **Schreiben** | Sieht alle Zettel live | **Fokus**: eigene Zettel lesbar, fremde nur als Umriss. Bewegung und Tippen der anderen bleiben sichtbar. |
 | **Reflexion** | „Bühne starten“: Zettel oder Stapel nacheinander groß zeigen. Der Knopf ist hell, bis die Bühne einmal lief – auch in der eingeklappten Regie. | Alles aufgedeckt, Gleiches stapeln |
@@ -106,7 +107,8 @@ Texte und Abläufe angelehnt an
 
 Formate sind reine Daten in `public/js/formats.js`: Rubrik (`kind`), Felder, Schritte, Spielregeln, `about` (für alle),
 `modTips` (nur Moderation), Regie-Stichworte. Ein neues Format = ein neuer Eintrag.
-Hat eine Rubrik nur ein Format, entfällt die Wahl in der Lobby.
+Hat eine Rubrik nur ein Format, ist es schon gewählt. Was die Moderation festlegt, steht als `pick` im Raumzustand, `null` heißt: Das Team stimmt ab.
+Ein Wechsel verwirft abgegebene Stimmen. Vorher fragt die Seite nach.
 
 **Zurückspringen:** Über den Ablauf in der Kopfzeile geht es jederzeit zurück. Was schon aufgedeckt war, bleibt für alle
 lesbar. Neue Zettel in einem stillen Schritt sind wieder verdeckt, bis er vorbei ist.
@@ -339,6 +341,8 @@ Anzahl planen, die das Team sonst pro Sprint fertig bekommt (Durchsatz). Mehr da
 - Im Bucket System gibt es die Skala nicht. War sie gewählt, gilt dort Fibonacci.
 
 ### Vorbereitung (Lobby)
+
+Sobald Items geladen sind, schrumpfen die Methoden-Karten auf eine Zeile. „Ändern“ klappt sie wieder auf, die nächste Wahl klappt sie zu.
 
 Bei Planning Poker und Bucket System stehen die Einstellungen in einer Zeile, „Anpassen“ klappt sie auf.
 Die Leiste mit dem Startknopf bleibt unten stehen.

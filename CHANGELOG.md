@@ -17,9 +17,12 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 - **Auftrag:** Arbeit nach draußen geben und Ergebnisse zurückholen. Du kopierst den Text selbst, ohne Namen, Raum-Code und Titel.
   Was zurückkommt, wird geprüft und erst nach deinem Klick zu Karten. „Mit KI entstanden“ steht daran.
 - **Double Diamond üben:** ein vierter Proberaum.
+- **Retro-Format selbst festlegen:** Die Moderation klickt eine Karte an und startet. „Team wählt selbst“ ist eine eigene Karte und bleibt vorausgewählt.
 - **Schnittstelle für die KI:** liest Kartentypen, Quellen, Bezüge und Prüfstatus und kann die ersten drei an neue Zettel schreiben.
 
 ### Geändert
+- **Methodenwahl überall gleich:** Karte wählen, einstellen, starten. Jeder Reiter nennt seine Methoden, auch am Handy. Sobald Items geladen
+  sind, schrumpfen die Karten auf eine Zeile.
 - Neue Zettel halten Abstand zu hohen Nachbarn und verdecken deren Namen nicht mehr.
 
 ### Behoben

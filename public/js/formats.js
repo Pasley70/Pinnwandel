@@ -150,7 +150,7 @@ const arrow = (x, y) => `<svg class="deco" data-x="${x}" data-y="${y}" data-s="3
 
 export const FORMATS = {
   ssc: {
-    id: 'ssc', kind: 'retro', name: 'Start, Stop, Continue', level: 1, levelLabel: 'Einfach', minutes: 45,
+    id: 'ssc', kind: 'retro', name: 'Start, Stop, Continue', short: 'Start, Stop', level: 1, levelLabel: 'Einfach', minutes: 45,
     tagline: 'Der Klassiker. Wie Filterkaffee: unspektakulär, wirkt aber.',
     about: 'Drei Fragen: Was fangen wir an? Was lassen wir? Was behalten wir? Schnell erklärt, schnell bei Ergebnissen.',
     rules: ['Eine Idee pro Zettel.', 'Kurz, konkret, ehrlich.', 'Über Dinge reden, nicht über Personen.', 'Nach dem Schreiben steht dein Name am Zettel.'],
@@ -173,7 +173,7 @@ export const FORMATS = {
   },
 
   wwj: {
-    id: 'wwj', kind: 'retro', name: 'Was, warum, und jetzt?', level: 2, levelLabel: 'Mittel', minutes: 55,
+    id: 'wwj', kind: 'retro', name: 'Was, warum, und jetzt?', short: 'Was, warum', level: 2, levelLabel: 'Mittel', minutes: 55,
     tagline: 'Erst Fakten, dann Bedeutung, dann Taten. Schön der Reihe nach.',
     about: 'Drei Fragen, strikt nacheinander: Was ist passiert? Warum war das wichtig? Und was tun wir jetzt? So schauen wir unter die Oberfläche.',
     rules: ['Erst Fakten. Deuten kommt später.', 'Eine Beobachtung pro Zettel.', 'Gleiches wird gestapelt.', 'Nach dem Schreiben steht dein Name am Zettel.'],
@@ -259,6 +259,14 @@ export const FORMATS = {
 
 export const FORMAT_ORDER = ['ssc', 'wwj', 'triz', 'dd'];
 /** Formate einer Rubrik, in der Reihenfolge der Karten. Items-Rubriken haben keine. */
+/** Karte neben den Formaten: Die Moderation gibt die Wahl ans Team. */
+export const TEAM_PICK = {
+  name: 'Team wählt selbst', tagline: 'Alle stimmen geheim ab. Du deckst auf und startest.',
+  art: `<svg viewBox="0 0 160 110" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="26" y="34" width="32" height="42" rx="3" fill="#CFDDEE" stroke="none" transform="rotate(-8 42 55)"/><rect x="102" y="34" width="32" height="42" rx="3" fill="#D3E5D8" stroke="none" transform="rotate(8 118 55)"/>
+    <rect x="62" y="24" width="36" height="48" rx="3" fill="#F2D5CC" stroke="none"/><path d="m72 48 6 6 11-12"/>
+    <circle cx="42" cy="94" r="4"/><circle cx="68" cy="94" r="4"/><circle cx="92" cy="94" r="4"/><circle cx="118" cy="94" r="4"/></svg>`,
+};
 export const formatsOf = (kind) => FORMAT_ORDER.filter((id) => FORMATS[id].kind === kind);
 export const formatOf = (v) => FORMATS[v?.formatId] || null;
 

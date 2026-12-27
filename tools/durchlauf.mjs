@@ -1368,15 +1368,33 @@ async function doubleDiamond() {
   const neu = (pid, id, zone, text) => als(pid, { t: 'note:add', id, x: flow.zones.find((z) => z.id === zone).x + 40, y: 130, zone, az: zone, text });
   const rein = async (cid, m) => { h.onData(cid, { t: 'join', secret: `geheim-${cid}`, ...m }); await settle(); };
   try {
-    await schritt('Lobby: Rubrik wechseln, nur passende Formate, Start ohne Abstimmung', async () => {
+    await schritt('Lobby: Moderation legt ein Format fest oder lässt das Team wählen', async () => {
       await rein('g1', { pid: 'anna1', name: 'Anna' });
       await rein('g2', { pid: 'bert1', name: 'Bert' });
+      gleich(sicht('anna1').pick, null, 'Neuer Raum: Das Team wählt');
+      await als('anna1', { t: 'vote', f: 'triz' });
+      await als('anna1', { t: 'pick', f: 'ssc' });
+      for (const f of ['dd', 'poker', 'gibtsnicht']) await send({ t: 'pick', f });
+      gleich([h.state.pick, h.state.votes], [null, { anna1: 'triz' }], 'Festlegen durch Teilnehmende oder mit fremdem Format');
+      await send({ t: 'pick', f: 'wwj' });
+      gleich([sicht('anna1').pick, h.state.votes], ['wwj', {}], 'Festes Format, Stimmen verworfen');
+      await als('anna1', { t: 'vote', f: 'triz' });
+      await send({ t: 'reveal' });
+      gleich([h.state.votes, h.state.revealed], [{}, false], 'Abstimmen bei festem Format');
+      await send({ t: 'pick', f: null });
+      await als('anna1', { t: 'vote', f: 'ssc' });
+      gleich([h.state.pick, h.state.votes], [null, { anna1: 'ssc' }], 'Wieder das Team');
+      await send({ t: 'pick', f: 'triz' });
+      return 'fest und zurück';
+    });
+
+    await schritt('Lobby: Rubrik wechseln, nur passende Formate, Start ohne Abstimmung', async () => {
       await send({ t: 'start', f: 'dd' });
       gleich(h.state.phase, 'lobby', 'Double Diamond startet in der Rubrik Retro');
       await send({ t: 'kind', k: 'discover' });
       for (const f of ['ssc', 'poker']) await send({ t: 'start', f });
       await als('anna1', { t: 'vote', f: 'ssc' });
-      gleich([h.state.kind, h.state.phase, h.state.votes], ['discover', 'lobby', {}], 'Fremde Formate in der Rubrik Entdecken');
+      gleich([h.state.kind, h.state.phase, h.state.votes, h.state.pick], ['discover', 'lobby', {}, null], 'Fremde Formate in der Rubrik Entdecken');
       await als('anna1', { t: 'start', f: 'dd' });
       gleich(h.state.phase, 'lobby', 'Start durch Teilnehmende');
       await send({ t: 'start', f: 'dd' });
