@@ -1770,35 +1770,38 @@ async function pausen() {
   const h = new Host({ code: 'PAUSE-TEST', title: 'Refinement', modName: 'Moderation', kind: 'est', transport: { send() {}, close() {}, destroy() {} } });
   const s = h.state, send = async (m) => { h.receive(h.modPid, m); await settle(); }, sicht = () => project(s, h.modPid, 0);
   try {
-    await schritt('Feste Abläufe: ab 55 min mit Pausen, höchstens 36 min am Stück', async () => {
-      const mit = [];
+    await schritt('Feste Abläufe: Pause erst nach 45–60 min, nur zwischen Abschnitten', async () => {
+      const mit = [], sum = (list) => list.reduce((a, x) => a + x.min, 0);
       for (const f of Object.values(FLOWS).filter((x) => !x.steps.some((y) => y.perItem))) {
-        const work = f.steps.reduce((a, x) => a + (x.type === 'break' ? 0 : x.min), 0), all = f.steps.reduce((a, x) => a + x.min, 0);
+        const all = sum(f.steps), at = f.steps.flatMap((x, i) => (x.type === 'break' ? [i] : []));
         ok(!f.minutes || (f.minutes >= all && f.minutes <= all + 8), `${f.name}: ${f.minutes} min angegeben, Schritte zusammen ${all}`);
-        if (!f.steps.some((x) => x.type === 'break')) { ok(work < 50, `${f.name}: ${work} min ohne Pause`); continue; }
-        let run = 0;
-        f.steps.forEach((x, i) => {
-          if (x.type !== 'break') { run += x.min; ok(run <= 36, `${f.name}: ${run} min am Stück bis „${x.title}“`); return; }
-          ok(x.min >= 10 && x.min <= 15, `${f.name}: Pause ${x.min} min`);
-          ok(!f.steps[i - 1].focus, `${f.name}: Pause mitten im stillen Schreiben`);
-          run = 0;
+        const teile = [-1, ...at].map((a, k) => sum(f.steps.slice(a + 1, at[k] ?? f.steps.length)));
+        teile.forEach((min, k) => {
+          ok(min <= 65, `${f.name}: ${min} min am Stück`);
+          if (k < at.length) ok(min >= 45 && min <= 60, `${f.name}: Pause nach ${min} min`);
         });
-        mit.push(f.id);
+        for (const i of at) {
+          ok(f.steps[i].min >= 10 && f.steps[i].min <= 15, `${f.name}: Pause ${f.steps[i].min} min`);
+          ok(f.steps[i - 1].type === 'discuss' && f.steps[i + 1].type === 'write', `${f.name}: Pause mitten im Abschnitt`);
+        }
+        if (at.length) mit.push([f.id, ...at.map((i) => f.steps[i - 1].key)]);
       }
-      gleich(mit, ['wwj', 'triz', 'dd', 'wsjf'], 'Abläufe mit Pausen');
-      return mit.join(', ');
+      gleich(mit, [['dd', 'agree']], 'Abläufe mit Pause');
+      return 'nur Double Diamond, zwischen den Diamanten';
     });
     await schritt('Pro Item: Pause wird fällig, Timer und Item bleiben', async () => {
-      await send({ t: 'e:add', items: Array.from({ length: 20 }, (_, i) => ({ title: `Item ${i + 1}` })) });
-      gleich(itemPlan(FLOWS.poker, sicht().est), { breaks: 1, min: 80, every: 10 }, 'Plan für 20 Items');
+      await send({ t: 'e:add', items: Array.from({ length: 24 }, (_, i) => ({ title: `Item ${i + 1}` })) });
+      const plan = (n) => itemPlan(FLOWS.poker, { items: Array(n).fill({}), timebox: 3 }).breaks;
+      gleich([plan(20), plan(23), plan(24), plan(40), plan(41)], [0, 0, 1, 1, 2], 'Pausen je nach Zahl der Items');
+      gleich(itemPlan(FLOWS.poker, sicht().est), { breaks: 1, min: 90, every: 17, tail: 7 }, 'Plan für 24 Items');
       await send({ t: 'rest', v: true });
       gleich(s.rest, null, 'Pause in der Lobby');
       await send({ t: 'start', f: 'poker' });
       await send({ t: 'goto', i: 1 });
-      for (let i = 0; i < 9; i++) await send({ t: 'e:accept', id: s.est.current, v: '3' });
-      ok(!restDue(FLOWS.poker, sicht().est), 'Pause nach 9 Items fällig');
+      for (let i = 0; i < 16; i++) await send({ t: 'e:accept', id: s.est.current, v: '3' });
+      ok(!restDue(FLOWS.poker, sicht().est), 'Pause nach 16 Items fällig');
       await send({ t: 'e:accept', id: s.est.current, v: '3' });
-      ok(restDue(FLOWS.poker, sicht().est), 'Pause nach 10 Items nicht fällig');
+      ok(restDue(FLOWS.poker, sicht().est), 'Pause nach 17 Items nicht fällig');
       await advance(60000);
       const cur = s.est.current, dur = s.timer.dur, left = s.timer.endsAt - clock.now;
       await send({ t: 'rest', v: true });
@@ -1810,13 +1813,14 @@ async function pausen() {
       await send({ t: 'rest', v: true });
       await send({ t: 'goto', i: 2 });
       gleich(s.rest, null, 'Pause nach einem Sprung');
-      return '20 Items, 1 Pause';
+      return '24 Items, 1 Pause';
     });
     await schritt('Gespeicherte Räume von früher: Schritt bleibt derselbe', async () => {
-      const alt = addBreaks({ stepIdx: 5, log: [{ k: 'step', i: 4 }, { k: 'step', i: 5 }] }, FLOWS.wwj), key = (i) => FLOWS.wwj.steps[i].key;
-      gleich([key(alt.stepIdx), alt.log.map((e) => key(e.i))], ['now', ['sense', 'now']], 'Umgerechnet');
-      gleich(addBreaks(alt, FLOWS.wwj).stepIdx, 6, 'Zweimal umgerechnet');
-      return 'Und jetzt?';
+      const alt = addBreaks({ stepIdx: 5, log: [{ k: 'step', i: 4 }, { k: 'step', i: 5 }] }, FLOWS.dd), key = (i) => FLOWS.dd.steps[i].key;
+      gleich([key(alt.stepIdx), alt.log.map((e) => key(e.i))], ['ideas', ['agree', 'ideas']], 'Umgerechnet');
+      gleich(addBreaks(alt, FLOWS.dd).stepIdx, 6, 'Zweimal umgerechnet');
+      gleich(addBreaks({ stepIdx: 13, breaks: true }, FLOWS.dd).stepIdx, 11, 'Ablauf inzwischen kürzer');
+      return 'Ideen';
     });
   } catch (e) {
     if (!(e instanceof Abbruch)) throw e;

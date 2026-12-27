@@ -994,7 +994,7 @@ button.ai-tag::after { content: ''; position: absolute; inset: -10px -6px; } /* 
   .rail .rt { display: none; }
   .rail li.now .rt, .rail li.solo .rt { display: inline; }
 }
-/* Sehr lange Abläufe (Double Diamond: 14 mit Pausen): drei Schritte davor und danach mit Zahl, der Rest als Punkt.
+/* Sehr lange Abläufe (Double Diamond: 12 mit Pause): drei Schritte davor und danach mit Zahl, der Rest als Punkt.
    Pausen bleiben immer sichtbar und teilen die Leiste in Blöcke. Links gibt der Titel nach. */
 .rail.xl { gap: 0; }
 .rail.xl .rt { display: none; }

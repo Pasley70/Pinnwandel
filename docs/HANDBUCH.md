@@ -94,15 +94,17 @@ oben rechts andocken (Knöpfe oben in der Karte).
 
 ### Pausen
 
-Dauert ein Ablauf 55 Minuten oder länger, gehört nach etwa 30 Minuten eine Pause von 10 bis 15 Minuten dazu. Die
-angegebene Dauer enthält die Pausen und ein paar Minuten Puffer.
+Der Fluss geht vor. Eine Pause kommt frühestens nach 45 bis 60 Minuten Arbeit, nur zwischen zwei Abschnitten und nur, wenn
+danach noch ein größerer Teil folgt. Sie dauert 10 bis 15 Minuten und steckt in der angegebenen Dauer.
 
-- **Feste Abläufe** (Was, warum, und jetzt?, TRIZ, Double Diamond, WSJF): Die Pause ist ein eigener Schritt mit Tasse im
-  Ablauf. Alle sehen, bis wann sie geht und was danach kommt. „Weiter“ geht jederzeit, auch sofort.
-- **Pro Item** (Planning Poker, Reife-Check, Wert-Check, Übergabe): Die Dauer hängt an der Zahl der Items. Ab 55 Minuten
-  (Items × Timebox) steht sie samt Pausen schon in der Vorbereitung. Nach etwa 30 Minuten wird „Zeit für eine Pause“ in der
-  Regie hell. „Pause einlegen“ geht dort auch vorher und bei kurzen Runden. Danach läuft der Timer weiter, wo er stand.
-- **Ohne Pause:** Start, Stop, Continue und Bucket System sind kürzer.
+- **Double Diamond:** 15 Minuten zwischen den beiden Diamanten, also nach „Einigen“ und vor „Ideen“. Die Pause ist ein eigener
+  Schritt mit Tasse im Ablauf. Alle sehen, bis wann sie geht und was danach kommt. „Weiter“ geht jederzeit, auch sofort.
+- **Pro Item** (Planning Poker, Reife-Check, Wert-Check, Übergabe): Die Dauer hängt an der Zahl der Items. Nach etwa 50 Minuten
+  (Items × Timebox) wird „Zeit für eine Pause“ in der Regie hell, wenn noch mindestens 20 Minuten übrig sind. Bei 3 Minuten pro
+  Item ist das ab 24 Items so. Dann steht die Dauer samt Pause schon in der Vorbereitung. „Pause einlegen“ geht immer.
+  Danach läuft der Timer weiter, wo er stand.
+- **Ohne Pause:** Start, Stop, Continue (44 min), Bucket System (40), WSJF (53), Was, warum, und jetzt? (55) und TRIZ (65).
+  Nach 45 Minuten bliebe dort nur der Schluss, oder die Pause fiele mitten in einen Schritt.
 
 Räume, die vor dieser Version begonnen haben, bleiben im selben Schritt. Die Regeln stehen in `js/breaks.js`.
 
@@ -116,8 +118,8 @@ Browser spielen Töne erst nach einem Klick im Raum ab. Nach dem Neuladen also e
 | | Format | Dauer | Schritte |
 |---|---|---|---|
 | ●○○ | **Start, Stop, Continue** | ~45 min | Regeln 3 · Sammeln 7 · Reflexion 15 · Punkten 3 · Actions 12 · Abschluss 4 |
-| ●●○ | **Was, warum, und jetzt?** | ~70 min | Regeln 3 · Was? 7 · Fakten teilen 6 · Warum? 7 · Bedeutung 8 · **Pause 10** · Und jetzt? 7 · Punkten 4 · Festhalten 9 · Abschluss 4 |
-| ●●● | **TRIZ** | ~80 min | Regeln 6 · Albtraum 10 · Einsortieren 20 · **Pause 10** · Punkten 4 · Erste Schritte 20 · Abschluss 5 |
+| ●●○ | **Was, warum, und jetzt?** | ~60 min | Regeln 3 · Was? 7 · Fakten teilen 6 · Warum? 7 · Bedeutung 8 · Und jetzt? 7 · Punkten 4 · Festhalten 9 · Abschluss 4 |
+| ●●● | **TRIZ** | ~70 min | Regeln 6 · Albtraum 10 · Einsortieren 20 · Punkten 4 · Erste Schritte 20 · Abschluss 5 |
 
 - **Start, Stop, Continue:** Was fangen wir an, was lassen wir, was behalten wir? Gut zum Einstieg.
 - **Was, warum, und jetzt?** Erst Fakten, dann Bedeutung, dann Taten – strikt nacheinander.
@@ -272,7 +274,7 @@ Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für 
 |---|---|---|---|---|
 | ●○○ | **Planning Poker** | Stories | ≈ 3 min pro Item | Regeln · Schätzen (pro Item) · Abschluss |
 | ●●○ | **Bucket System** (oder Magic Estimation) | viele Items | ≈ 20–100 Items/h | Regeln · Anker · Einsortieren · Gegenprüfen · Klären · Abschluss |
-| ●●● | **WSJF** (Weighted Shortest Job First) | Epics, Features, Enabler | ≈ 60–100 min | Regeln · Nutzen · Zeitkritikalität · Risikoabbau & Chancen · **Pause** · Jobgröße · Rangfolge · Abschluss |
+| ●●● | **WSJF** (Weighted Shortest Job First) | Epics, Features, Enabler | ≈ 45–90 min | Regeln · Nutzen · Zeitkritikalität · Risikoabbau & Chancen · Jobgröße · Rangfolge · Abschluss |
 | ●○○ | **Reife-Check** (Definition of Ready) | Stories & Epics | ≈ 3 min pro Item | Regeln · Prüfen (pro Item) · Abschluss |
 
 - **Planning Poker:** Item vorstellen, alle wählen geheim eine Karte, gemeinsam aufdecken.
@@ -660,20 +662,18 @@ demselben Board wie die Retro, mit Zetteln, Stapeln, Bühne und Punkten.
 
 ### Double Diamond
 
-Zweimal öffnen (<), zweimal verdichten (>). Der erste Diamant klärt das Problem, der zweite die Lösung. Rund zweieinhalb Stunden, davon 35 Minuten Pause.
+Zweimal öffnen (<), zweimal verdichten (>). Der erste Diamant klärt das Problem, der zweite die Lösung. Rund zweieinviertel Stunden, davon 15 Minuten Pause.
 
 | Schritt | min | Offene Felder | Was passiert |
 |---|---|---|---|
 | Regeln | 5 | – | Thema, Zielgruppe, Regeln |
 | Entdecken | 10 | Entdecken | Still: Beobachtungen, Fragen, Vermutungen |
 | Sichten | 15 | Entdecken | Bühne, stapeln, Lücken als Frage notieren |
-| Pause | 10 | – | |
 | Problem | 7 | Definieren | Still: Jede:r schreibt einen Satz zum Problem |
 | Einigen | 15 | Entdecken, Definieren | Aus vielen Sätzen wird einer, ohne Abstimmung |
 | Pause | 15 | – | Zwischen den beiden Diamanten |
 | Ideen | 10 | Entwickeln | Still: mehrere Ideen |
 | Ausarbeiten | 15 | Entwickeln | Vorstellen, zusammenlegen, weiterdenken |
-| Pause | 10 | – | |
 | Überprüfen | 15 | Entwickeln, Überprüfen | Befunde und Zweifel zu den Ideen |
 | Punkten | 4 | Entwickeln | 3 Punkte, nur auf Ideen |
 | Entscheiden | 12 | – | Bauen, weiter testen oder verwerfen, mit Grund, Name und Termin |
@@ -1050,7 +1050,7 @@ Vorgemerkt (Methoden):
 
 - **Matrix: Wert gegen Aufwand** (Arbeitstitel, 6–9 PT). Eine zweite Achse neben der reinen Größe, um Epics und
   Features in 20–40 min zu ordnen. Sie füllt die Lücke zwischen Bucket (nur Größe) und WSJF (vier Spalten,
-  60–100 min). Bewusst keine Eisenhower-Matrix: „Wichtig“ und „dringend“ liegen beide auf der Wert-Seite, die Größe
+  45–90 min). Bewusst keine Eisenhower-Matrix: „Wichtig“ und „dringend“ liegen beide auf der Wert-Seite, die Größe
   fehlt. Die Wertfrage lautet „Was geht verloren, wenn wir es nicht tun?“. Das ist Cost of Delay in einem Satz.
   - Eigene Methode in „Planen“ neben WSJF. Keine WSJF-Variante: Zwei Spalten statt vier ändern den Aufbau. Auch
     keine Option von Bucket: Ein Raum läuft mit einer Methode, und ihre Schritte stehen fest in der Definition.

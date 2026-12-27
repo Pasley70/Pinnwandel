@@ -175,7 +175,7 @@ export const FORMATS = {
   },
 
   wwj: {
-    id: 'wwj', kind: 'retro', name: 'Was, warum, und jetzt?', level: 2, levelLabel: 'Mittel', minutes: 70,
+    id: 'wwj', kind: 'retro', name: 'Was, warum, und jetzt?', level: 2, levelLabel: 'Mittel', minutes: 60,
     tagline: 'Erst Fakten, dann Bedeutung, dann Taten. Schön der Reihe nach.',
     about: 'Drei Fragen, strikt nacheinander: Was ist passiert? Warum war das wichtig? Und was tun wir jetzt? So schauen wir unter die Oberfläche.',
     rules: ['Erst Fakten. Deuten kommt später.', 'Eine Beobachtung pro Zettel.', 'Gleiches wird gestapelt.', 'Nach dem Schreiben steht dein Name am Zettel.'],
@@ -191,7 +191,6 @@ export const FORMATS = {
       { key: 'facts', type: 'discuss', title: 'Fakten teilen', min: 6, zones: ['what'], hint: 'Vorlesen. Noch nicht deuten.', cue: ['„Bühne starten“: Zettel für Zettel kurz vorlesen.', 'Doppeltes aufeinanderziehen.', 'Deutungen freundlich parken: „Gleich bei Warum.“'] },
       { key: 'why', type: 'write', title: 'Warum?', min: 7, focus: true, zones: ['why'], hint: 'Warum war das wichtig? Was steckt dahinter?', cue: ['Jetzt darf gedeutet werden.', 'Muster, Ursachen, Annahmen.', 'Stille aushalten.'] },
       { key: 'sense', type: 'discuss', title: 'Bedeutung', min: 8, zones: ['what', 'why'], hint: 'Vorlesen, nachfragen, Muster finden.', cue: ['Wo tauchen Muster auf?', 'Ähnliches stapeln. Dann benennen.', 'Die Stillen zuerst fragen.'] },
-      STEP_BREAK(),
       { key: 'now', type: 'write', title: 'Und jetzt?', min: 7, focus: true, zones: ['now'], hint: 'Was tun wir als Nächstes? Klein und konkret.', cue: ['Ein Schritt pro Zettel.', 'Bis zur nächsten Retro machbar?'] },
       STEP_VOTE({ min: 4, voteZones: ['now'], hint: '3 Punkte auf „Und jetzt?“, je Klick einer. Was bringt uns am meisten?', cue: ['Erst kurz alles lesen. Dann punkten.', 'Summen gibt’s erst danach.', 'Wer alle Punkte gesetzt hat, ist automatisch ✓.'] }),
       STEP_ACTIONS({ title: 'Festhalten', min: 9, head: 'Und jetzt? Konkret.', hint: 'Die Top-Ideen werden Actions. Mit Namen und Termin.' }),
@@ -202,7 +201,7 @@ export const FORMATS = {
   },
 
   triz: {
-    id: 'triz', kind: 'retro', name: 'TRIZ', level: 3, levelLabel: 'Anspruchsvoll', minutes: 80,
+    id: 'triz', kind: 'retro', name: 'TRIZ', level: 3, levelLabel: 'Anspruchsvoll', minutes: 70,
     tagline: 'Erst alles kaputt denken. Dann reparieren.',
     about: 'Die Kopfstand-Methode: Wir planen den sicheren Absturz. Dann prüfen wir ehrlich, was davon wir schon tun. Und hören damit auf.',
     rules: ['Ziel umdrehen: Wie fahren wir’s garantiert gegen die Wand?', 'Übertreiben erlaubt. Lachen auch.', 'Dann schonungslos ehrlich: Tun wir das schon?', 'Nach dem Schreiben steht dein Name am Zettel.'],
@@ -217,7 +216,6 @@ export const FORMATS = {
       STEP_RULES({ min: 6, cue: ['Echtes Ziel nennen. Dann umdrehen.', 'Beispiel: „Nie Feedback geben.“', 'Humor ist ausdrücklich erlaubt.'] }),
       { key: 'worst', type: 'write', title: 'Albtraum', min: 10, focus: true, zones: ['nightmare'], hint: 'Wie verfehlen wir unser Ziel garantiert?', cue: ['Je absurder, desto besser.', 'Stille aushalten. Fies sein ist erlaubt.'] },
       { key: 'sort', type: 'discuss', title: 'Einsortieren', min: 20, hint: 'Pro Zettel: Tun wir das schon – auch nur ein bisschen? Dann nach rechts ziehen.', cue: ['Erst alles vorlesen. Lachen erlaubt.', 'Pro Zettel: Tun wir das? Dann nach rechts ziehen.', 'Uneinig? Dann „Manchmal“. Gleiches stapeln.'] },
-      STEP_BREAK(),
       STEP_VOTE({ min: 4, voteZones: ['sometimes', 'already'], hint: '3 Punkte auf „Manchmal“ und „Ertappt“, je Klick einer. Was tut am meisten weh?' }),
       STEP_ACTIONS({ title: 'Erste Schritte', min: 20, hint: 'Wie hören wir damit auf? Kleinster erster Schritt.', head: 'Wie hören wir damit auf?', placeholder: 'Erster Schritt, um damit aufzuhören …' }),
       STEP_CLOSE(),
@@ -228,7 +226,7 @@ export const FORMATS = {
 
   // Bis zur Problemdefinition der erste Diamant, danach der zweite. Rücksprünge sind Teil der Methode.
   dd: {
-    id: 'dd', kind: 'discover', name: 'Double Diamond', beta: true, level: 3, levelLabel: 'Anspruchsvoll', minutes: 155,
+    id: 'dd', kind: 'discover', name: 'Double Diamond', beta: true, level: 3, levelLabel: 'Anspruchsvoll', minutes: 135,
     tagline: 'Erst das richtige Problem finden. Dann die richtige Lösung.',
     about: 'Zweimal öffnen, zweimal verdichten: Wir sammeln, was wir über ein Problem wissen, und einigen uns auf den Kern. Dann entwickeln wir mehrere Lösungen, prüfen sie und entscheiden.',
     rules: ['Erst das Problem, dann die Lösung.', 'Sag dazu, was du weißt und was du vermutest.', 'Ein Gedanke pro Zettel.', 'Zurückgehen ist erlaubt. Verwerfen auch.', 'Nach dem Schreiben steht dein Name am Zettel.'],
@@ -247,13 +245,11 @@ export const FORMATS = {
       STEP_RULES({ min: 5, cue: ['Thema und Zielgruppe in einem Satz.', 'Erst Problem, dann Lösung. Regeln vorlesen.', 'Sagen, wie viel Zeit ihr habt.'] }),
       { key: 'discover', type: 'write', title: 'Entdecken', min: 10, focus: true, zones: ['discover'], hint: 'Was hast du beobachtet? Was fragst du dich? Noch keine Lösungen.', cue: ['Beobachtungen, Fragen, Vermutungen. Keine Lösungen.', 'Woher wissen wir das? Quelle dazuschreiben.'] },
       { key: 'sift', type: 'discuss', title: 'Sichten', min: 15, zones: ['discover'], hint: 'Lesen, nachfragen, Ähnliches stapeln.', cue: ['„Bühne starten“: Zettel für Zettel.', 'Bei jedem fragen: Wissen wir das, oder vermuten wir es?', 'Ähnliches stapeln. Lücken als Frage aufschreiben oder als „Auftrag“ hinausgeben.'] },
-      STEP_BREAK({ key: 'break1' }),
       { key: 'frame', type: 'write', title: 'Problem', min: 7, focus: true, zones: ['define'], hint: 'Dein Satz zum Problem: Wer hat es? Was hindert sie? Zieh ihn am Loch aus einer Karte links heraus oder schreib frei.', cue: ['Jede:r schreibt einen eigenen Satz.', 'Worauf stützt er sich? Am Loch unten rechts aus der Karte ziehen.', 'Steckt eine Lösung darin? Dann noch mal.'] },
       { key: 'agree', type: 'discuss', title: 'Einigen', min: 15, zones: ['discover', 'define'], hint: 'Aus vielen Sätzen wird einer. Was offen ist, bleibt als Frage stehen.', cue: ['Sätze vorlesen. Was ist gleich, was nicht?', 'Eine gemeinsame Fassung schreiben, den Rest daraufstapeln.', 'Fragen: Kann jede:r damit arbeiten? Sonst zurück zu „Entdecken“.'] },
-      STEP_BREAK({ key: 'break2', min: 15 }), // zwischen den beiden Diamanten
+      STEP_BREAK({ min: 15 }), // zwischen den beiden Diamanten: Das Problem steht, die Lösungen beginnen
       { key: 'ideas', type: 'write', title: 'Ideen', min: 10, focus: true, zones: ['develop'], hint: 'Wie könnten wir das Problem lösen? Zieh Ideen am Loch aus dem Problem heraus oder schreib frei. Mehrere Ideen, auch ungewöhnliche.', cue: ['Problem noch einmal vorlesen. Ideen am Loch herausziehen.', 'Menge vor Güte. Mindestens zwei Ideen pro Person.'] },
       { key: 'shape', type: 'discuss', title: 'Ausarbeiten', min: 15, zones: ['develop'], hint: 'Ideen vorstellen, zusammenlegen, weiterdenken.', cue: ['„Bühne starten“: Idee für Idee.', 'Jedes Mal fragen: Welchen Teil des Problems löst das?', '„Ohne Bezug“: verknüpfen, stehen lassen oder verwerfen?', 'Etwas ausprobieren? „Auftrag“ in der Leiste unten.'] },
-      STEP_BREAK({ key: 'break3' }),
       { key: 'check', type: 'discuss', title: 'Überprüfen', min: 15, zones: ['develop', 'deliver'], hint: 'Was spricht für die Ideen, was dagegen? Was müssten wir testen?', cue: ['Ideen bleiben links. Befunde und Zweifel kommen nach rechts.', 'Was müsste stimmen, damit das klappt?', 'Problem falsch verstanden? Zurück zu „Einigen“.'] },
       STEP_VOTE({ min: 4, voteZones: ['develop'], hint: '3 Punkte auf die Ideen, je Klick einer. Womit sollten wir weitermachen?', cue: ['Gepunktet werden Ideen, nicht Befunde.', 'Summen gibt’s erst danach.', 'Punkte zeigen eine Tendenz. Entschieden wird im nächsten Schritt.'] }),
       STEP_ACTIONS({ title: 'Entscheiden', head: 'Was machen wir daraus?', hint: 'Bauen, weiter testen, verwerfen oder zurück zum Problem. Immer mit Grund.', placeholder: 'Wir bauen / testen / verwerfen …, weil …', cue: ['Pro Idee: bauen, weiter testen oder verwerfen?', 'Das „weil“ gehört dazu.', 'Wer kümmert sich, bis wann?'] }),

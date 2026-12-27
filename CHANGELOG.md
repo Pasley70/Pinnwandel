@@ -6,7 +6,7 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 ## [Unveröffentlicht]
 
 ### Neu
-- **Entdecken mit Double Diamond:** Eine vierte Rubrik für die Zeit vor den Stories. In elf Schritten und drei Pausen vom Problem zur
+- **Entdecken mit Double Diamond:** Eine vierte Rubrik für die Zeit vor den Stories. In elf Schritten und einer Pause vom Problem zur
   Lösung: sammeln, auf ein Problem einigen, Ideen entwickeln, prüfen, entscheiden. Eine Abstimmung gibt es nur am Ende.
   Die Moderation startet direkt, das Team wählt hier kein Format.
 - **Karten mit Bedeutung:** Im Double Diamond kann ein Zettel sagen, ob er Beobachtung, Frage, Hypothese, Evidenz, Problem, Idee oder
@@ -17,8 +17,8 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 - **Auftrag:** Arbeit nach draußen geben und Ergebnisse zurückholen. Du kopierst den Text selbst, ohne Namen, Raum-Code und Titel.
   Was zurückkommt, wird geprüft und erst nach deinem Klick zu Karten. „Mit KI entstanden“ steht daran.
 - **Double Diamond üben:** ein vierter Proberaum.
-- **Pausen:** Abläufe ab 55 Minuten haben nach etwa 30 Minuten eine Pause: „Was, warum, und jetzt?“, TRIZ, Double Diamond und WSJF.
-  Alle sehen, wann es weitergeht. Bei Methoden pro Item erinnert die Regie, wenn viele Items da sind. Die Dauer ist mit Pausen angegeben.
+- **Pausen:** Der Double Diamond hat eine Pause zwischen den beiden Diamanten. Alle sehen, wann es weitergeht. Bei Methoden pro Item
+  erinnert die Regie nach etwa 50 Minuten, wenn noch viele Items da sind. „Pause einlegen“ geht dort immer.
 - **Retro-Format selbst festlegen:** Die Moderation klickt eine Karte an und startet. „Team wählt selbst“ ist eine eigene Karte und bleibt vorausgewählt.
 - **Schnittstelle für die KI:** liest Kartentypen, Quellen, Bezüge und Prüfstatus und kann die ersten drei an neue Zettel schreiben.
 
