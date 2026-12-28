@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Geändert
+- **Stilles Schreiben für alle gleich:** Auch die Moderation sieht fremde Zettel jetzt nur als Umriss. Lesbar werden sie für alle
+  zusammen im nächsten Schritt. Vorher kann sie fremde Zettel weder verschieben noch löschen. Die Hinweise in der Regie und über dem Board sagen das.
+
 ## [0.20.0] – 2026-12-28
 
 Mit dem Double Diamond entdeckt das Team Probleme, bevor es Lösungen plant. Die Rubriken folgen jetzt der Arbeit.

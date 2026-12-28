@@ -339,9 +339,12 @@ export class Host {
   canMove(pid, n) {
     const s = this.state;
     if (s.phase !== 'retro' || this.frozen(n.zone)) return false;
-    if (n.author === pid || s.people[pid]?.role === 'mod') return true;
+    if (n.author === pid || this.modOf(pid, n)) return true;
     return this.step()?.type === 'discuss';
   }
+
+  // Die Moderation darf an jeden Zettel, den sie lesen kann. Verdeckte gehören beim stillen Schreiben nur der Person selbst.
+  modOf(pid, n) { return this.state.people[pid]?.role === 'mod' && (n.author === pid || !covered(this.step(), n)); }
 
   /* ---------- Stapel ---------- */
 
@@ -381,9 +384,9 @@ export class Host {
     const r = this.root(target);
     if (!r || r.id === a.id || this.frozen(r.zone)) return false;
     if (r.zone && !this.zoneOk(pid, r.zone)) return false; // Stapel in einem geschlossenen Feld
-    if (this.state.people[pid]?.role === 'mod' || step.type === 'discuss') return true;
-    // Beim Schreiben (Fokus) nur eigene Zettel – fremde sind ja noch verdeckt.
-    return [...this.members(a), ...this.members(r)].every((n) => n.author === pid);
+    if (step.type === 'discuss') return true;
+    // Beim Schreiben (Fokus) nur eigene Zettel – fremde sind ja noch verdeckt. Die Moderation auch solche, die schon offen liegen.
+    return [...this.members(a), ...this.members(r)].every((n) => n.author === pid || this.modOf(pid, n));
   }
 
   // a (samt seinem Stapel) wandert auf den Stapel r. Punkte und Bühne gehen mit.
@@ -558,7 +561,7 @@ export class Host {
       }
       case 'note:card': { // Typ, Quelle, Bezüge: wer den Zettel geschrieben hat oder moderiert
         const n = s.notes[m.id];
-        if (n && fmt.cards && inRetro && !this.frozen(n.zone) && ['write', 'discuss'].includes(step.type) && (mod || n.author === pid)) this.setCard(pid, n, m);
+        if (n && fmt.cards && inRetro && !this.frozen(n.zone) && ['write', 'discuss'].includes(step.type) && (n.author === pid || this.modOf(pid, n))) this.setCard(pid, n, m);
         break;
       }
       case 'note:status': { // Einschätzen dürfen beim Besprechen alle Menschen. Null = wieder offen
@@ -593,7 +596,7 @@ export class Host {
       case 'note:unstack': {
         const n = s.notes[m.id];
         if (!n || !inRetro || !['write', 'discuss'].includes(step.type) || this.frozen(n.zone)) break;
-        if (!(mod || step.type === 'discuss' || n.author === pid)) break;
+        if (!(step.type === 'discuss' || n.author === pid || this.modOf(pid, n))) break;
         const r = this.root(n);
         if (this.members(r).length < 2) break;
         const x = num(m.x), y = num(m.y);
@@ -606,7 +609,7 @@ export class Host {
       }
       case 'note:del': {
         const n = s.notes[m.id];
-        if (n && (n.author === pid || mod) && !this.sealedNote(n)) {
+        if (n && (n.author === pid || this.modOf(pid, n)) && !this.sealedNote(n)) {
           if (!n.in) this.promote(n);
           delete s.notes[m.id];
           if (s.spotlight === m.id) s.spotlight = null;
@@ -731,7 +734,7 @@ export function signed(s, pid) {
   return p ? { by: p.name, ...(p.role === 'ai' ? { ai: true } : {}) } : {};
 }
 
-/** In diesem stillen Schritt geschrieben und noch nie aufgedeckt? Dann lesen es nur die eigene Person und die Moderation. */
+/** In diesem stillen Schritt geschrieben und noch nie aufgedeckt? Dann liest es nur die eigene Person, auch die Moderation nicht. */
 const covered = (step, n) => !!step?.focus && n.stepKey === step.key && !n.open;
 
 /** Felder einer Karte, nur was gesetzt ist. Verdeckte Zettel bekommen nichts davon. */
@@ -788,7 +791,7 @@ export function project(s, viewer, ack) {
   const notes = Object.values(s.notes).sort((a, b) => a.at - b.at).map((n) => {
     const mine = n.author === viewer;
     const hid = covered(step, n);
-    if (hid && !mine && !isMod) {
+    if (hid && !mine) {
       return { id: n.id, x: n.x, y: n.y, az: n.az ?? null, z: n.z || 0, in: n.in || null, si: n.si || 0, zone: n.zone, ghost: true, len: n.text.length, mine: false };
     }
     const total = Object.values(n.dots).reduce((a, b) => a + b, 0);

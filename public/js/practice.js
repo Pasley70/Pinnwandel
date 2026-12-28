@@ -215,7 +215,7 @@ const RETRO = {
     switch (step.type) {
       case 'intro': return 'In echt liest du das kurz vor. Hier reicht „Los geht’s“.';
       case 'write': return r.all((b) => s.people[b.pid]?.done) ? 'Alle sind fertig. Weiter zur Reflexion.'
-        : 'Dein Team schreibt. Du siehst alles mit, die anderen sehen fremde Zettel nur als Umriss. Schreib gern mit.';
+        : 'Dein Team schreibt. Fremde Zettel siehst du wie alle nur als Umriss, lesbar werden sie im nächsten Schritt. Schreib gern mit.';
       case 'discuss': {
         if (s.people[r.bot(MIRA).pid]?.hand) return 'Mira meldet sich. Klick oben rechts auf die Leute, dann auf „Dran gewesen“.';
         const [a, b] = ['probereview', 'probepull'].map((id) => s.notes[id]);

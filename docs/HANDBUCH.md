@@ -79,7 +79,7 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
 | **Raum** | Titel eingeben, Link kopieren. Der Code (z. B. `OTTER-KEKS-427`) ist schon gewürfelt, der eigene Name optional | Code + Name, „Rein da“ |
 | **Lobby** | „Team wählt selbst“: sieht, wer gewählt hat, und deckt auf. Oder sie klickt ein Format an und startet ohne Abstimmung. | Wählen geheim eines von 3 Formaten. Steht das Format fest, sehen sie nur diese Karte. |
 | **Regeln** | „Los geht’s“ · sieht zusätzlich Tipps nur für die Moderation | Lesen: Worum geht’s, Spielregeln, Ablauf |
-| **Schreiben** | Sieht alle Zettel live | **Fokus**: eigene Zettel lesbar, fremde nur als Umriss. Bewegung und Tippen der anderen bleiben sichtbar. |
+| **Schreiben** | Sieht dasselbe wie die Teilnehmenden, dazu in der Regie, wie viele fertig sind | **Fokus**: eigene Zettel lesbar, fremde nur als Umriss. Bewegung und Tippen der anderen bleiben sichtbar. |
 | **Reflexion** | „Bühne starten“: Zettel oder Stapel nacheinander groß zeigen. Der Knopf ist hell, bis die Bühne einmal lief – auch in der eingeklappten Regie. | Alles aufgedeckt, Gleiches stapeln |
 | **Punkten** | Sieht Summen live | 3 Punkte, geheim. Summen erst danach. |
 | **Actions** | Top-Themen → Action mit Wer & Bis wann | Ebenso |
@@ -171,6 +171,7 @@ Liegt sie später daneben, bleibt beides. Erst ein anderes Feld ändert es.
 **Stapel:** Texte stehen untereinander, durch Linien getrennt. „du“ markiert die eigenen.
 Ein Stapel zählt als ein Thema: Punkte gelten für den Stapel, die Bühne zeigt alle Texte,
 Actions verweisen auf den ganzen Stapel. Beim Schreiben (Fokus) lassen sich nur eigene Zettel stapeln.
+An fremde, verdeckte Zettel kommt auch die Moderation erst im nächsten Schritt.
 
 Außerdem: Hand heben (Wortmeldungen in Reihenfolge) und, sobald es losgeht, Reaktionen (👏 😂 💡 ❤️ 🤔).
 
@@ -986,8 +987,8 @@ Hosting, Umgebungen, TURN, Ausspielen, Sicherheits-Header und Datenschutz für e
   Rechner kennt ihn nicht. Im privaten Fenster, oder wenn der Browser beim Beenden alles löscht, ist er danach weg.
 - **Zugang nur über den Code.** Wer den Code kennt, kommt rein, solange der Raum offen und nicht beendet ist.
   Gewürfelte Codes nehmen, nicht posten.
-- **Die Moderation sieht beim Schreiben schon alle Texte,** die Namen erst danach wie alle anderen. Karten sieht auch
-  sie erst beim Aufdecken.
+- **Verdeckt heißt nicht verschlüsselt.** Beim stillen Schreiben zeigt Pinnwandel auch der Moderation keine fremden Texte und
+  beim Schätzen keine Karten. Ihr Browser hält aber den ganzen Raum: Wer dort die Entwicklerwerkzeuge öffnet, kann sie finden.
 - Schätzen: höchstens 150 Items pro Raum. Altes binäres `.xls` wird nicht gelesen.
 - Kein Rückspielen nach Jira (gewollt).
 - **TURN ist optional.** Ohne TURN, oder wenn das Kontingent des Anbieters aufgebraucht ist, scheitern

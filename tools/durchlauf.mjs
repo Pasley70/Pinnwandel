@@ -232,15 +232,23 @@ async function retro() {
       gleich([v.length - fremd.length, fremd.length], [2, 7], 'eigene und fremde Zettel in Miras Sicht');
       ok(fremd.every((n) => n.ghost && !('text' in n)), 'Mira kann beim Sammeln fremde Zettel lesen');
       ok(fremd.every((n) => !('by' in n)), 'Beim Sammeln steht schon ein Name an fremden Zetteln');
-      ok(sicht(s.modPid).notes.every((n) => n.text && !n.ghost && !('by' in n)), 'Moderation sieht nicht alle Texte oder schon Namen');
+      const modSicht = sicht(s.modPid).notes;
+      gleich(modSicht.filter((n) => n.text).map((n) => n.id), ['modzettel01'], 'Texte in der Sicht der Moderation beim Sammeln');
+      ok(modSicht.filter((n) => !n.mine).every((n) => n.ghost && !('text' in n) && !('by' in n)), 'Moderation liest beim Sammeln fremde Zettel oder Namen');
+      const vorher = JSON.stringify(s.notes.probereview);
+      await send({ t: 'note:move', id: 'probereview', x: 400, y: 300, az: 'stop' });
+      await send({ t: 'note:move', id: 'probereview', onto: 'modzettel01' });
+      await send({ t: 'note:move', id: 'modzettel01', onto: 'probereview' });
+      await send({ t: 'note:del', id: 'probereview' });
+      gleich([JSON.stringify(s.notes.probereview), s.notes.modzettel01.in], [vorher, null], 'Moderation ändert einen verdeckten Zettel');
       await als(mira.pid, { t: 'note:edit', id: 'probereview', text: 'geändert' });
       gleich(s.notes.probereview.text, 'Reviews noch am selben Tag', 'Mira ändert einen fremden Zettel');
-      return '8 Zettel (3 / 3 / 2), Mira liest nur ihre 2';
+      return '8 Zettel (3 / 3 / 2), Mira liest nur ihre 2, die Moderation nur ihren';
     });
 
     await schritt('Reflexion: stapeln, Bühne, Reaktion, Meldung', async () => {
       await gehe('reflect');
-      ok(sicht(mira.pid).notes.every((n) => n.text && !n.ghost), 'In der Reflexion sind noch Zettel verdeckt');
+      ok([mira.pid, s.modPid].every((p) => sicht(p).notes.every((n) => n.text && !n.ghost)), 'In der Reflexion sind noch Zettel verdeckt');
       gleich(sicht(mira.pid).notes.find((n) => n.id === 'probereview').by, 'Aylin', 'Name am Zettel nach dem Schreiben');
       // Räume von früher: Dort war Anonymität versprochen, also bleibt es dabei.
       const alt = structuredClone(s);

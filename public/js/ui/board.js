@@ -166,8 +166,8 @@ export function boardScreen(el, ctx) {
   function canStackOnto(dragId, t) {
     if (!t || t.ghost || t.id === dragId || !inStep('write', 'discuss')) return false;
     if (!zoneOpen(t.zone)) return false; // Stapel in einem geschlossenen Feld
-    if (step.type === 'discuss' || v.isMod) return true;
-    return [...itemsOf(dragId), ...itemsOf(t.id)].every((n) => n.mine);
+    if (step.type === 'discuss') return true;
+    return [...itemsOf(dragId), ...itemsOf(t.id)].every((n) => n.mine || (v.isMod && !n.ghost));
   }
   const isDim = (zid) => isIdle(step, zid);
 
@@ -1027,7 +1027,7 @@ export function boardScreen(el, ctx) {
     // Nur die Aufgabe, nur für Teilnehmende. Die Moderation hat die Regie, die Phase steht in der Kopfleiste (am Handy fehlt sie dort: .h-n).
     hintEl.hidden = v.isMod;
     const html = `
-      <div class="h-main"><span class="h-n">${v.stepIdx + 1}/${fmt.steps.length} ${esc(step.title)}</span><span class="h-t">${esc(step.hint || '')}</span>${step.focus ? `<span class="h-focus">${icon('eyeoff')}Nur die Moderation liest mit.</span>` : ''}</div>`;
+      <div class="h-main"><span class="h-n">${v.stepIdx + 1}/${fmt.steps.length} ${esc(step.title)}</span><span class="h-t">${esc(step.hint || '')}</span>${step.focus ? `<span class="h-focus">${icon('eyeoff')}Alle sehen nur ihre eigenen Texte.</span>` : ''}</div>`;
     if (sig.hint === html) return;
     const newStep = sig.hintStep !== undefined && sig.hintStep !== v.stepIdx;
     sig.hint = html;
