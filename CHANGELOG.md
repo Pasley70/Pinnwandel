@@ -5,9 +5,13 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.20.1] – 2026-12-28
+
+Beim stillen Schreiben sieht die Moderation dasselbe wie das Team.
+
 ### Geändert
 - **Stilles Schreiben für alle gleich:** Auch die Moderation sieht fremde Zettel jetzt nur als Umriss. Lesbar werden sie für alle
-  zusammen im nächsten Schritt. Vorher kann sie fremde Zettel weder verschieben noch löschen. Die Hinweise in der Regie und über dem Board sagen das.
+  zusammen im nächsten Schritt. Bis dahin kann sie fremde Zettel weder verschieben noch löschen. Die Hinweise in der Regie und über dem Board sagen das.
 
 ## [0.20.0] – 2026-12-28
 
@@ -386,7 +390,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.20.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.20.1...HEAD
+[0.20.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.17.0...v0.18.0
