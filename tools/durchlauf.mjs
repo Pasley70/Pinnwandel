@@ -20,6 +20,7 @@ import { cpSync, mkdtempSync, realpathSync, rmSync, writeFileSync, existsSync } 
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 const major = +process.versions.node.split('.')[0];
 if (major < 20) {
@@ -125,6 +126,7 @@ const { sealRoom, loadHosted, forgetHosted } = await mod('rooms.js');
 const { offerAgentApi } = await mod('agent.js');
 const { pack, unpacker } = await mod('parts.js');
 const { safeMessage } = await mod('safe.js');
+const { diff, patch } = await mod('patch.js');
 const { NetSession, LocalSession } = await mod('session.js');
 
 // In jedem Ablauf nebenbei: Was der Host verschickt, übersteht die Prüfung an der Leitung (safe.js) unverändert.
@@ -138,9 +140,23 @@ const leitung = (s) => {
   const roh = JSON.stringify({ t: 'state', s }), rein = safeMessage(JSON.parse(roh));
   if (JSON.stringify(rein) !== roh) unterschied(JSON.parse(roh), rein); // nur dann einzeln vergleichen, sonst dauert es
 };
+// Ebenfalls nebenbei: Der Unterschied zum vorigen Stand derselben Person, durch die Leitung geschickt und angewandt, ergibt den neuen (patch.js).
+const letzte = new WeakMap(); // Raum -> { Person: letzter Stand }
+const abweichung = new Set();
+let unterschiede = 0;
+const nachbau = (h, pid, s) => {
+  if (!letzte.has(h)) letzte.set(h, {});
+  const alle = letzte.get(h), soll = JSON.parse(JSON.stringify(s)), d = alle[pid] && diff(alle[pid], s);
+  if (d) {
+    unterschiede++;
+    let ist; try { ist = patch(alle[pid], safeMessage(JSON.parse(JSON.stringify({ t: 'patch', d }))).d); } catch (e) { ist = e.message; }
+    if (!isDeepStrictEqual(ist, soll)) abweichung.add(`${h.state.kind}, Schritt ${h.state.stepIdx + 1}`);
+  } else if (alle[pid] && !isDeepStrictEqual(alle[pid], soll)) abweichung.add('Änderung übersehen');
+  alle[pid] = soll;
+};
 let reihum = 0; // je Stand die Moderation und eine weitere Person, reihum. Alle wären zu langsam
 const flush = Host.prototype.flush;
-Host.prototype.flush = function () { const alle = Object.keys(this.state.people); for (const pid of new Set([this.modPid, alle[reihum++ % alle.length]])) leitung(project(this.state, pid, 0)); return flush.call(this); };
+Host.prototype.flush = function () { const alle = Object.keys(this.state.people); for (const pid of new Set([this.modPid, alle[reihum++ % alle.length]])) { const s = project(this.state, pid, 0); leitung(s); nachbau(this, pid, s); } return flush.call(this); };
 
 /* ---------- Prüfhilfen ---------- */
 
@@ -2227,6 +2243,87 @@ async function luecken() {
   }
 }
 
+/* ---------- Kleine Updates: Nach dem ersten Stand geht nur der Unterschied hinaus ---------- */
+
+async function updates() {
+  const post = new Map(); // cid -> { g: Gast oder null, alle: [Nachrichten], weg: so viele gehen verloren }
+  const h = new Host({ code: 'KLEIN-1', title: 'Klein', modName: 'Moderation', kind: 'retro', transport: {
+    send(cid, m) { const x = post.get(cid), roh = JSON.parse(JSON.stringify(m)); x.alle.push(roh); if (x.weg) x.weg--; else x.g?.onData(roh); }, close() {}, destroy() {} } });
+  const send = async (m) => { h.receive(h.modPid, m); await settle(); };
+  const stand = (x) => { const s = JSON.parse(JSON.stringify(project(h.state, x.g.pid, 0))); return [{ ...x.g.last, ack: 0 }, s]; };
+  const stimmt = (x, was) => { const [ist, soll] = stand(x); ok(isDeepStrictEqual(ist, soll), `${was}: Der Gast sieht etwas anderes als der Host`); };
+  const gast = async (cid, name) => {
+    const g = new NetSession({ mode: 'local', code: 'KLEIN-1', name }), x = { g, alle: [], weg: 0 };
+    post.set(cid, x);
+    g.t = { send: (m) => h.onData(cid, JSON.parse(JSON.stringify(m))), destroy() {} };
+    h.t.onConnect(cid); g.t.send(g.hello()); await settle();
+    return x;
+  };
+  try {
+    await schritt('Listen und Objekte: neu, weg, umsortiert, geändert', async () => {
+      const faelle = [
+        [{ a: 1, b: { c: 2, d: 3 } }, { b: { c: 2, d: 4 }, e: null }],
+        [{ l: [{ id: 'a' }, { id: 'b', t: 1 }, { id: 'c' }] }, { l: [{ id: 'c' }, { id: 'x' }, { id: 'y' }, { id: 'b', t: 2 }] }],
+        [{ l: [{ id: 'a' }] }, { l: [] }], [{ l: [] }, { l: [{ id: 'a' }] }], [{ l: [1, 2] }, { l: [2] }], [{ l: { a: 1 } }, { l: [1] }], [{ l: null }, { l: { a: [] } }],
+        [{ l: [{ id: 'a' }, { id: 'a' }] }, { l: [{ id: 'a', t: 1 }, { id: 'a' }] }],
+      ];
+      for (const [a, b] of faelle) ok(isDeepStrictEqual(patch(structuredClone(a), JSON.parse(JSON.stringify(diff(a, b)))), b), `${JSON.stringify(a)} → ${JSON.stringify(b)}`);
+      gleich([diff({ a: [{ id: 1 }], b: [1] }, { a: [{ id: 1 }], b: [1], c: undefined }) ?? null], [null], 'Gleicher Stand');
+      for (const [a, x] of [[{}, null], [{}, { p: { a: { s: {} } } }], [{ a: 1 }, { p: { a: { s: {} } } }], [[{ id: 1 }], { o: [0, 2] }], [[{ id: 1 }], { o: [-1, 1] }], [[{ id: 1 }], { o: [-1, 1e9] }], [[{ id: 1 }], { u: [{ i: 'length', v: {} }] }]]) {
+        let kracht = false; try { patch(a, x); } catch { kracht = true; }
+        ok(kracht, `Unpassendes geht durch: ${JSON.stringify(x)}`);
+      }
+      return `${faelle.length} Fälle`;
+    });
+    const a = await gast('c1', 'Anna'), b = await gast('c2', 'Bert');
+    post.set('alt', { g: null, alle: [] });
+    h.t.onConnect('alt'); h.onData('alt', { t: 'join', pid: 'altgast1', secret: 'x', name: 'Alter Tab' }); await settle();
+    await schritt('Erst der ganze Stand, danach nur, was sich ändert', async () => {
+      await send({ t: 'start', f: 'ssc' });
+      await send({ t: 'goto', i: 1 });
+      for (let i = 0; i < 40; i++) { a.g.send({ t: 'note:add', id: `zettel${String(i).padStart(2, '0')}`, x: i, y: i, zone: 'start', az: 'start', text: `Ein Zettel mit etwas Text, Nummer ${i}` }); await settle(); }
+      stimmt(a, 'Anna'); stimmt(b, 'Bert');
+      for (const x of [a, b]) x.alle.length = 0;
+      a.g.send({ t: 'note:edit', id: 'zettel07', text: 'Neu' }); await settle();
+      const gross = (x) => x.alle.reduce((n, m) => n + JSON.stringify(m).length, 0), klein = gross(b), ganz = JSON.stringify(project(h.state, a.g.pid, 0)).length;
+      stimmt(a, 'Anna'); stimmt(b, 'Bert');
+      ok(a.alle.every((m) => m.t === 'patch') && gross(a) < 400 && gross(b) < 400, `${gross(a)} und ${gross(b)} Zeichen für eine Änderung`);
+      a.g.last.notes.length = 0; // was die Oberfläche mit ihrem Stand macht, darf den nächsten nicht stören
+      await send({ t: 'goto', i: 2 });
+      stimmt(a, 'Anna nach dem Aufdecken'); stimmt(b, 'Bert nach dem Aufdecken');
+      return `${klein} statt ${ganz} Zeichen`;
+    });
+    await schritt('Etwas fehlt: Der Gast holt sich einmal alles', async () => {
+      a.alle.length = 0; a.weg = 1;
+      await send({ t: 'chat', text: 'Geht verloren' });
+      await send({ t: 'chat', text: 'Kommt an' });
+      gleich(a.alle.map((m) => m.t), ['patch', 'patch', 'state'], 'Nachrichten an Anna');
+      stimmt(a, 'Anna');
+      await send({ t: 'chat', text: 'Danach' });
+      gleich([a.alle.at(-1).t, a.g.last.log.at(-1).text], ['patch', 'Danach'], 'Danach');
+      stimmt(a, 'Anna');
+      return 'eine Anfrage genügt';
+    });
+    await schritt('Gast mit älterer Version bekommt weiter den ganzen Stand', async () => {
+      const x = post.get('alt').alle.filter((m) => m.t !== 'welcome');
+      ok(x.length > 40 && x.every((m) => m.t === 'state' && m.s.notes), 'Ein alter Tab bekommt etwas, das er nicht versteht');
+      return 'ohne Unterschiede';
+    });
+    await schritt('Alle Abläufe: Unterschied angewandt ergibt denselben Stand', async () => {
+      gleich([...abweichung], [], 'Abweichungen');
+      ok(unterschiede > 500, `Nur ${unterschiede} Unterschiede geprüft`);
+      return `${unterschiede} Unterschiede`;
+    });
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  } finally {
+    h.destroy();
+    await advance(1000);
+    for (const k of Object.values(speicher)) k.clear();
+    clock.q.clear();
+  }
+}
+
 /* ---------- Tastatur: Wohin führt eine Pfeiltaste auf dem Board? ---------- */
 
 async function tastatur() {
@@ -2471,6 +2568,7 @@ const LAEUFE = [
   ['Chat · Schätzen, mit Protokoll', () => chatSchaetzen()],
   ['Chat · Retro, stilles Schreiben', () => chatRetro()],
   ['Verbindung · Lücken, Nachsenden, Speichern', () => luecken()],
+  ['Verbindung · Kleine Updates', () => updates()],
   ['Board · Tastatur', () => tastatur()],
   ['Verbindung · Versionsabgleich', () => staende()],
   ['Sicherheit · Nachrichten aus fremden Browsern', () => sicherheit()], // zuletzt: prüft auch, was in den Läufen davor verschickt wurde

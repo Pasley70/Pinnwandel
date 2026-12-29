@@ -5,6 +5,7 @@ import { openClient } from './net.js';
 import { uid } from './util.js';
 import { safeMessage } from './safe.js';
 import { Outbox } from './outbox.js';
+import { patch } from './patch.js';
 import { STAND, differs, outdated } from './stand.js';
 
 // Wiederverbinden mit wachsendem Abstand: 1 s, 2 s, 4 s … bis 60 s, leicht gestreut, nach 30 Minuten Schluss.
@@ -123,7 +124,7 @@ export class NetSession extends Emitter {
   }
 
   /** Anmeldung beim Host, beim ersten Mal und nach jeder Lücke. */
-  hello() { return { t: 'join', pid: this.pid, secret: this.secret, name: this.name, rid: this.rid, ki: this.ki, sid: this.sid, v: this.v }; }
+  hello() { return { t: 'join', pid: this.pid, secret: this.secret, name: this.name, rid: this.rid, ki: this.ki, sid: this.sid, v: this.v, patch: 1 }; } // patch: versteht Unterschiede
 
   onData(m) {
     m = safeMessage(m); // auch ein Raum kann Böses schicken, nicht nur ein Gast
@@ -140,9 +141,26 @@ export class NetSession extends Emitter {
         break;
       case 'state':
         this.offset = m.now - Date.now();
-        m.s.log ??= this.last?.log || []; // fehlt, wenn sich am Chat nichts geändert hat
+        m.s.log ??= this.last?.log || []; // fehlt bei einer Moderation mit älterer Version, wenn sich am Chat nichts geändert hat
+        this.base = m.n ? { s: structuredClone(m.s), n: m.n } : null; // unberührte Kopie, die Oberfläche bekommt eine eigene
         this.settle(m.s);
         break;
+      case 'patch': {
+        this.offset = m.now - Date.now();
+        const b = this.base;
+        if (!b) break; // der ganze Stand ist schon unterwegs
+        try {
+          if (m.n !== b.n + 1) throw new Error('gap');
+          b.s = patch(b.s, m.d);
+          b.n = m.n;
+        } catch { // etwas fehlt oder passt nicht: einmal alles holen
+          this.base = null;
+          this.t?.send({ t: 'full' });
+          break;
+        }
+        this.settle(structuredClone(b.s));
+        break;
+      }
       case 'pong': this.offset = m.now - Date.now(); break;
       case 'bye':
         if (this.ai || this.last?.phase === 'ended') this.finish('closed'); // beendet und zu: nichts mehr, worauf man warten könnte. Eine KI wartet nie, ob es weitergeht.

@@ -13,7 +13,7 @@ const TEXT = new Set([
 ]);
 const MARKUP = /[<>"'`&;(){}\\]/;
 const MARKUP_ALL = new RegExp(MARKUP, 'g');
-const MAX_DEPTH = 12;
+const MAX_DEPTH = 24; // ein Unterschied (patch.js) ist etwa doppelt so tief wie der Stand
 
 /** Namen, die jedes Objekt schon mitbringt (constructor, __proto__, toString …). Als Kennung träfen sie etwas anderes. */
 const builtin = (k) => k in Object.prototype;

@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Geändert
+- **Kleinere Updates:** Nach dem Beitritt schickt die Moderation nur noch, was sich geändert hat, statt jedes Mal den ganzen Raum.
+  Bei 15 Leuten und 80 Items sind das für eine Karte rund 2 KB statt 624 KB. Das hilft vor allem bei langsamem Upload.
+
 ## [0.24.0] – 2026-12-29
 
 Pinnwandel lässt sich jetzt auch auf dem Board mit der Tastatur bedienen, und kleine Schrift ist besser lesbar.

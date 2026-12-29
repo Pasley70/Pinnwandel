@@ -13,6 +13,7 @@ import { STAND, differs } from './stand.js';
 import { safeMessage, own } from './safe.js';
 import { freshEst, applyEst, deal, enterStep, startEst, estDone, projectEst } from './host-est.js';
 import { roomDor } from './dor.js';
+import { diff, patch } from './patch.js';
 import { addLog, projectLog, CHAT_MAX } from './log.js';
 import { typeOf, cleanType, cleanStatus, cleanSource, REFS_MAX } from './cards.js';
 import { orderOf, GOAL_MAX } from './briefing.js';
@@ -171,6 +172,7 @@ export class Host {
     c.seen = Date.now();
     if (m.t === 'ping') return this.t.send(id, { t: 'pong', now: Date.now() });
     if (m.t === 'join') return this.join(id, m);
+    if (m.t === 'full') { if (c.pid) { c.sent = null; this.sendState(id, c); } return; } // dem Gast fehlt etwas
     if (c.pid) this.receive(c.pid, m);
   }
 
@@ -208,7 +210,7 @@ export class Host {
     for (const [cid, c] of this.conns) if (c.pid === pid && cid !== id) { this.conns.delete(cid); this.t.close(cid); }
     p.online = true;
     if (name) p.name = name;
-    Object.assign(this.conns.get(id), { pid, mixed: differs(m.v, this.v) });
+    Object.assign(this.conns.get(id), { pid, mixed: differs(m.v, this.v), patch: m.patch === 1, sent: null, n: 0 });
     const sid = typeof m.sid === 'string' ? m.sid.slice(0, 24) : '';
     s.acks ??= {};
     if (!sid || s.acks[pid]?.sid !== sid) s.acks[pid] = { sid, n: 0 }; // neue Zählung, zum Beispiel nach dem Neuladen
@@ -767,17 +769,28 @@ export class Host {
   ackOf(pid) { return this.state.acks?.[pid]?.n || 0; }
 
   flush() {
-    const now = Date.now();
-    for (const [cid, c] of this.conns) {
-      if (!c.pid) continue;
-      const s = project(this.state, c.pid, this.ackOf(c.pid));
-      // Der Chat wird lang: nur mitschicken, wenn sich für diese Person etwas geändert hat (Gegenstück in session.js).
-      const log = JSON.stringify(s.log);
-      if (c.log === log) delete s.log; else c.log = log;
-      this.t.send(cid, { t: 'state', s, now });
-    }
+    for (const [cid, c] of this.conns) if (c.pid) this.sendState(cid, c);
     this.local?.state(project(this.state, this.modPid, this.ackOf(this.modPid)));
     this.checkMixed();
+  }
+
+  /**
+   * Stand an eine Verbindung. Der erste geht ganz hinaus, danach nur noch der Unterschied (patch.js, Gegenstück in session.js).
+   * c.sent: was dort zuletzt ankam, als eigene Kopie. c.n zählt mit, damit der Gast eine Lücke bemerkt.
+   */
+  sendState(cid, c) {
+    const now = Date.now(), s = project(this.state, c.pid, this.ackOf(c.pid));
+    if (!c.patch) { // Gast mit einer älteren Version: immer alles, nur der Chat fehlt, wenn er gleich blieb
+      const log = JSON.stringify(s.log);
+      if (c.log === log) delete s.log; else c.log = log;
+      return this.t.send(cid, { t: 'state', s, now });
+    }
+    const copy = (x) => JSON.parse(JSON.stringify(x)); // s zeigt noch auf den echten Raum und ändert sich mit ihm
+    if (!c.sent) { c.sent = copy(s); return this.t.send(cid, { t: 'state', s, now, n: ++c.n }); }
+    const d = diff(c.sent, s);
+    if (!d) return; // für diese Person hat sich nichts geändert
+    c.sent = patch(c.sent, copy(d)); // wie beim Gast
+    this.t.send(cid, { t: 'patch', d, now, n: ++c.n });
   }
 
   /** Sitzt jemand mit einem anderen Stand im Raum? Der Moderation nur melden, wenn sich etwas ändert. */

@@ -847,6 +847,10 @@ unten hilft beim Übergeben, solange ihr besprecht. Pinnwandel verschickt nichts
   Was nicht ankommt, kann auch niemand in den DevTools finden.
 - **Live-Signale** (Cursor, Ziehen, Tippen, Reaktionen) laufen flüchtig über den Host.
   Im Fokus anonymisiert: Der Host würfelt je Person und Schritt einen Decknamen, er steht nirgends im Raum.
+- **Kleine Updates (`js/patch.js`).** Nach jedem Verbinden bekommt ein Gast seine ganze Sicht (`state`), danach nur den Unterschied
+  zur vorigen (`patch`). Der Host merkt sich dafür je Verbindung, was er zuletzt geschickt hat. Beide zählen mit (`n`): Fehlt dem Gast
+  etwas, holt er sich mit `full` einmal alles. Ein Gast sagt beim Beitritt, dass er Unterschiede versteht. Ältere Tabs bekommen
+  weiter den ganzen Stand. Listen vergleicht `patch.js` nach `id` oder `pid`. Eine neue Liste ohne Kennungen geht bei jeder Änderung ganz hinaus.
 - **Verbindungslücken (`js/outbox.js`).** Ein Gast hält jede Nachricht fest, bis der Host ihre Nummer quittiert (`ack`). Nach dem
   Wiederverbinden schickt er den Rest in derselben Reihenfolge nach. Der Host kennt je Person und Zählung (`sid`) die letzte Nummer
   und übergeht, was er schon hat. Diese Quittungen stehen mit im gespeicherten Raum, bis er versiegelt wird. Geschriebenes geht immer nach, alles andere nur,
@@ -982,6 +986,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/parts.js          Große Nachrichten in Teilen verschicken (PeerJS-Grenze 16.300 Bytes)
   js/agent.js          Schnittstelle für eine KI im Raum: window.pinnwandel (Stand, Warten, Handeln)
   js/rooms.js          Gespeicherte Räume: sichern, Frist, löschen, Ergebnis ohne Zuordnung der Stimmen
+  js/patch.js          Unterschied zwischen zwei Ständen bilden und anwenden
   js/outbox.js         Ausgang eines Gasts: merken, nachschicken, was zu spät kam
   js/stand.js          Versionsabgleich zwischen Moderation und Gast
   js/safe.js           Prüfung jeder Nachricht aus dem Netz, bei Host und Gast
