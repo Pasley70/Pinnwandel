@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.22.0] – 2026-12-29
+
+Mit User Story Mapping legt das Team den Weg der Nutzer:innen und schneidet daraus das erste Release.
+
 ### Neu
 - **User Story Mapping:** Eine Methode in „Planen“. Das Team legt den Weg der Nutzer:innen als Schritte an, hängt Stories darunter und
   schneidet dann das erste Release. Schritte und Releases legt das Team selbst an, benennt und verschiebt sie.
@@ -413,7 +417,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.21.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.20.1...v0.21.0
 [0.20.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.19.0...v0.20.0
