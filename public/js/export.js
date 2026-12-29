@@ -2,7 +2,8 @@
 // Ein Auszug (digest), drei Ausgaben: Markdown, HTML zum Einfügen (Confluence), HTML-Datei.
 
 import { formatOf, actWords } from './formats.js';
-import { roundName } from './flows.js';
+import { roundOf } from './flows.js';
+import { colName, laneName } from './grid.js';
 import { stacks } from './stacks.js';
 import { cardLine } from './cards.js';
 import { orderOf } from './briefing.js';
@@ -25,8 +26,10 @@ function digest(v) {
   const gs = stacks(v.notes.filter((n) => !n.ghost))
     .map((g) => ({ ...g, items: g.items.filter((n) => n.text) }))
     .filter((g) => g.items.length)
-    .map((g) => ({ texts: g.items.map((n) => n.text), who: g.items.map(by), ids: g.items.map((n) => n.id), cards: g.items.map((n) => line(cardLine(n, (id) => v.notes.find((x) => x.id === id && !x.ghost)))), dots: g.root.dots || 0, zone: g.root.zone || null }));
-  const zones = [...(f?.zones || []), { id: null, label: 'Ohne Feld' }]
+    .map((g) => ({ texts: g.items.map((n) => n.text), who: g.items.map(by), ids: g.items.map((n) => n.id), cards: g.items.map((n) => line(cardLine(n, (id) => v.notes.find((x) => x.id === id && !x.ghost)))), dots: g.root.dots || 0, y: g.root.y, zone: g.root.zone || null }));
+  // Raster (Story Map): eine Tabelle, Bahnen als Zeilen, Schritte als Spalten. Das Wichtigste liegt oben.
+  const map = f?.grid ? { cols: v.grid.cols.map(colName), rows: v.grid.lanes.map((l) => ({ label: laneName(f, l), cells: v.grid.cols.map((c) => gs.filter((g) => g.zone === `${c.id}-${l.id}`).sort((a, b) => a.y - b.y)) })) } : null;
+  const zones = [...(map ? [] : f?.zones || []), { id: null, label: 'Ohne Feld' }]
     .map((z) => ({ label: z.label, groups: gs.filter((g) => g.zone === z.id) }))
     .filter((z) => z.groups.length);
   return {
@@ -36,7 +39,7 @@ function digest(v) {
     people: v.people.filter((p) => p.role === 'part').length,
     actions: v.actions.map((a) => ({ text: a.text, owner: a.owner, due: a.due, ref: gs.find((g) => g.ids.includes(a.ref))?.texts || null })),
     top: gs.filter((g) => g.dots > 0).sort((a, b) => b.dots - a.dots).map((g) => ({ ...g, zoneLabel: zl(g.zone) })),
-    zones,
+    zones, map,
     orders: (v.briefs || []).map((b) => { const n = v.notes.filter((x) => x.brief === b.id).length; return `${orderOf(b.kind)?.name || 'Auftrag'}: ${line(b.goal)}${by(b)}, ${n ? `${n} ${n === 1 ? 'Ergebnis' : 'Ergebnisse'}` : 'noch nichts zurück'}`; }),
     roti: v.roti.count ? { avg: v.roti.avg.toFixed(1).replace('.', ','), count: v.roti.count } : null,
   };
@@ -60,7 +63,16 @@ export function toMarkdown(v) {
     d.top.forEach((g, i) => { md += `${i + 1}. ${txt(g.texts, g.who)} _(${g.zoneLabel}, ${g.dots} ●)_\n`; });
   }
 
-  md += '\n## Alle Zettel\n';
+  if (d.map) {
+    md += `\n## Story Map\n\nDer Weg: ${d.map.cols.map(line).join(' → ')}\n`;
+    for (const r of d.map.rows) {
+      md += `\n### ${line(r.label)}\n\n`;
+      if (!r.cells.some((c) => c.length)) md += '_Noch leer._\n';
+      r.cells.forEach((gs, i) => { if (gs.length) md += `- **${line(d.map.cols[i])}**\n${gs.map((g) => `  - ${txt(g.texts, g.who)}\n`).join('')}`; });
+    }
+  }
+
+  if (d.zones.length || !d.map) md += `\n## ${d.map ? 'Neben der Karte' : 'Alle Zettel'}\n`;
   for (const z of d.zones) {
     md += `\n### ${z.label}\n\n`;
     for (const g of z.groups) {
@@ -106,7 +118,13 @@ export function toHtml(v) {
     out.push('</ol>');
   }
 
-  out.push('<h2>Alle Zettel</h2>');
+  if (d.map) {
+    out.push(`<h2>Story Map</h2><table><thead><tr><th></th>${d.map.cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>`);
+    for (const r of d.map.rows) out.push(`<tr><th>${esc(r.label)}</th>${r.cells.map((gs) => `<td>${gs.length ? `<ul>${gs.map((g) => `<li>${stackHtml(g.texts, g.who)}</li>`).join('')}</ul>` : ''}</td>`).join('')}</tr>`);
+    out.push('</tbody></table>');
+  }
+
+  if (d.zones.length || !d.map) out.push(`<h2>${d.map ? 'Neben der Karte' : 'Alle Zettel'}</h2>`);
   for (const z of d.zones) {
     out.push(`<h3>${esc(z.label)}</h3><ul>`);
     for (const g of z.groups) {
@@ -123,6 +141,13 @@ export function toHtml(v) {
   return out.join('\n');
 }
 
+/** Stories als CSV (Semikolon, mit BOM für Excel). Die Spalten erkennt der Import in „Planen“ wieder. Ein Stapel ist eine Story. */
+export function toCsv(v) {
+  const { map } = digest(v), q = (x) => { const s = String(x ?? ''); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const rows = map.rows.flatMap((r) => r.cells.flatMap((gs, i) => gs.map((g) => [line(g.texts[0]), 'Story', map.cols[i], r.label, g.texts.slice(1).map(line).join('\n')])));
+  return `\uFEFF${[['Titel', 'Typ', 'Übergeordnet', 'Release', 'Beschreibung'], ...rows].map((r) => r.map(q).join(';')).join('\r\n')}\r\n`;
+}
+
 /** Eigenständige HTML-Datei: zum Ablegen, Öffnen im Browser oder Weitergeben. */
 export function toHtmlFile(v) {
   return `<!DOCTYPE html>
@@ -130,7 +155,7 @@ export function toHtmlFile(v) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(v.title)} · ${esc(roundName(v.kind))}</title>
+<title>${esc(v.title)} · ${esc(roundOf(v))}</title>
 <style>
   body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1C1F26; max-width: 820px; margin: 48px auto; padding: 0 24px; }
   h1 { font-size: 34px; letter-spacing: -.02em; margin: 0 0 4px; }
@@ -153,5 +178,5 @@ ${toHtml(v)}
 
 // Lokales Datum (nicht UTC), passend zum Datum im Dokument
 const isoDay = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const slug = (v) => `${roundName(v.kind).toLowerCase()}-${isoDay(v.createdAt)}-${String(v.title).toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'ergebnis'}`;
+const slug = (v) => `${roundOf(v).toLowerCase().replace(/\s+/g, '-')}-${isoDay(v.createdAt)}-${String(v.title).toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'ergebnis'}`;
 export const fileName = (v, ext = 'md') => `${slug(v)}.${ext}`;

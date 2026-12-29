@@ -4,12 +4,12 @@
 import { icon, levelDots } from '../formats.js';
 import { esc, field, download } from '../util.js';
 import { itemPlan } from '../breaks.js';
-import { METHODS, SCALES, scalesFor, scaleOf, rangeOf, methodFor, EXTRAS, extrasOf, extraOn, WSJF_SCALES, WSJF_SCALE_ORDER, wsjfScale, scaleLabel, EPIC_TYPES, methodsOf, nextOf } from '../estimate.js';
-import { KINDS } from '../flows.js';
+import { METHODS, SCALES, scalesFor, scaleOf, rangeOf, methodFor, EXTRAS, extrasOf, extraOn, WSJF_SCALES, WSJF_SCALE_ORDER, wsjfScale, scaleLabel, EPIC_TYPES, nextOf } from '../estimate.js';
+import { KINDS, idsOf } from '../flows.js';
 import { FIELDS, readFile, readPaste, readList, analyze, toItems } from '../importer.js';
 import { SAMPLE_NAME, sampleCsv } from '../sample.js';
 import { parseDor, activeDor, saveOwnDor, resetOwnDor, roomDor, dorToMd, agentDor, DOR_NAME } from '../dor.js';
-import { kindSwitch, methodCards, whoRenderer, inviteRenderer } from './lobby.js';
+import { kindSwitch, methodCards, pickMsg, showChosen, whoRenderer, inviteRenderer } from './lobby.js';
 import { itemPanel, itemById, keyTag, typeBadge, matBadge, modal, wsjfPreview, short, levelsHtml } from './estparts.js';
 import { rangeStrip } from './range.js';
 import { toast, choice } from './common.js';
@@ -75,7 +75,7 @@ export function prepScreen(el, ctx) {
     if (d.roomKind) ctx.send({ t: 'kind', k: d.roomKind });
     else if (b.hasAttribute('data-cards')) { cardsOpen = true; renderCards(); q('.mcard.chosen')?.focus({ preventScroll: true }); }
     else if (d.how) openAbout(d.how);
-    else if (d.method && v.isMod) { cardsOpen = false; ctx.send({ t: 'e:cfg', method: d.method }); renderCards(); }
+    else if (d.method && v.isMod) { cardsOpen = false; ctx.send(pickMsg(d.method)); renderCards(); }
     else if (d.scale) ctx.send({ t: 'e:cfg', scale: d.scale });
     else if (d.wscale) ctx.send({ t: 'e:cfg', wsjfScale: d.wscale });
     else if (d.extra) ctx.send({ t: 'e:cfg', extras: { [d.extra]: !extraOn(v.est, d.extra) } });
@@ -311,12 +311,12 @@ export function prepScreen(el, ctx) {
 
   /* ---------- Zeichnen ---------- */
 
-  function renderCards() {
+  function renderCards(back = false) {
     const e = v.est;
     let html, fold = false;
     if (v.isMod) {
       // Nur die Methoden der Rubrik. Was noch folgt (soon), steht gestrichelt dahinter.
-      const ids = methodsOf(v.kind);
+      const ids = idsOf(v.kind);
       // Liegen Items bereit, zählt die Methode nur noch als Zeile. „Ändern“ holt die Karten zurück.
       fold = !!e.items.length && !cardsOpen;
       const m = METHODS[e.method];
@@ -340,6 +340,7 @@ export function prepScreen(el, ctx) {
       box.classList.toggle('panel', fold);
       box.classList.toggle('m-line', fold);
       box.classList.toggle('solo', !v.isMod);
+      if (!sig.intro && back) { sig.intro = true; setTimeout(() => showChosen(box)); } // von einer Methode auf dem Board zurück
       if (!sig.intro && v.isMod) { sig.intro = true; box.classList.add('intro'); setTimeout(() => box.classList.remove('intro'), 1200); }
       box.innerHTML = html;
       if (had) box.querySelector('[data-cards], .mcard.chosen')?.focus({ preventScroll: true });
@@ -477,7 +478,7 @@ export function prepScreen(el, ctx) {
         : `Gleich ${ho ? 'stufen wir gemeinsam ein' : 'schätzen wir gemeinsam'}. Kurz die Regeln lesen.`;
       const ks = sw ? kindSwitch(v.kind) : '';
       if (sig.ks !== ks) { sig.ks = ks; q('.kind-slot').innerHTML = ks; }
-      renderCards();
+      renderCards(prev?.kind === v.kind && !!prev.pick);
       renderSet();
       renderItems();
       renderDor();

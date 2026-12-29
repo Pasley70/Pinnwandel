@@ -3,9 +3,10 @@
 // So bleiben fremde Zettel in der Fokus-Phase wirklich privat – nicht nur per CSS versteckt.
 
 import { BREAK_MIN, addBreaks } from './breaks.js';
-import { FORMATS, NOTE_W, zoneAt, zoneOf, formatsOf, isFrozen } from './formats.js';
-import { METHODS, methodKind, firstMethod } from './estimate.js';
-import { FLOWS, KINDS, estKind, fitsKind, roundName } from './flows.js';
+import { FORMATS, NOTE_W, formatOf, zoneAt, zoneOf, formatsOf, isFrozen } from './formats.js';
+import { freshGrid, editGrid, gridOpen } from './grid.js';
+import { methodKind, firstMethod } from './estimate.js';
+import { KINDS, estKind, isEst, flowOf, fitsKind, roundName } from './flows.js';
 import { overlapZone } from './layout.js';
 import { uid, clamp, debounce, hash, NAME_MAX } from './util.js';
 import { freshEst, applyEst, deal, enterStep, startEst, estDone, projectEst } from './host-est.js';
@@ -31,7 +32,7 @@ export const AI_INVITERS = new Set(['mod']);
 const AI_GRACE = 150000; // so lange darf der Mensch hinter einer KI weg sein (neu laden, Netz weg), dann geht sie auch
 // Private Frage einer KI an ihren Menschen, mit fertigen Antworten. Eine auf einmal.
 export const ASK = { text: 200, opt: 40, opts: 3 };
-const EST_OK = new Set(['rest', 'chat', 'agent', 'ask', 'answer', 'kick', 'mark', 'start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
+const EST_OK = new Set(['rest', 'pick', 'chat', 'agent', 'ask', 'answer', 'kick', 'mark', 'start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
 
 const num = (v) => (Number.isFinite(+v) ? Math.round(clamp(+v, -4000, 8000)) : 0);
 const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -57,6 +58,7 @@ function fresh(code, title, modName, kind, practice) {
     },
     colorIdx: 0,
     votes: {}, revealed: false, pick: null, // pick: Format, das die Moderation festlegt. null = das Team stimmt ab
+    grid: null, // vom Team angelegte Schritte und Releases (grid.js), nur bei Formaten mit grid
     formatId: null, stepIdx: 0, breaks: true, // breaks: Schrittnummern zählen Pausen mit (breaks.js)
     rest: null, // Pause zwischen zwei Items: { left, dur } = Timer von davor
     timer: { dur: 0, left: 0, endsAt: null, running: false, rang: 0 },
@@ -83,12 +85,11 @@ export class Host {
     if (st.kind === 'est' && methodKind(st.est.method) === 'decide') st.kind = 'decide';
     // Format gibt es nicht mehr (z. B. Sailboat)? Zurück in die Lobby statt kaputtem Raum.
     for (const [p, f] of Object.entries(st.votes || {})) if (!FORMATS[f]) delete st.votes[p];
-    if (!FORMATS[st.pick]) st.pick = null;
-    const known = estKind(st.kind) ? METHODS : FORMATS;
-    if (st.formatId && !known[st.formatId]) Object.assign(st, { phase: 'lobby', formatId: null, stepIdx: 0, revealed: false, notes: {}, spotlight: null });
+    if (!FORMATS[st.pick] || !fitsKind(st.kind, st.pick)) st.pick = null;
+    if (st.formatId && !fitsKind(st.kind, st.formatId)) Object.assign(st, { phase: 'lobby', formatId: null, stepIdx: 0, revealed: false, notes: {}, spotlight: null });
     // Räume von vor den wachsenden Spalten: Anker aus der Lage bestimmen (Grundraster = bisherige Welt).
-    addBreaks(st, FLOWS[st.formatId]);
-    const f0 = FORMATS[st.formatId];
+    addBreaks(st, flowOf(st));
+    const f0 = formatOf(st);
     if (f0?.zones) for (const n of Object.values(st.notes)) if (n.az === undefined) { const az = overlapZone(f0.zones, n.x, n.y); n.az = az === n.zone ? az : null; }
     for (const p of Object.values(this.state.people)) { p.online = p.role === 'mod'; if (p.role !== 'mod') { p.hand = 0; p.offAt = Date.now(); } }
     // Läuft der Timer hier noch, wurde der Tab nicht sauber geschlossen (Absturz): Restzeit vom letzten Stand.
@@ -150,7 +151,7 @@ export class Host {
     try { this.t.destroy(); } catch { /* egal */ }
   }
 
-  step() { return FLOWS[this.state.formatId]?.steps[this.state.stepIdx] || null; }
+  step() { return flowOf(this.state)?.steps[this.state.stepIdx] || null; }
 
   /* ---------- Verbindungen ---------- */
 
@@ -315,7 +316,7 @@ export class Host {
   topicNow() {
     const s = this.state, step = this.step();
     if (s.phase !== 'retro' || !step) return null;
-    if (estKind(s.kind)) return s.est.current ? { item: s.est.current } : null;
+    if (isEst(s)) return s.est.current ? { item: s.est.current } : null;
     return step.type === 'discuss' && s.spotlight ? { note: s.spotlight } : null;
   }
 
@@ -365,7 +366,7 @@ export class Host {
   }
 
   // Fest, weil das Feld nicht dran ist? Gilt auch für die Moderation: Sie springt zurück, wenn dort etwas zu ändern ist.
-  frozen(zid) { return isFrozen(FLOWS[this.state.formatId], this.step(), zid); }
+  frozen(zid) { return isFrozen(flowOf(this.state), this.step(), zid); }
   // Wer beim Wechsel noch tippt, verliert nichts.
   sealedNote(n) { return this.frozen(n.zone) && !(Date.now() - (this.movedAt || 0) < LATE); }
 
@@ -422,7 +423,7 @@ export class Host {
 
   /** Typ, Quelle und Bezüge setzen, soweit in m angegeben. Bezüge nur auf Zettel, die schon alle lesen können. */
   setCard(pid, n, m) {
-    const s = this.state, fmt = FLOWS[s.formatId], step = this.step();
+    const s = this.state, fmt = flowOf(s), step = this.step();
     if (!fmt.cards) return;
     const put = (k, v) => { if (v) n[k] = v; else delete n[k]; };
     if (m.type !== undefined) { const t = cleanType(fmt, m.type); if (t !== (n.type || null)) this.unverify(n); put('type', t); }
@@ -448,8 +449,8 @@ export class Host {
     if (!me || typeof m.t !== 'string') return;
     const mod = me.role === 'mod';
     if (m.t.startsWith('e:')) return applyEst(this, pid, m);
-    if (estKind(s.kind) && !EST_OK.has(m.t)) return;
-    const fmt = FLOWS[s.formatId];
+    if (isEst(s) && !EST_OK.has(m.t)) return;
+    const fmt = flowOf(s);
     const step = this.step();
     const inRetro = s.phase === 'retro' && !!step;
 
@@ -466,9 +467,9 @@ export class Host {
           if (estKind(m.k) && methodKind(s.est.method) !== m.k) s.est.method = firstMethod(m.k); // Methode passt zur Rubrik
         }
         break;
-      case 'pick': { // Format festlegen oder (null) das Team wählen lassen
+      case 'pick': { // Format festlegen oder (null) das Team wählen lassen. In Rubriken mit Items heißt null: zurück zur Methode mit Items
         const f = m.f || null;
-        if (mod && s.phase === 'lobby' && !s.practice && !estKind(s.kind) && f !== s.pick && (!f || fitsKind(s.kind, f))) Object.assign(s, { pick: f, votes: {}, revealed: false });
+        if (mod && s.phase === 'lobby' && !s.practice && f !== s.pick && (!f || (FORMATS[f] && fitsKind(s.kind, f)))) Object.assign(s, { pick: f, votes: {}, revealed: false });
         break;
       }
       case 'vote':
@@ -481,7 +482,8 @@ export class Host {
       case 'start':
         if (mod && s.phase === 'lobby' && fitsKind(s.kind, m.f) && (!s.practice || s.practice.flow === m.f)) {
           Object.assign(s, { phase: 'retro', formatId: m.f, notes: {}, actions: [], roti: {}, briefs: [] });
-          if (estKind(s.kind)) { s.est.method = m.f; startEst(s); }
+          s.grid = FORMATS[m.f]?.grid ? freshGrid(uid(8)) : null;
+          if (isEst(s)) { s.est.method = m.f; startEst(s); }
           // Wer zum Start nicht (mehr) da ist, verschwindet aus der Liste – kommt er zurück, ist er einfach neu.
           for (const p of Object.values(s.people)) if (p.role === 'part' && !p.online && !p.out && !this.aiOf(p).length) delete s.people[p.pid];
           this.goto(0);
@@ -528,6 +530,14 @@ export class Host {
       }
       case 'lower': if (mod && s.people[m.pid]) s.people[m.pid].hand = 0; break;
 
+      case 'grid': { // Schritte und Releases: anlegen, benennen, schieben, löschen (nur leer)
+        if (!s.grid || !inRetro) break;
+        const late = m.do === 'name' && Date.now() - (this.movedAt || 0) < LATE && gridOpen(this.before, m.what, mod); // beim Wechsel noch getippt
+        if (!late && !gridOpen(step, m.what, mod)) break;
+        const busy = (c, l) => fmt.zones.some((z) => (z.colId === c || z.laneId === l) && Object.values(s.notes).some((n) => n.zone === z.id || n.az === z.id));
+        this.setGrid(editGrid(fmt, s.grid, m, busy));
+        break;
+      }
       case 'note:add': {
         if (!inRetro || !['write', 'discuss'].includes(step.type)) break;
         if (typeof m.id !== 'string' || !NOTE_ID.test(m.id) || s.notes[m.id]) break;
@@ -658,17 +668,31 @@ export class Host {
   /** Ein Schritt ist vorbei: Seine Zettel liegen jetzt offen. Das bleibt so, auch wenn die Moderation zurückspringt. */
   uncover() { for (const n of Object.values(this.state.notes)) n.open = true; }
 
+  /** Neues Raster übernehmen. Zettel wandern mit ihrem Feld: Ihre Lage zählt im Grundraster. */
+  setGrid(grid) {
+    const s = this.state;
+    if (!grid) return;
+    const was = new Map(formatOf(s).zones.map((z) => [z.id, z]));
+    s.grid = grid;
+    const now = new Map(formatOf(s).zones.map((z) => [z.id, z]));
+    for (const n of Object.values(s.notes)) {
+      const a = was.get(n.az), b = now.get(n.az);
+      if (a && b) { n.x += b.x - a.x; n.y += b.y - a.y; }
+    }
+  }
+
   goto(i) {
     const s = this.state;
-    const step = FLOWS[s.formatId].steps[i];
+    if (flowOf(s).steps[i].split && s.grid.lanes.length < 2) this.setGrid(editGrid(flowOf(s), s.grid, { do: 'add', what: 'lanes', id: uid(8) }));
+    const step = flowOf(s).steps[i];
     const again = s.stepIdx === i && s.log.some((e) => e.k === 'step'); // Klick auf den laufenden Schritt
-    if (!again) { this.log({ k: 'step', i }); this.topic = null; this.uncover(); this.movedAt = Date.now(); }
+    if (!again) { this.log({ k: 'step', i }); this.topic = null; this.uncover(); this.movedAt = Date.now(); this.before = this.step(); }
     s.stepIdx = i;
     s.rest = null;
     s.spotlight = null;
     for (const p of Object.values(s.people)) p.done = false;
     this.setTimer(this.stepMin(step) * 60000, !['intro', 'close'].includes(step.type));
-    if (estKind(s.kind)) enterStep(this, step); // Poker: Timebox läuft pro Item
+    if (isEst(s)) enterStep(this, step); // Poker: Timebox läuft pro Item
   }
 
   // Beim Poker gilt die Timebox pro Item aus der Vorbereitung.
@@ -762,8 +786,8 @@ function askView(s, me) {
 export function project(s, viewer, ack) {
   const me = s.people[viewer];
   const isMod = me?.role === 'mod';
-  const fmt = FLOWS[s.formatId];
-  const est = estKind(s.kind);
+  const fmt = flowOf(s);
+  const est = isEst(s);
   const step = s.phase === 'retro' ? fmt?.steps[s.stepIdx] : null;
   const voteIdx = fmt ? fmt.steps.findIndex((x) => x.type === 'vote') : -1;
   const showTotals = isMod || s.phase === 'ended' || (voteIdx >= 0 && s.stepIdx > voteIdx);
@@ -809,7 +833,7 @@ export function project(s, viewer, ack) {
     me: viewer, isMod, isAi: me?.role === 'ai', aiLink: AI_INVITERS.has(me?.role), ticket: me?.ticket || null, // Schlüssel zum eigenen KI-Link, sieht sonst niemand
     people, names: !!s.names,
     gone: Object.values(s.people).filter((p) => p.out).map((p) => ({ pid: p.pid, name: p.name, color: p.color, ...aiInfo(s, p) })), // entfernt: nur für Namen an Beiträgen
-    revealed: s.revealed, pick: s.pick || null,
+    revealed: s.revealed, pick: s.pick || null, ...(s.grid ? { grid: structuredClone(s.grid) } : {}),
     votes: { mine: s.votes[viewer] || null, count: parts.filter((p) => p.voted).length, of: parts.length, tally },
     timer: { ...s.timer },
     notes,

@@ -3,9 +3,10 @@
 
 import { icon, stageOrder, actWords } from '../formats.js';
 import { restDue } from '../breaks.js';
-import { FLOWS, flowOf, stepNow, isEst, kindOf, nounOf, fixedPick } from '../flows.js';
+import { flowOf, stepNow, isEst, kindOf, nounOf, fixedPick } from '../flows.js';
 import { METHODS } from '../estimate.js';
 import { stacks } from '../stacks.js';
+import { gridStatus, gridReady } from '../grid.js';
 import { isLoose } from '../cards.js';
 import { esc, avatar, fmtTime, copyText } from '../util.js';
 import { REACTIONS } from '../host.js';
@@ -34,7 +35,7 @@ const SCREENS = {
 };
 
 function screenOf(v) {
-  const st = FLOWS[v.formatId]?.steps[v.stepIdx];
+  const st = flowOf(v)?.steps[v.stepIdx];
   if (stepNow(v)?.type === 'break') return 'pause';
   if (isEst(v)) {
     if (v.phase === 'lobby') return 'prep';
@@ -182,7 +183,7 @@ export class RoomUI {
       v.people.filter((p) => p.hand && !prev.people.find((x) => x.pid === p.pid)?.hand)
         .forEach((p) => toast(`${p.name} möchte etwas sagen.`));
     }
-    if (prev && v.phase === 'ended' && prev.phase !== 'ended' && !v.isMod) toast(`Die Moderation hat ${kindOf(v.kind).run} beendet.`);
+    if (prev && v.phase === 'ended' && prev.phase !== 'ended' && !v.isMod) toast(`Die Moderation hat ${flowOf(v)?.run || kindOf(v.kind).run} beendet.`);
   }
 
   renderScreen(v, prev) {
@@ -290,7 +291,7 @@ export class RoomUI {
 
     let rail = '';
     if (v.phase === 'retro') {
-      const f = FLOWS[v.formatId];
+      const f = flowOf(v);
       rail = f.steps.map((s, i) => {
         const pause = s.type === 'break', d = Math.abs(i - v.stepIdx);
         const cls = [i < v.stepIdx ? 'done' : i === v.stepIdx ? 'now' : '', pause ? 'brk' : d > 3 ? 'far' : d > 1 ? 'mid' : ''].filter(Boolean).join(' '); // far, mid: bei langen Abläufen Punkte
@@ -302,7 +303,7 @@ export class RoomUI {
       rail = `<li class="now solo"><span class="rl"><span class="rt">${label}</span></span></li>`;
     }
     if (this.sig.rail !== rail) { this.sig.rail = rail; this.el.rail.innerHTML = rail; }
-    const steps = v.phase === 'retro' ? FLOWS[v.formatId]?.steps.length || 0 : 0;
+    const steps = v.phase === 'retro' ? flowOf(v)?.steps.length || 0 : 0;
     this.el.rail.classList.toggle('long', steps > 6);
     this.el.rail.classList.toggle('xl', steps > 11);
 
@@ -453,13 +454,13 @@ export class RoomUI {
     const loose = isEst(v) ? 0 : stacks(v.notes).filter((g) => isLoose(f, g.items)).length;
     this.guard('status', () => { status = isEst(v) ? estStatus(v, st) : {
       write: `${done}/${parts.length} fertig · ${v.notes.length} Zettel`,
-      discuss: `${v.notes.length} Zettel auf dem Board${loose ? ` · ${loose} ohne Bezug` : ''}`,
+      discuss: (f.grid && gridStatus(v, f, st)) || `${v.notes.length} Zettel auf dem Board${loose ? ` · ${loose} ohne Bezug` : ''}`,
       vote: `${done}/${parts.length} haben alle Punkte gesetzt`,
       actions: `${v.actions.length} ${v.actions.length === 1 ? words.one : words.many} · Ziel: ${words.goal}`,
       close: `${v.roti.count}/${parts.length} haben bewertet`,
       intro: `${parts.length} ${parts.length === 1 ? 'Person' : 'Leute'} im Raum`,
     }[st.type] || ''; });
-    const order = st.type === 'discuss' ? stageOrder(v) : [];
+    const order = st.type === 'discuss' && st.stage !== false ? stageOrder(v) : [];
     const si = order.findIndex((n) => n.id === v.spotlight);
     // Beim Besprechen ist erst „Bühne starten“ hell. „Weiter“ folgt, wenn der letzte Zettel dran war oder die Bühne wieder zu ist.
     if (this.stageStep !== i) { this.stageStep = i; this.staged = this.stageDone = false; }
@@ -470,14 +471,14 @@ export class RoomUI {
     let ready = false, locked = false;
     this.guard('ready', () => {
       const timeUp = !st.perItem && st.type !== 'intro' && v.timer.dur > 0 && !v.timer.running && v.timer.left <= 0;
-      ready = timeUp || (st.type === 'discuss' ? this.stageDone || !order.length : isEst(v) ? estReady(v, st) : retroReady(v, st, parts.length, done));
+      ready = timeUp || (st.type === 'discuss' ? (f.grid ? gridReady(v, f, st) : null) ?? (this.stageDone || !order.length) : isEst(v) ? estReady(v, st) : retroReady(v, st, parts.length, done));
       locked = !!st.perItem && !ready;
     });
     const look = `rg-primary${ready ? '' : ' calm'}`;
     const lock = locked ? ' disabled title="Erst alle Items durchgehen. „Später“ und „Nicht bereit“ zählen mit."' : '';
     const forward = v.rest ? `<button class="${look}" data-rg="unrest">Weitermachen ${icon('arrow')}</button>` : next ? `<button class="${look}" data-rg="next"${lock}>Weiter: ${esc(next.title)} ${icon('arrow')}</button>` : `<button class="${look}" data-rg="end"${lock}>${endLabel}</button>`;
     const run = v.timer.running;
-    const stage = st.type !== 'discuss' ? '' : `
+    const stage = st.type !== 'discuss' || st.stage === false ? '' : `
       <div class="rg-row rg-stage">
         <button data-rg="sprev" class="rg-btn" ${order.length ? '' : 'disabled'} aria-label="Vorheriger Zettel">${icon('chevl')}</button>
         <button data-rg="spot" class="rg-btn wide${v.spotlight ? ' on' : !this.staged && !ready && order.length ? ' go' : ''}" ${order.length ? '' : 'disabled'}>${icon('spot')} ${v.spotlight ? `Bühne ${si + 1}/${order.length}` : 'Bühne starten'}</button>
@@ -619,7 +620,7 @@ export class RoomUI {
   key_(e) {
     if (!this.v?.isMod || e.target.closest?.('input, textarea')) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const st = FLOWS[this.v.formatId]?.steps[this.v.stepIdx];
+    const st = flowOf(this.v)?.steps[this.v.stepIdx];
     if (!isEst(this.v) && st?.type === 'discuss' && this.v.spotlight) {
       if (e.key === 'ArrowRight') { e.preventDefault(); this.regie('snext'); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); this.regie('sprev'); }

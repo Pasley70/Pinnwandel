@@ -3,7 +3,7 @@
 **Retros, Schätzungen und Entscheidungen für 5–15 Leute. Direkt im Browser, Peer-to-Peer – ohne Konto, ohne Cloud-Speicher.**
 
 Zettel an die Wand, gemeinsam draufschauen, und danach ändert sich was. Pinnwandel ist ein Whiteboard für
-Retrospektiven und Double Diamond, dazu ein Kartentisch für Planning Poker, Bucket System, Aufwand-Nutzen-Matrix, WSJF, den Wert-Check und die Übergabe an Agenten. Der Browser der Moderation
+Retrospektiven, Double Diamond und User Story Mapping, dazu ein Kartentisch für Planning Poker, Bucket System, Aufwand-Nutzen-Matrix, WSJF, den Wert-Check und die Übergabe an Agenten. Der Browser der Moderation
 ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in den Browsern der Teilnehmenden.
 
 ▶️ [Ausprobieren](#ausprobieren) · 📖 [Handbuch](docs/HANDBUCH.md) · 🛠 [Selbst betreiben](docs/BETRIEB.md) · 📝 [Änderungen](CHANGELOG.md)
@@ -35,6 +35,7 @@ ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in 
 - **Aufwand-Nutzen-Matrix** (Value vs. Effort) in fünf Stufen, als Bild mit Rangfolge
 - **WSJF** mit Eimer-Board je Kriterium und Rangliste
 - **Reife-Check** gegen die eigene Definition of Ready
+- **User Story Mapping** – der Weg der Nutzer:innen, die Stories darunter, dann das erste Release. Stories als CSV zum Weiterschätzen
 - Jira-Import (CSV, Excel), Ergebnis-Liste mit Strich („Das schaffen wir“)
 
 **Reflektieren**

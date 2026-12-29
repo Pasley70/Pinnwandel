@@ -11,6 +11,9 @@
 //   az = null → liegt frei daneben, ändert keine Feldgröße, rückt aber mit, wie sich die
 //        Felder um ihn herum dehnen (wie die Pfeile dazwischen).
 // Gezeichnet wird die Welt-Lage = Grundraster + Verschiebung.
+//
+// Liegen Felder auch untereinander (grid.js: `col` und `row` am Feld), gilt für Zeilen dasselbe wie für Spalten:
+// Eine Spalte ist überall gleich breit, eine Zeile überall gleich hoch.
 
 import { NOTE_W, NOTE_H } from './formats.js';
 
@@ -41,7 +44,7 @@ export function freeSpot(z, list, dx = 0) {
   const gx = NOTE_W + 12, gy = NOTE_H + 14;
   const cols = Math.max(1, Math.floor((z.w - 24 + 12) / gx));
   const x0 = z.x + Math.round((z.w - (cols * gx - 12)) / 2);
-  const top = 112; // unter Titel + Frage des Felds
+  const top = z.head ? z.head + 8 : 112; // unter Titel + Frage des Felds
   for (let r = 0; r < 40; r++) {
     for (let c = 0; c < cols; c++) {
       const x = x0 + c * gx, y = z.y + top + r * gy;
@@ -76,61 +79,54 @@ function pwl(knots) {
  * @param heightOf  id -> gezeichnete Höhe (Stapel sind höher); fehlt sie, gilt NOTE_H
  */
 export function computeLayout(fmt, roots, heightOf = () => NOTE_H) {
-  const zs = [...fmt.zones].sort((a, b) => a.x - b.x);
+  const zs = [...fmt.zones].sort((a, b) => a.x - b.x).map((z, i) => ({ col: i, row: 0, ...z }));
   const byId = new Map(zs.map((z) => [z.id, z]));
-  const g = new Map(zs.map((z) => [z.id, { L: 0, R: 0, T: 0, B: 0 }]));
+  // Spalten und Zeilen: Lage im Grundraster und wie weit sie davor und dahinter wachsen.
+  const line = (key, pos, size) => [...new Map(zs.map((z) => [z[key], { k: z[key], at: z[pos], len: z[size], pre: 0, post: 0, off: 0 }])).values()].sort((a, b) => a.k - b.k);
+  const cols = line('col', 'x', 'w'), rows = line('row', 'y', 'h');
+  const colOf = new Map(cols.map((c) => [c.k, c])), rowOf = new Map(rows.map((r) => [r.k, r]));
 
   for (const n of roots) {
-    const az = anchorOf(n, fmt);
-    const e = g.get(az);
-    if (!e) continue;
-    const z = byId.get(az);
+    const z = byId.get(anchorOf(n, fmt));
+    if (!z) continue;
+    const c = colOf.get(z.col), r = rowOf.get(z.row);
     const h = heightOf(n.id) || NOTE_H;
-    e.L = Math.max(e.L, z.x + PAD - n.x);
-    e.R = Math.max(e.R, n.x + NOTE_W + PAD - (z.x + z.w));
-    e.T = Math.max(e.T, z.y + HEAD - n.y);
-    e.B = Math.max(e.B, n.y + h + PAD - (z.y + z.h));
+    c.pre = Math.max(c.pre, Math.ceil(z.x + PAD - n.x));
+    c.post = Math.max(c.post, Math.ceil(n.x + NOTE_W + PAD - (z.x + z.w)));
+    r.pre = Math.max(r.pre, Math.ceil(z.y + (z.head ?? HEAD) - n.y));
+    r.post = Math.max(r.post, Math.ceil(n.y + h + PAD - (z.y + z.h)));
   }
-  for (const e of g.values()) for (const k of ['L', 'R', 'T', 'B']) e[k] = Math.ceil(e[k]);
-
-  // Die ganze Reihe wächst gleich nach oben/unten.
-  const T = Math.max(0, ...[...g.values()].map((e) => e.T));
-  const B = Math.max(0, ...[...g.values()].map((e) => e.B));
-  // Seitlich: Wachstum nach rechts schiebt alles rechts davon, nach links alles links davon.
-  const off = new Map();
-  zs.forEach((z, i) => {
-    let o = 0;
-    zs.forEach((q, j) => { if (j < i) o += g.get(q.id).R; else if (j > i) o -= g.get(q.id).L; });
-    off.set(z.id, o);
+  // Wachstum nach rechts schiebt alles rechts davon, nach links alles links davon. Nach unten und oben genauso.
+  for (const list of [cols, rows]) list.forEach((q, i) => {
+    q.off = 0;
+    list.forEach((o, j) => { if (j < i) q.off += o.post; else if (j > i) q.off -= o.pre; });
   });
+  const shift = (az) => { const z = byId.get(az); return z ? { x: colOf.get(z.col).off, y: rowOf.get(z.row).off } : null; };
 
   const rects = zs.map((z) => {
-    const e = g.get(z.id), o = off.get(z.id);
-    return { id: z.id, x: z.x + o - e.L, y: z.y - T, w: z.w + e.L + e.R, h: z.h + T + B };
+    const c = colOf.get(z.col), r = rowOf.get(z.row);
+    return { id: z.id, x: z.x + c.off - c.pre, y: z.y + r.off - r.pre, w: z.w + c.pre + c.post, h: z.h + r.pre + r.post };
   });
 
   // Freie Dinge (Zettel ohne Anker, Pfeile) dehnen sich mit: im Feldbereich anteilig, sonst parallel.
-  const hx = pwl(zs.flatMap((z) => {
-    const e = g.get(z.id), o = off.get(z.id);
-    return [[z.x, z.x + o - e.L], [z.x + z.w, z.x + z.w + o + e.R]];
-  }));
-  const top = Math.min(...zs.map((z) => z.y)), bottom = Math.max(...zs.map((z) => z.y + z.h));
-  const vy = pwl([[top, top - T], [bottom, bottom + B]]);
+  const knots = (list) => pwl(list.flatMap((q) => [[q.at, q.at + q.off - q.pre], [q.at + q.len, q.at + q.len + q.off + q.post]]));
+  const hx = knots(cols), vy = knots(rows);
   const cx = NOTE_W / 2, cy = NOTE_H / 2;
 
   return {
     rects,
     rect: (id) => rects.find((r) => r.id === id) || null,
-    grown: T + B + [...g.values()].reduce((s, e) => s + e.L + e.R, 0) > 0,
+    grown: [...cols, ...rows].some((q) => q.pre + q.post > 0),
     /** Welt-Lage (linke obere Ecke) eines Zettels */
     toWorld(n) {
-      const az = anchorOf(n, fmt);
-      if (off.has(az)) return { x: n.x + off.get(az), y: n.y };
+      const o = shift(anchorOf(n, fmt));
+      if (o) return { x: n.x + o.x, y: n.y + o.y };
       return { x: Math.round(hx.fwd(n.x + cx) - cx), y: Math.round(vy.fwd(n.y + cy) - cy) };
     },
     /** Zurück ins Grundraster – für eine Ablage an Welt-Lage (x, y) mit Anker az */
     toBase(x, y, az) {
-      if (off.has(az)) return { x: Math.round(x - off.get(az)), y: Math.round(y) };
+      const o = shift(az);
+      if (o) return { x: Math.round(x - o.x), y: Math.round(y - o.y) };
       return { x: Math.round(hx.inv(x + cx) - cx), y: Math.round(vy.inv(y + cy) - cy) };
     },
     /** Punkt (z. B. Pfeil-Mitte) aus dem Grundraster in die Welt */
