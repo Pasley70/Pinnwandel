@@ -11,7 +11,8 @@ Prüft:
   4. JavaScript-Syntax (nur wenn Node installiert ist – in GitHub Actions immer).
   5. PeerJS in public/js/vendor hat die Prüfsumme aus dem README dort.
   6. Alte Namen (Retromat, Teamtisch) tauchen in public/ nicht mehr auf.
-  7. Automatischer Durchlauf: Im Proberaum laufen eine Retro und eine Schätzung von Anfang bis Ende
+  7. Schriftfarben haben genug Kontrast (4,5 nach WCAG AA) auf den Flächen, auf denen sie stehen.
+  8. Automatischer Durchlauf: Im Proberaum laufen eine Retro und eine Schätzung von Anfang bis Ende
      (tools/durchlauf.mjs, nur mit Node ab Version 20).
 Beendet sich mit Code 1, wenn etwas nicht stimmt.
 """
@@ -176,7 +177,39 @@ for p in PUBLIC.rglob("*"):
         if OLD.search(line) and not (p.name == "config.js" and ("Umzug" in line or "(retromat|teamtisch)" in line)):
             errors.append(f"{rel(p)}:{i}: alter Name – bitte Pinnwandel bzw. APP_NAME/NS aus config.js")
 
-# 7. Automatischer Durchlauf im Proberaum (optional, mit Node): Retro und Planning Poker von Anfang bis Ende
+# 7. Kontrast: Farben aus app.css und die Farben der Personen (weiße Initialen darauf)
+def luminance(h):
+    c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    c = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in c]
+    return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
+
+
+def contrast(a, b):
+    a, b = sorted((luminance(a), luminance(b)), reverse=True)
+    return (a + .05) / (b + .05)
+
+
+css = (PUBLIC / "css" / "app.css").read_text(encoding="utf-8")
+colors = dict(re.findall(r"--([\w-]+): (#[0-9A-Fa-f]{6})\b", css))
+plain = ["surface", "surface-2", "bg", "mint", "rose", "sky", "sand", "lilac"]
+pairs = [(ink, area) for ink in ("ink", "ink-2", "ink-3", "accent-ink", "ok") for area in plain]
+pairs += [("accent-ink", "accent-soft")] + [(f"{t}-ink", a) for t in ("mint", "rose", "sky", "sand", "lilac") for a in (t, f"{t}-note")]
+pairs += [("surface", x) for x in ("ink", "accent-ink", "ok")]  # weiße Schrift
+for ink, area in pairs:
+    if ink not in colors or area not in colors:
+        errors.append(f"public/css/app.css: Farbe --{ink if ink not in colors else area} fehlt oder ist nicht als #RRGGBB angegeben")
+    elif contrast(colors[ink], colors[area]) < 4.5:
+        errors.append(f"public/css/app.css: --{ink} auf --{area} hat nur Kontrast {contrast(colors[ink], colors[area]):.1f}, nötig sind 4,5")
+for c in re.findall(r"#[0-9A-Fa-f]{6}", re.search(r"COLORS = \[(.*?)\]", (PUBLIC / "js" / "host.js").read_text(encoding="utf-8"), re.S)[1]):
+    if contrast(c, "#FFFFFF") < 4.5:
+        errors.append(f"public/js/host.js: Weiße Initialen auf {c} haben nur Kontrast {contrast(c, '#FFFFFF'):.1f}, nötig sind 4,5")
+for i, line in enumerate(css.splitlines(), 1):
+    sel = line.split("{")[0].strip()
+    if (re.search(r"(?<![-\w])color: var\(--accent\)", line) and not sel.endswith(".ic")) or (
+            "background: var(--accent);" in line and re.search(r"(?<![-\w])color: #fff", line)):
+        errors.append(f"public/css/app.css:{i}: --accent ist zu hell für Schrift, nimm --accent-ink")
+
+# 8. Automatischer Durchlauf im Proberaum (optional, mit Node): Retro und Planning Poker von Anfang bis Ende
 played = False
 if node and not syntax_ok:
     notes.append("Durchlauf im Proberaum übersprungen – erst die Syntaxfehler beheben.")

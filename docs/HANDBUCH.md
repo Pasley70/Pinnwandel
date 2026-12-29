@@ -147,16 +147,21 @@ lesbar. Neue Zettel in einem stillen Schritt sind wieder verdeckt, bis er vorbei
 
 | Aktion | Maus / Touch | Taste |
 |---|---|---|
+| Zettel wählen | Anklicken | `Tab`, dann Pfeiltasten |
 | Notiz anlegen | Doppelklick ins Feld, „+ Notiz“ – liegt immer obenauf | `N` |
 | Bearbeiten | Eigene Notiz anklicken | `Enter` |
 | Fertig | Klick daneben | `Enter`, `Esc` |
 | Löschen | Notiz überfahren oder antippen, × unten rechts | `Entf` |
-| Verschieben | Ziehen – auch neben die Felder | |
-| Stapeln | Zettel deutlich über einen anderen ziehen | |
-| Aus Stapel lösen | Zettel im Stapel überfahren oder Stapel antippen, ↗ unter dem Text | |
+| Verschieben | Ziehen – auch neben die Felder | `Umschalt` + Pfeil: ins nächste offene Feld |
+| Stapeln | Zettel deutlich über einen anderen ziehen | `S`, Pfeile zum Ziel, `Enter` |
+| Punkten | Zettel anklicken, − nimmt zurück | `Enter`, `Entf` nimmt zurück |
+| Aus Stapel lösen | Zettel im Stapel überfahren oder Stapel antippen, ↗ unter dem Text | `Tab` zum Knopf |
 | Zoomen | Mausrad, Pinch | `+` `−` `0` |
 | Ansicht schieben | Leere Fläche ziehen, Shift + Mausrad | |
-| Bühne (Moderation) | ‹ › in der Regie | `←` `→` |
+| Bühne (Moderation) | ‹ › in der Regie | `←` `→`, solange kein Zettel den Fokus hat |
+
+**Tastatur:** `Tab` führt auf das Board und wieder hinaus. Dazwischen ist nur ein Zettel samt seinen Knöpfen an der Reihe.
+Sobald ein Zettel den Fokus hat, stehen die passenden Tasten unten am Board. Die Ansicht rückt mit.
 
 **Farbe & Feld:** Das Feld, in dem eine Notiz angelegt wird, bestimmt Farbe und Zugehörigkeit.
 Liegt sie später daneben, bleibt beides. Erst ein anderes Feld ändert es.
@@ -995,6 +1000,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/export.js         Ergebnis vom Board (Retro, Entdecken, Story Map) als Markdown, HTML (Confluence), HTML-Datei, Stories als CSV
   js/export-est.js     Schätz-Ergebnis als Markdown, HTML, HTML-Datei, CSV
   js/ui/*.js           Startseite, Lobby, Board, Actions, Abschluss, Raum-Rahmen
+  js/ui/boardkeys.js   Tastatur auf dem Board: welcher Zettel ist dran, welche Taste heißt was
   js/ui/gridheads.js   Köpfe am Raster: anlegen, benennen, schieben, löschen
   js/ui/cards.js       Karten-Fenster und Auftrag-Fenster auf dem Board
   js/ui/pause.js       Pause: Uhrzeit und was danach kommt

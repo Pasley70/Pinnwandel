@@ -85,15 +85,28 @@ export function modal({ title, wide = false, onClose } = {}) {
   el.innerHTML = `<div class="modal-card${wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title || '')}">
     <header class="modal-head"><h3>${esc(title || '')}</h3><div class="modal-tools"></div><button class="icon-btn" data-close aria-label="Schließen">${icon('x')}</button></header>
     <div class="modal-body"></div></div>`;
+  const before = document.activeElement; // dorthin geht es nach dem Schließen zurück
   document.body.appendChild(el);
+  const card = el.querySelector('.modal-card');
+  card.tabIndex = -1;
+  card.focus({ preventScroll: true });
   const close = () => {
-    if (!el.isConnected) return;
+    if (!el.isConnected || el.classList.contains('out')) return;
+    const inside = el.contains(document.activeElement);
     el.classList.add('out');
+    if (inside && before?.isConnected) before.focus({ preventScroll: true });
     document.removeEventListener('keydown', onKey);
     setTimeout(() => el.remove(), 180);
     onClose?.();
   };
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  const onKey = (e) => {
+    if (e.key === 'Escape') return close();
+    if (e.key !== 'Tab' || [...document.querySelectorAll('.modal:not(.out)')].at(-1) !== el) return;
+    // Tab bleibt im Fenster: Was dahinter liegt, ist gerade nicht bedienbar.
+    const all = [...card.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]')].filter((x) => !x.disabled && x.tabIndex >= 0 && x.checkVisibility());
+    const on = document.activeElement, end = e.shiftKey ? all[0] : all.at(-1);
+    if (!all.length || on === end || !card.contains(on) || (e.shiftKey && on === card)) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0])?.focus(); }
+  };
   document.addEventListener('keydown', onKey);
   el.addEventListener('mousedown', (e) => { if (e.target === el) close(); });
   el.querySelector('[data-close]').addEventListener('click', close);

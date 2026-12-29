@@ -2227,6 +2227,24 @@ async function luecken() {
   }
 }
 
+/* ---------- Tastatur: Wohin führt eine Pfeiltaste auf dem Board? ---------- */
+
+async function tastatur() {
+  try {
+    await schritt('Pfeiltasten finden den Zettel, den man dort sieht', async () => {
+      const { nextTo } = await mod('ui/boardkeys.js');
+      // Zwei Spalten: links a über b, rechts c leicht versetzt neben a, d weit unten.
+      const r = (id, x, y) => ({ id, x, y, w: 176, h: 100 }), [a, b, c, d] = [r('a', 0, 0), r('b', 0, 130), r('c', 400, 20), r('d', 420, 900)];
+      const von = (x, dir) => nextTo(x, [a, b, c, d].filter((y) => y !== x), dir)?.id ?? null;
+      gleich([von(a, [1, 0]), von(a, [0, 1]), von(b, [0, -1]), von(c, [-1, 0]), von(c, [0, 1]), von(a, [-1, 0]), von(d, [0, -1])], ['c', 'b', 'a', 'a', 'd', null, 'c'], 'Nächster Zettel');
+      const orte = [a, b, c, d], da = new Set(['a']);
+      for (let neu = true; neu;) { neu = false; for (const x of orte) if (da.has(x.id)) for (const dir of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const y = von(x, dir); if (y && !da.has(y)) { da.add(y); neu = true; } } }
+      gleich(da.size, 4, 'Alle Zettel sind erreichbar');
+      return 'rechts, unten, zurück';
+    });
+  } catch (e) { if (!(e instanceof Abbruch)) throw e; }
+}
+
 /* ---------- Versionsabgleich: Moderation und Gast mit verschiedenen Ständen ---------- */
 
 async function staende() {
@@ -2453,6 +2471,7 @@ const LAEUFE = [
   ['Chat · Schätzen, mit Protokoll', () => chatSchaetzen()],
   ['Chat · Retro, stilles Schreiben', () => chatRetro()],
   ['Verbindung · Lücken, Nachsenden, Speichern', () => luecken()],
+  ['Board · Tastatur', () => tastatur()],
   ['Verbindung · Versionsabgleich', () => staende()],
   ['Sicherheit · Nachrichten aus fremden Browsern', () => sicherheit()], // zuletzt: prüft auch, was in den Läufen davor verschickt wurde
 ];

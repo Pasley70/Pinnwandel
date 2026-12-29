@@ -5,6 +5,19 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+Pinnwandel lässt sich jetzt auch auf dem Board mit der Tastatur bedienen, und kleine Schrift ist besser lesbar.
+
+### Neu
+- **Board per Tastatur:** Mit Tab auf einen Zettel, mit den Pfeiltasten weiter. Bearbeiten, punkten, verschieben und stapeln gehen ohne Maus.
+  Welche Tasten gerade gelten, steht unten am Board, sobald ein Zettel den Fokus hat. Screenreader lesen Feld, Text, Namen und Punkte vor.
+
+### Geändert
+- **Kontrast:** Graue und orange Schrift ist dunkler, ebenso einige Farben der Personen. `tools/check.py` rechnet die Farben nach.
+
+### Behoben
+- **Fenster:** Tab bleibt im offenen Fenster. Nach dem Schließen geht es dort weiter, wo man vorher war.
+- Das Löschen einer Action ist auch sichtbar, wenn man sie per Tastatur erreicht.
+
 ## [0.23.0] – 2026-12-29
 
 Moderation und Gast merken jetzt, wenn sie verschiedene Versionen geladen haben.

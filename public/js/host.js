@@ -18,8 +18,9 @@ import { typeOf, cleanType, cleanStatus, cleanSource, REFS_MAX } from './cards.j
 import { orderOf, GOAL_MAX } from './briefing.js';
 import { saveHosted, sealRoom, newRoomId } from './rooms.js';
 
-export const COLORS = ['#D0643F', '#2F7D6D', '#4A6FD1', '#8C62C9', '#B7861C', '#2E8FB0', '#C24F7E', '#5E8C3A',
-  '#9B6A43', '#5B6BBF', '#C7702A', '#3F8F6B', '#A85570', '#3E7DA6', '#7C6B58'];
+// Weiße Initialen darauf brauchen Kontrast 4,5 (tools/check.py rechnet nach).
+export const COLORS = ['#BC5839', '#2F7D6D', '#4A6FD1', '#8960C5', '#966F11', '#277D9B', '#BF4D7C', '#568136',
+  '#9B6A43', '#5B6BBF', '#AF6022', '#3B8363', '#A85570', '#3D7BA3', '#7C6B58'];
 export const REACTIONS = ['👏', '😂', '💡', '❤️', '🤔'];
 
 const FX = new Set(['cursor', 'drag', 'typing', 'react']);

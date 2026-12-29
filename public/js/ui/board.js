@@ -4,6 +4,7 @@
 //   Bauen Felder aufeinander auf (derive): Am Loch unten rechts lässt sich eine neue, verknüpfte Karte herausziehen, in ein Feld weiter rechts.
 //   Auf eine vorhandene Karte gezogen, verknüpft das Loch beide. Linien zeigen, was woran hängt. Klick auf ihren Endpunkt trennt.
 //   Abstimmen = Klick auf Zettel oder Stapel
+//   Alles auch per Tastatur (boardkeys.js)
 //   Felder wachsen mit ihren Zetteln und schieben die Nachbarn beiseite (siehe layout.js).
 //   Legt das Team die Felder selbst an (grid.js), stehen Schritte und Bahnen als Köpfe am Rand (gridheads.js).
 //   Zettel liegen im Grundraster (x, y + Anker az); gezeichnet wird die Welt-Lage aus dem Layout.
@@ -16,6 +17,7 @@ import { toast, byline, flash } from './common.js';
 import { isLoose, REFS_MAX } from '../cards.js';
 import { cardMeta, cardDialog, orderDialog } from './cards.js';
 import { gridHeads } from './gridheads.js';
+import { boardKeys, nextTo } from './boardkeys.js';
 
 const MINZ = 0.2, MAXZ = 2.5;
 const STACK_HIT = 0.45; // Anteil Überdeckung, ab dem zwei Zettel verschmelzen
@@ -39,6 +41,8 @@ export function boardScreen(el, ctx) {
     </div>
     <div class="hint" aria-live="polite"></div>
     <div class="stage" hidden></div>
+    <div class="kb-hint" id="kb-hint" hidden></div>
+    <div class="sr" aria-live="polite"></div>
     <div class="toolbar" role="toolbar" aria-label="Board"></div>
     <div class="rules" hidden></div>
   </div>`;
@@ -50,6 +54,9 @@ export function boardScreen(el, ctx) {
   const hintEl = $('.hint'), stageEl = $('.stage'), toolEl = $('.toolbar'), rulesEl = $('.rules');
 
   const heads = gridHeads($('.l-heads'), { send: ctx.send, onEdit: (p) => bring(p) });
+
+  const srEl = $('.sr');
+  const say = (t) => { srEl.textContent = ''; requestAnimationFrame(() => { srEl.textContent = t; }); }; // nur für Screenreader
 
   const cam = { x: 40, y: 80, z: 0.8 };
   let v = null, fmt = null, step = null, stepKey = null, fitted = false;
@@ -256,6 +263,8 @@ export function boardScreen(el, ctx) {
   function makeNote(n) {
     const e = document.createElement('div');
     e.className = 'note';
+    e.setAttribute('role', 'group');
+    e.setAttribute('aria-describedby', 'kb-hint');
     e.dataset.id = n.id;
     e.innerHTML = `
       <div class="n-card">
@@ -402,6 +411,7 @@ export function boardScreen(el, ctx) {
     }
     paintLinks();
     relayout();
+    keys.update();
     // Bearbeiteter Zettel ist verschwunden oder umgezogen? Dann sauber beenden.
     if (editing && !itemEl(editing)?.querySelector('textarea')) { editing = null; renderNotes(); }
   }
@@ -449,6 +459,7 @@ export function boardScreen(el, ctx) {
     noteEls.get(selected)?.classList.remove('sel');
     selected = id;
     noteEls.get(id)?.classList.add('sel');
+    keys.at(id);
     paintLinks();
     drawLinks();
   }
@@ -590,6 +601,7 @@ export function boardScreen(el, ctx) {
     if (editing === id) { ie.querySelector('textarea')?.focus({ preventScroll: true }); return; }
     if (editing) commitEdit();
     editing = id;
+    const byKey = keys.byKey(); // danach zurück auf den Zettel
     ie.classList.add('editing');
     ie.closest('.note')?.classList.add('editing');
     const body = ie.querySelector('.n-body');
@@ -608,7 +620,7 @@ export function boardScreen(el, ctx) {
     ta.addEventListener('keydown', (ev) => {
       ev.stopPropagation();
       // Enter und Esc heißen „fertig“ wie in Whiteboards: Text bleibt
-      if ((ev.key === 'Enter' && !ev.shiftKey) || ev.key === 'Escape') { ev.preventDefault(); commitEdit(); }
+      if ((ev.key === 'Enter' && !ev.shiftKey) || ev.key === 'Escape') { ev.preventDefault(); commitEdit(); if (byKey) keys.go(rootOf(id)); }
     });
     ta.addEventListener('blur', () => { if (editing === id && ta.isConnected) commitEdit(); });
     ta.focus({ preventScroll: true });
@@ -654,6 +666,20 @@ export function boardScreen(el, ctx) {
     select(id);
   }
 
+  function stackOn(id, tgt) {
+    setPending(id, { in: tgt, z: 1e9 }, ctx.send({ t: 'note:move', id, onto: tgt }));
+    renderNotes();
+    select(tgt);
+    const te = noteEls.get(tgt);
+    if (te) { te.classList.remove('merged'); void te.offsetWidth; te.classList.add('merged'); }
+  }
+
+  /** p: Lage im Grundraster, zid: Feld (null = frei daneben) */
+  function moveTo(id, p, zid) {
+    setPending(id, { x: p.x, y: p.y, az: zid, z: 1e9, zone: zid || noteOf(id)?.zone || null }, ctx.send({ t: 'note:move', id, x: p.x, y: p.y, az: zid }));
+    renderNotes();
+  }
+
   function dot(id, d) {
     const n = noteOf(id);
     if (!(d > 0 ? canVote(n) : canUnvote(n))) return;
@@ -663,9 +689,52 @@ export function boardScreen(el, ctx) {
     const vn = v.notes.find((x) => x.id === id);
     if (vn) vn.myDots = (vn.myDots || 0) + d;
     v.dots.used += d;
+    const left = v.dots.budget - v.dots.used;
+    say(`${d > 0 ? 'Punkt gesetzt' : 'Punkt zurückgenommen'}, ${left ? `noch ${left}` : 'alle verteilt'}.`);
     renderNotes();
     renderTools();
   }
+
+  /* ---------- Tastatur (boardkeys.js) ---------- */
+
+  const editable = (id) => itemsOf(id).find(canEdit);
+  const spotOf = (id) => { const p = wpos.get(id); return { id, x: p.x, y: p.y, w: NOTE_W, h: p.h }; };
+  const nameOf = (zid) => { const z = zoneOf(fmt, zid); return z ? z.label || z.hint : ''; };
+  const keys = boardKeys(vp, noteEls, $('.kb-hint'), {
+    // Lesereihenfolge: Feld für Feld, darin von oben nach unten
+    spots: () => [...noteEls.keys()].filter((id) => wpos.has(id) && noteOf(id)).sort((a, b) =>
+      zoneIdx(fmt, noteOf(a).zone) - zoneIdx(fmt, noteOf(b).zone) || wpos.get(a).y - wpos.get(b).y || wpos.get(a).x - wpos.get(b).x).map(spotOf),
+    label(id) {
+      const n = noteOf(id), items = itemsOf(id);
+      if (!n) return '';
+      const text = items.map((x) => (x.ghost ? 'Verdeckter Zettel' : `${x.text || 'Leerer Zettel'}${x.mine ? ', von dir' : x.by ? `, von ${x.by}` : ''}`)).join('. ');
+      return [nameOf(n.zone), items.length > 1 ? `Stapel aus ${items.length}` : '', text, n.myDots ? `${n.myDots} ${n.myDots === 1 ? 'Punkt' : 'Punkte'} von dir` : '', n.dots ? `${n.dots} ${n.dots === 1 ? 'Punkt' : 'Punkte'} insgesamt` : ''].filter(Boolean).join('. ');
+    },
+    help(id) {
+      const n = noteOf(id), out = ['Pfeile: nächster Zettel'];
+      if (canVote(n)) out.push('Enter: Punkt setzen'); else if (editable(id)) out.push('Enter: bearbeiten');
+      if (canUnvote(n)) out.push('Entf: Punkt zurück');
+      if (canMove(n) && inStep('write', 'discuss')) out.push('Umschalt + Pfeil: verschieben');
+      if ([...noteEls.values()].some((e) => e._n && canStackOnto(id, e._n)) && canMove(n)) out.push('S: stapeln');
+      return out.join(' · ');
+    },
+    focus(id) { select(id); ensureVisible(noteOf(id)); },
+    use(id) { const n = noteOf(id), x = editable(id); if (canVote(n)) dot(id, 1); else if (x) startEdit(x.id); },
+    back(id) { const ok = canUnvote(noteOf(id)); if (ok) dot(id, -1); return ok; },
+    move(id, dir) {
+      const n = noteOf(id);
+      if (!canMove(n)) return;
+      const rects = zoneRects(), from = rects.find((z) => z.id === n.zone) || spotOf(id);
+      const to = nextTo(from, rects.filter((z) => z.id !== n.zone && zoneOpen(z.id)), dir);
+      if (!to) return say('Dort ist kein offenes Feld.');
+      moveTo(id, freeIn(zoneOf(fmt, to.id)), to.id);
+      ensureVisible(noteOf(id));
+      say(`Verschoben nach ${nameOf(to.id)}.`);
+    },
+    say,
+    canStack: (id, tgt) => canMove(noteOf(id)) && canStackOnto(id, noteOf(tgt)),
+    stack(id, tgt) { stackOn(id, tgt); say('Gestapelt.'); },
+  });
 
   /* ---------- Cursor & Live-Signale ---------- */
 
@@ -887,14 +956,9 @@ export function boardScreen(el, ctx) {
       setTarget(d, null);
       if (d.moved && !d.fixed) {
         d.el.classList.remove('dragging');
-        const n = noteOf(d.id);
         if (tgt) {
           // Verschmelzen: der gezogene Stapel landet auf dem Ziel.
-          setPending(d.id, { in: tgt, z: 1e9 }, ctx.send({ t: 'note:move', id: d.id, onto: tgt }));
-          renderNotes();
-          select(tgt);
-          const te = noteEls.get(tgt);
-          if (te) { te.classList.remove('merged'); void te.offsetWidth; te.classList.add('merged'); }
+          stackOn(d.id, tgt);
           return;
         }
         // Anker = Feld mit der größten Überdeckung. Ganz daneben: frei, ändert keine Feldgröße.
@@ -910,8 +974,7 @@ export function boardScreen(el, ctx) {
         // nur die anderen Felder machen Platz oder rücken wieder zusammen.
         const L0 = computeLayout(fmt, roots().filter((r) => r.id !== d.id), hOf);
         const b = L0.toBase(d.x, d.y, zid);
-        setPending(d.id, { x: b.x, y: b.y, az: zid, z: 1e9, zone: zid || n?.zone || null }, ctx.send({ t: 'note:move', id: d.id, x: b.x, y: b.y, az: zid }));
-        renderNotes();
+        moveTo(d.id, b, zid);
       } else if (!d.moved) {
         const n = noteOf(d.id);
         if (canVote(n)) dot(d.id, 1);
@@ -1192,6 +1255,7 @@ export function boardScreen(el, ctx) {
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
       window.removeEventListener('keydown', onKey);
+      keys.destroy();
       cardDlg.close();
       orderDlg.close();
       clearCursors();
