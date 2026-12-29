@@ -5,6 +5,9 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Geändert
+- CSS aufgeräumt: verstreute Regeln zusammengelegt, Ungenutztes entfernt. Am Aussehen ändert sich nichts.
+
 ## [0.25.0] – 2026-12-29
 
 Die Moderation lädt im laufenden Raum deutlich weniger hoch.
