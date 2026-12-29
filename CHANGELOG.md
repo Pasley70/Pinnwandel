@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.21.0] – 2026-12-29
+
+Mit der Aufwand-Nutzen-Matrix sieht das Team in rund einer halben Stunde, was sich zuerst lohnt.
+
 ### Neu
 - **Aufwand-Nutzen-Matrix (Value vs. Effort):** Eine Methode in „Planen“ zwischen Bucket System und WSJF. Das Team schätzt erst den Nutzen, dann
   den Aufwand. Danach zeigt die Matrix, was sich zuerst lohnt, mit Rang, Tabelle und Strich. Im Export steht sie als Tabelle.
@@ -397,7 +401,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.20.1...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.20.1...v0.21.0
 [0.20.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.18.0...v0.19.0
