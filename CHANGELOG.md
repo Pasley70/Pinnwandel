@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.25.1] – 2026-12-29
+
+Nur unter der Haube: Das CSS ist aufgeräumt.
+
 ### Geändert
 - CSS aufgeräumt: verstreute Regeln zusammengelegt, Ungenutztes entfernt. Am Aussehen ändert sich nichts.
 
@@ -483,7 +487,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.25.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.25.1...HEAD
+[0.25.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.25.0...v0.25.1
 [0.25.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.22.2...v0.23.0
