@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.22.1] – 2026-12-29
+
+Die Zeichen im Double Diamond zeigen jetzt beide Diamanten.
+
 ### Geändert
 - **Double Diamond:** Am Kopf jeder Spalte stehen jetzt beide Diamanten, die passende Hälfte ist gefüllt. Vorher sah das Zeichen aus wie „kleiner als“ und „größer als“.
 
@@ -420,7 +424,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.22.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.22.1...HEAD
+[0.22.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.20.1...v0.21.0
 [0.20.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.20.0...v0.20.1
