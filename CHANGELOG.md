@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.25.0] – 2026-12-29
+
+Die Moderation lädt im laufenden Raum deutlich weniger hoch.
+
 ### Geändert
 - **Kleinere Updates:** Nach dem Beitritt schickt die Moderation nur noch, was sich geändert hat, statt jedes Mal den ganzen Raum.
   Bei 15 Leuten und 80 Items sind das für eine Karte rund 2 KB statt 624 KB. Das hilft vor allem bei langsamem Upload.
@@ -476,7 +480,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.24.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.22.2...v0.23.0
 [0.22.2]: https://github.com/Pasley70/Pinnwandel/compare/v0.22.1...v0.22.2
