@@ -60,6 +60,9 @@ function retroReady(v, st, parts, done) {
   }
 }
 
+/** „Anna, Ben und Cem“ */
+const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names.at(-1)}` : names[0]);
+
 export class RoomUI {
   constructor(root, session, opts) {
     this.root = root;
@@ -100,7 +103,7 @@ export class RoomUI {
         <div class="drawer-body"></div>
       </aside>
       <div class="banner" hidden></div>
-      <div class="netnote" role="alert" hidden></div>
+      <div class="netnotes" role="alert"></div>
     </main>`;
 
     const q = (s) => root.querySelector(s);
@@ -108,7 +111,7 @@ export class RoomUI {
       screen: q('.screen'), rail: q('.rail'), room: q('.tb-room'), code: q('.tb-code'), probe: q('.tb-probe'),
       timer: q('.tb-timer'), timerV: q('.tt-v'), snd: q('.tt-snd'), bar: q('.timebar i'), people: q('.tb-people'),
       dock: q('.dock'), regie: q('.regie'), drawer: q('.drawer'), drawerBody: q('.drawer-body'),
-      chatBtn: q('.tb-chat'), chatN: q('.tc-n'), banner: q('.banner'), netnote: q('.netnote'),
+      chatBtn: q('.tb-chat'), chatN: q('.tc-n'), banner: q('.banner'), netnotes: q('.netnotes'),
     };
     this.tooLate = []; // eigene Texte, die nach einer Verbindungslücke nicht mehr angenommen wurden (nur Gäste)
     this.failed = []; // Namen, deren Verbindung gerade gescheitert ist (nur Moderation)
@@ -140,6 +143,8 @@ export class RoomUI {
     session.on('fx', (m) => this.fx(m));
     session.on('status', (st, info) => this.status(st, info));
     session.on('late', (texts) => this.late(texts));
+    session.on('mixed', (x) => this.mixed(x));
+    if (session.mixed) this.mixed(session.mixed); // stand schon beim Beitreten fest
     this.tick = setInterval(() => this.guard('timer', () => this.renderTimer()), 250);
     if (session.last) this.update(session.last);
     if (session.host?.unsaved) this.status('unsaved');
@@ -269,30 +274,54 @@ export class RoomUI {
     b.innerHTML = txt ? `<span>${esc(txt)}</span>${again ? `<button class="link" data-reconnect>${again}</button>` : ''}${help ? '<button class="link" data-netcheck>Verbindung testen</button>' : ''}` : '';
   }
 
-  // Moderation: Jemand wollte rein, die Verbindung scheiterte (relay: auch über den Umweg). Bleibt stehen, bis sie es wegklickt.
+  /**
+   * Hinweise, die stehen bleiben, bis jemand sie wegklickt. Je Anlass (key) einer, sie verdrängen sich nicht.
+   * body: HTML. Leer = Hinweis weg.
+   */
+  note(key, title = '', body = '') {
+    let el = this.el.netnotes.querySelector(`[data-note="${key}"]`);
+    if (!body) { el?.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'netnote';
+      el.dataset.note = key;
+      this.el.netnotes.appendChild(el);
+    }
+    el.innerHTML = `<div class="nn-t">${icon('flag')}<b>${esc(title)}</b>
+        <button class="icon-btn" data-note-x="${key}" aria-label="Hinweis schließen">${icon('x')}</button></div>${body}`;
+  }
+
+  // Moderation: Jemand wollte rein, die Verbindung scheiterte (relay: auch über den Umweg).
   netFail(name, relay = false) {
     const n = name || 'Jemand';
     this.failed = [n, ...this.failed.filter((x) => x !== n)].slice(0, 4);
-    const names = this.failed.length > 1 ? `${this.failed.slice(0, -1).join(', ')} und ${this.failed[this.failed.length - 1]}` : this.failed[0];
-    const turn = relayConfigured();
-    const el = this.el.netnote;
-    el.hidden = false;
-    el.innerHTML = `<div class="nn-t">${icon('flag')}<b>${esc(names)} ${this.failed.length > 1 ? 'kommen' : 'kommt'} nicht in den Raum.</b>
-        <button class="icon-btn" data-netnote-x aria-label="Hinweis schließen">${icon('x')}</button></div>
+    this.note('fail', `${listed(this.failed)} ${this.failed.length > 1 ? 'kommen' : 'kommt'} nicht in den Raum.`, `
       <p>${relay ? 'Weder direkt noch über den Umweg-Server kam eine Verbindung zustande' : 'Die direkte Verbindung scheitert'} – meist blockiert ein Firmennetz, VPN oder Proxy. Tipp: VPN an- oder ausschalten, anderes WLAN oder Handy-Hotspot. Auf der Startseite gibt es einen Verbindungstest.</p>
-      ${turn ? '' : `<p class="muted">Dauerhaft hilft ein Umweg-Server (TURN). Er ist für ${APP_NAME} noch nicht eingerichtet – siehe docs/BETRIEB.md.</p>`}`;
+      ${relayConfigured() ? '' : `<p class="muted">Dauerhaft hilft ein Umweg-Server (TURN). Er ist für ${APP_NAME} noch nicht eingerichtet – siehe docs/BETRIEB.md.</p>`}`);
   }
 
   // Gast: Text kam nach einer Lücke zu spät, der Schritt ist vorbei. Er bleibt hier stehen, zum Kopieren.
   late(texts) {
     this.tooLate = [...this.tooLate, ...texts].slice(-10);
-    const el = this.el.netnote, one = this.tooLate.length === 1;
-    el.hidden = false;
-    el.innerHTML = `<div class="nn-t">${icon('flag')}<b>Das kam nicht mehr an.</b>
-        <button class="icon-btn" data-netnote-x aria-label="Hinweis schließen">${icon('x')}</button></div>
-      <p>Deine Verbindung war weg, die Runde ist inzwischen weiter. ${one ? 'Dein Text steht' : 'Deine Texte stehen'} noch hier. Sag es der Runde oder schreib es in den Chat.</p>
+    this.note('late', 'Das kam nicht mehr an.', `
+      <p>Deine Verbindung war weg, die Runde ist inzwischen weiter. ${this.tooLate.length === 1 ? 'Dein Text steht' : 'Deine Texte stehen'} noch hier. Sag es der Runde oder schreib es in den Chat.</p>
       <ul class="nn-l">${this.tooLate.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-      <button class="btn sm" data-late-copy>${icon('copy')} Kopieren</button>`;
+      <button class="btn sm" data-late-copy>${icon('copy')} Kopieren</button>`);
+  }
+
+  // Moderation und Gast haben verschiedene Stände von Pinnwandel geladen (stand.js). x: { names, me } oder null.
+  mixed(x) {
+    const key = x ? JSON.stringify(x) : '';
+    if (key && key === this.mixSeen) return; // schon gezeigt, vielleicht schon weggeklickt
+    this.mixSeen = key;
+    if (!x) return this.note('mixed');
+    const host = this.s.isHost, who = listed(x.names), many = x.names.length > 1;
+    const keep = host ? 'Der Raum bleibt erhalten.' : 'Du kommst von selbst wieder in den Raum.';
+    const reload = `<button class="btn sm" data-reload>${icon('reset')} Neu laden</button>`;
+    if (x.me) this.note('mixed', 'Dein Tab ist nicht auf dem neuesten Stand.', `<p>Es gibt eine neue Version von ${APP_NAME}. Lade neu, wenn es gerade passt. ${keep}</p>${reload}`);
+    else if (x.me === null) this.note('mixed', 'Ihr habt verschiedene Versionen geladen.', `<p>${esc(who)} und du. Manches kann haken. Lade neu, wenn es gerade passt. ${keep} Hilft das nicht, ${host ? `${many ? 'sollten die anderen' : 'sollte die andere Seite'} neu laden` : 'sollte die Moderation neu laden'}.</p>${reload}`);
+    else if (host) this.note('mixed', `${who} ${many ? 'haben' : 'hat'} eine andere Version geladen.`, `<p>Manches kann haken. Bitte ${many ? 'sie' : 'die Person'}, die Seite neu zu laden. Danach geht es im selben Raum weiter.</p>`);
+    else this.note('mixed', 'Die Moderation hat eine andere Version geladen.', '<p>Manches kann haken. Sag ihr kurz Bescheid: Seite neu laden genügt, der Raum bleibt erhalten.</p>');
   }
 
   /* ---------- Kopfzeile ---------- */
@@ -574,7 +603,13 @@ export class RoomUI {
     if (!b) return;
     if (b.hasAttribute('data-netcheck')) return openNetCheck();
     if (b.hasAttribute('data-reconnect')) return this.s.retryNow?.();
-    if (b.hasAttribute('data-netnote-x')) { this.failed = []; this.tooLate = []; this.el.netnote.hidden = true; return; }
+    if (b.dataset.noteX) {
+      if (b.dataset.noteX === 'fail') this.failed = [];
+      if (b.dataset.noteX === 'late') this.tooLate = [];
+      this.note(b.dataset.noteX);
+      return;
+    }
+    if (b.hasAttribute('data-reload')) { location.reload(); return; }
     if (b.hasAttribute('data-late-copy')) { copyText(this.tooLate.join('\n')).then((ok) => toast(ok ? 'Kopiert.' : 'Kopieren ging nicht. Markier den Text von Hand.')); return; }
     if (!this.v) return;
     if (b.hasAttribute('data-snd')) {

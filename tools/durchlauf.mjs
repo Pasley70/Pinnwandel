@@ -125,7 +125,7 @@ const { sealRoom, loadHosted, forgetHosted } = await mod('rooms.js');
 const { offerAgentApi } = await mod('agent.js');
 const { pack, unpacker } = await mod('parts.js');
 const { safeMessage } = await mod('safe.js');
-const { NetSession } = await mod('session.js');
+const { NetSession, LocalSession } = await mod('session.js');
 
 // In jedem Ablauf nebenbei: Was der Host verschickt, übersteht die Prüfung an der Leitung (safe.js) unverändert.
 // Steht hier ein Pfad, fehlt ein Feld mit freiem Text in der Liste TEXT.
@@ -2227,6 +2227,73 @@ async function luecken() {
   }
 }
 
+/* ---------- Versionsabgleich: Moderation und Gast mit verschiedenen Ständen ---------- */
+
+async function staende() {
+  const leitungen = new Map(), altFetch = globalThis.fetch;
+  let server = 'v2', nr = 0; // Stand auf dem Server, null = keine config.json
+  globalThis.fetch = async (url) => (url === 'config.json' && server ? new Response(JSON.stringify({ build: { version: server } })) : new Response(null, { status: 404 }));
+  const line = { send: (cid, m) => leitungen.get(cid)?.(JSON.parse(JSON.stringify(m))), close(cid) { leitungen.delete(cid); }, destroy() {} };
+  const h = new Host({ code: 'STAND-1', title: 'Stände', modName: 'Moderation', kind: 'retro', transport: line });
+  h.v = 'v2';
+  const mod = new LocalSession(h), gemeldet = [];
+  mod.on('mixed', (x) => gemeldet.push(x));
+  const warte = async () => { for (let i = 0; i < 5; i++) { await settle(); await new Promise((r) => setImmediate(r)); } };
+  const rein = async (g, hello = g.hello()) => {
+    const cid = g.cid = `s${++nr}`;
+    leitungen.set(cid, (m) => g.onData(m)); h.t.onConnect(cid); h.onData(cid, JSON.parse(JSON.stringify(hello)));
+    await warte();
+  };
+  const gast = (name, v, mehr = {}) => Object.assign(new NetSession({ mode: 'local', code: 'STAND-1', name, ...mehr }), { v });
+  try {
+    await schritt('Gleicher oder unbekannter Stand: kein Hinweis', async () => {
+      const a = gast('Anna', 'v2'), b = gast('Bert', '');
+      await rein(a); await rein(b);
+      gleich([a.mixed ?? null, b.mixed ?? null, mod.mixed ?? null, gemeldet], [null, null, null, []], 'Hinweise');
+      return 'niemand wird gestört';
+    });
+    await schritt('Gast ist alt: Beide wissen es, nach dem Neuladen ist der Hinweis weg', async () => {
+      const c = gast('Cem', 'v1');
+      await rein(c);
+      gleich([c.mixed, mod.mixed], [{ names: ['Die Moderation'], me: true }, { names: ['Cem'], me: false }], 'Gast alt');
+      ok(h.state.people[c.pid].online, 'Der Gast ist trotzdem im Raum');
+      const d = gast('Cem', 'v2', { pid: c.pid, secret: c.secret, rid: c.rid });
+      await rein(d);
+      gleich([d.mixed ?? null, mod.mixed], [null, null], 'Nach dem Neuladen');
+      return 'Hinweis mit Namen';
+    });
+    await schritt('Stand von vor dem Abgleich: wird auf beiden Seiten erkannt', async () => {
+      const d = gast('Dora', 'v2'), { v, ...alt } = d.hello();
+      await rein(d, alt);
+      gleich(mod.mixed, { names: ['Dora'], me: false }, 'Alter Gast');
+      h.onData(d.cid, { t: 'ping' }); h.drop(d.cid); await warte();
+      gleich(mod.mixed, null, 'Dora ist gegangen');
+      d.onData({ t: 'welcome', pid: d.pid, rid: h.state.rid }); await warte();
+      gleich(d.mixed, { names: ['Die Moderation'], me: false }, 'Alte Moderation');
+      return 'ohne Angabe heißt älter';
+    });
+    await schritt('Moderation ist alt: Sie und der Gast erfahren es', async () => {
+      server = 'v3';
+      const e = gast('Elif', 'v3');
+      await rein(e);
+      gleich([e.mixed, mod.mixed], [{ names: ['Die Moderation'], me: false }, { names: ['Elif'], me: true }], 'Moderation alt');
+      server = null;
+      const f = gast('Finn', 'v3');
+      await rein(f);
+      gleich([f.mixed, mod.mixed], [{ names: ['Die Moderation'], me: null }, { names: ['Elif', 'Finn'], me: null }], 'Server nicht erreichbar');
+      return 'auch ohne Antwort vom Server';
+    });
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  } finally {
+    globalThis.fetch = altFetch;
+    h.destroy();
+    await advance(1000);
+    for (const k of Object.values(speicher)) k.clear();
+    clock.q.clear();
+  }
+}
+
 /* ---------- Sicherheit: was andere Browser schicken ---------- */
 
 async function sicherheit() {
@@ -2386,6 +2453,7 @@ const LAEUFE = [
   ['Chat · Schätzen, mit Protokoll', () => chatSchaetzen()],
   ['Chat · Retro, stilles Schreiben', () => chatRetro()],
   ['Verbindung · Lücken, Nachsenden, Speichern', () => luecken()],
+  ['Verbindung · Versionsabgleich', () => staende()],
   ['Sicherheit · Nachrichten aus fremden Browsern', () => sicherheit()], // zuletzt: prüft auch, was in den Läufen davor verschickt wurde
 ];
 const start = performance.now(), spiel0 = clock.now;

@@ -61,7 +61,7 @@ export function openPractice(id) {
     if (over || b.on) return;
     b.on = true;
     line.onConnect(b.cid);
-    line.onData(b.cid, { t: 'join', pid: b.pid, secret: b.secret, name: b.name });
+    line.onData(b.cid, { t: 'join', pid: b.pid, secret: b.secret, name: b.name, v: host.v });
     script.play(room, b);
   }
 

@@ -847,6 +847,10 @@ unten hilft beim Übergeben, solange ihr besprecht. Pinnwandel verschickt nichts
   und übergeht, was er schon hat. Diese Quittungen stehen mit im gespeicherten Raum, bis er versiegelt wird. Geschriebenes geht immer nach, alles andere nur,
   wenn Schritt, Item und Schätzrunde noch dieselben sind. Neue Nachricht mit Text? Dann gehört sie in `WRITTEN`.
   Der Ausgang liegt nur im Arbeitsspeicher: Lädt der Gast während der Lücke neu, ist er weg. Der Browser fragt vorher nach.
+- **Versionsabgleich (`js/stand.js`).** Ein Tab behält den Stand, mit dem er geladen wurde. Beim Beitritt nennen beide Seiten ihren
+  (`v` in `join` und `welcome`, aus `build.version` der `config.json`). Sind sie verschieden, liest jede Seite die `config.json` neu
+  und weiß dann, ob ihr eigener Tab alt ist. Es bleibt bei einem Hinweis, ohne Sperre. Fehlt `v` ganz, ist die Seite älter als der
+  Abgleich. Ohne `config.json` oder ohne Git beim Bauen ist der Stand unbekannt, dann gibt es keinen Hinweis.
 - **Prüfung an der Leitung (`js/safe.js`).** Host und Gast säubern jede Nachricht aus dem Netz, bevor sie jemand benutzt.
   Freier Text darf nur in bekannten Feldern stehen (Liste `TEXT`), die Oberfläche maskiert ihn mit `esc()`. Alles andere
   verliert Zeichen, aus denen HTML oder CSS wird. Ein neues Feld mit freiem Text gehört in die Liste, der Durchlauf prüft das.
@@ -974,6 +978,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/agent.js          Schnittstelle für eine KI im Raum: window.pinnwandel (Stand, Warten, Handeln)
   js/rooms.js          Gespeicherte Räume: sichern, Frist, löschen, Ergebnis ohne Zuordnung der Stimmen
   js/outbox.js         Ausgang eines Gasts: merken, nachschicken, was zu spät kam
+  js/stand.js          Versionsabgleich zwischen Moderation und Gast
   js/safe.js           Prüfung jeder Nachricht aus dem Netz, bei Host und Gast
   js/session.js        Verbindung aus Sicht eines Clients, gespeichertes Ergebnis
   js/practice.js       Proberaum: erfundenes Team, Drehbuch und „Probier mal“
