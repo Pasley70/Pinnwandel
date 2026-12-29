@@ -250,7 +250,9 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink) !important
 .banner { width: max-content; max-width: min(760px, calc(100% - 32px)); flex-wrap: wrap; justify-content: center; row-gap: 4px; border-radius: 22px; text-align: center; }
 .banner > span { flex: 0 1 auto; min-width: 0; }
 /* Moderation: Gast kommt nicht rein */
-.netnote { position: absolute; left: 16px; bottom: 140px; z-index: 61; width: min(400px, calc(100% - 32px)); display: grid; gap: 6px; padding: 14px 14px 14px 16px; border-radius: 18px; background: var(--surface); border: 1.5px solid var(--accent); box-shadow: var(--sh-3); font-size: 13.5px; line-height: 1.45; animation: drop .35s var(--ease); }
+.netnotes { position: absolute; left: 16px; bottom: 140px; z-index: 61; width: min(400px, calc(100% - 32px)); display: grid; gap: 10px; }
+.netnotes:empty { display: none; }
+.netnote { display: grid; gap: 6px; padding: 14px 14px 14px 16px; border-radius: 18px; background: var(--surface); border: 1.5px solid var(--accent); box-shadow: var(--sh-3); font-size: 13.5px; line-height: 1.45; animation: rise .35s var(--ease); }
 .netnote .nn-t { display: flex; align-items: center; gap: 8px; color: var(--accent); }
 .netnote .nn-t b { flex: 1; color: var(--ink); font-size: 14.5px; }
 .netnote .nn-t > .ic { width: 16px; height: 16px; flex: none; }

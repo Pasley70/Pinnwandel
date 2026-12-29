@@ -9,6 +9,7 @@ import { methodKind, firstMethod } from './estimate.js';
 import { KINDS, estKind, isEst, flowOf, fitsKind, roundName } from './flows.js';
 import { overlapZone } from './layout.js';
 import { uid, clamp, debounce, NAME_MAX } from './util.js';
+import { STAND, differs } from './stand.js';
 import { safeMessage, own } from './safe.js';
 import { freshEst, applyEst, deal, enterStep, startEst, estDone, projectEst } from './host-est.js';
 import { roomDor } from './dor.js';
@@ -96,7 +97,9 @@ export class Host {
     this.pauseTimer(st.touchedAt);
 
     this.topic = this.topicNow(); // zuletzt vermerktes Thema: Wiederherstellen ist kein neues
-    this.conns = new Map(); // Verbindungs-ID -> { pid, seen }
+    this.v = STAND;
+    this.mixed = ''; // zuletzt gemeldet: Wer hat einen anderen Stand?
+    this.conns = new Map(); // Verbindungs-ID -> { pid, seen, mixed }
     // Quittungen: bis zu welcher Nummer eine Person alles losgeworden ist, je Zählung (sid). Sie stehen im gespeicherten Raum,
     // im selben Stand wie die Beiträge: Lädt die Moderation neu, zählt Nachgeschicktes trotzdem nur einmal.
     st.acks ??= {};
@@ -204,11 +207,11 @@ export class Host {
     for (const [cid, c] of this.conns) if (c.pid === pid && cid !== id) { this.conns.delete(cid); this.t.close(cid); }
     p.online = true;
     if (name) p.name = name;
-    this.conns.get(id).pid = pid;
+    Object.assign(this.conns.get(id), { pid, mixed: differs(m.v, this.v) });
     const sid = typeof m.sid === 'string' ? m.sid.slice(0, 24) : '';
     s.acks ??= {};
     if (!sid || s.acks[pid]?.sid !== sid) s.acks[pid] = { sid, n: 0 }; // neue Zählung, zum Beispiel nach dem Neuladen
-    this.t.send(id, { t: 'welcome', pid, rid: s.rid });
+    this.t.send(id, { t: 'welcome', pid, rid: s.rid, v: this.v });
     this.changed();
   }
 
@@ -773,6 +776,15 @@ export class Host {
       this.t.send(cid, { t: 'state', s, now });
     }
     this.local?.state(project(this.state, this.modPid, this.ackOf(this.modPid)));
+    this.checkMixed();
+  }
+
+  /** Sitzt jemand mit einem anderen Stand im Raum? Der Moderation nur melden, wenn sich etwas ändert. */
+  checkMixed() {
+    const names = [...this.conns.values()].filter((c) => c.pid && c.mixed).map((c) => this.state.people[c.pid].name), key = JSON.stringify(names);
+    if (!this.local?.mixed || key === (this.mixed || '[]')) return;
+    this.mixed = key;
+    this.local.mixed(names);
   }
 }
 

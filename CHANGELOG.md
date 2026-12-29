@@ -5,6 +5,13 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Versionsabgleich:** Haben Moderation und Gast verschiedene Versionen geladen, zum Beispiel nach einem Update, steht das jetzt im Raum.
+  Wer die alte hat, bekommt einen Knopf zum Neuladen. Die Moderation sieht, bei wem es hakt. Gesperrt wird niemand.
+
+### Behoben
+- Hinweise unten links verdrängen sich nicht mehr gegenseitig. Jeder bleibt stehen, bis ihn jemand wegklickt.
+
 ## [0.22.2] – 2026-12-29
 
 Vier Sicherheitslücken sind geschlossen, und bei Verbindungslücken geht nichts Geschriebenes mehr verloren. Wer Pinnwandel selbst betreibt, sollte diesen Stand bald ausspielen.
