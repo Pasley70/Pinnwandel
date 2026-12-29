@@ -124,6 +124,23 @@ const { briefText, parseReturn, drift } = await mod('briefing.js');
 const { sealRoom, loadHosted, forgetHosted } = await mod('rooms.js');
 const { offerAgentApi } = await mod('agent.js');
 const { pack, unpacker } = await mod('parts.js');
+const { safeMessage } = await mod('safe.js');
+const { NetSession } = await mod('session.js');
+
+// In jedem Ablauf nebenbei: Was der Host verschickt, übersteht die Prüfung an der Leitung (safe.js) unverändert.
+// Steht hier ein Pfad, fehlt ein Feld mit freiem Text in der Liste TEXT.
+const verloren = new Set();
+const unterschied = (a, b, pfad = '') => {
+  if (a && b && typeof a === 'object' && typeof b === 'object') for (const k of Object.keys(a)) unterschied(a[k], b[k], `${pfad}.${/^\d+$/.test(k) ? '*' : k}`);
+  else if (a !== b) verloren.add(pfad);
+};
+const leitung = (s) => {
+  const roh = JSON.stringify({ t: 'state', s }), rein = safeMessage(JSON.parse(roh));
+  if (JSON.stringify(rein) !== roh) unterschied(JSON.parse(roh), rein); // nur dann einzeln vergleichen, sonst dauert es
+};
+let reihum = 0; // je Stand die Moderation und eine weitere Person, reihum. Alle wären zu langsam
+const flush = Host.prototype.flush;
+Host.prototype.flush = function () { const alle = Object.keys(this.state.people); for (const pid of new Set([this.modPid, alle[reihum++ % alle.length]])) leitung(project(this.state, pid, 0)); return flush.call(this); };
 
 /* ---------- Prüfhilfen ---------- */
 
@@ -2071,6 +2088,141 @@ async function storyMap() {
   }
 }
 
+/* ---------- Sicherheit: was andere Browser schicken ---------- */
+
+async function sicherheit() {
+  const FIES = `O'Neil <img src=x onerror="a()"> & {b}; \\`;
+  const post = new Map();
+  const line = () => ({ send: (cid, m) => post.set(cid, [...(post.get(cid) || []), m]), close() {}, destroy() {} });
+  const neuerRaum = (kind) => new Host({ code: 'SICHER-1', title: FIES, modName: FIES, kind, transport: line() });
+  let h = neuerRaum('retro');
+  // Wie aus dem Netz: als JSON. Nur so entsteht „__proto__“ als eigener Schlüssel.
+  const netz = async (cid, m) => { h.onData(cid, JSON.parse(typeof m === 'string' ? m : JSON.stringify(m))); await settle(); };
+  const rein = (cid, m) => netz(cid, { t: 'join', secret: `geheim-${cid}`, ...m });
+  const send = async (m) => { h.receive(h.modPid, m); await settle(); };
+  const EIGEN = Object.getOwnPropertyNames(Object.prototype), bild = () => JSON.stringify([Object.getOwnPropertyNames(Object.prototype), Object.keys(Object), Object.keys(Object.prototype)]);
+  const vorher = bild();
+  const sauber = (was) => { ok(bild() === vorher, `${was} verändert Grundobjekte des Browsers`); };
+  try {
+    await schritt('Beitreten: Niemand ist unsichtbar im Raum', async () => {
+      for (const [i, pid] of EIGEN.entries()) {
+        await rein(`leer${i}`, { pid });
+        gleich([post.get(`leer${i}`).at(-1).code, h.conns.get(`leer${i}`).pid], ['name', null], `Beitritt als „${pid}“ ohne Namen`);
+      }
+      await rein('g1', { pid: 'constructor', name: 'Robin' });
+      const p = Object.values(h.state.people).find((x) => x.name === 'Robin');
+      ok(p && p.pid !== 'constructor' && project(h.state, h.modPid, 0).people.some((x) => x.name === 'Robin'), 'Wer beitritt, fehlt in der Leute-Liste');
+      gleich(Object.keys(h.state.people).length, 2, 'Leute im Raum');
+      sauber('Ein Beitritt');
+      return `${EIGEN.length} Kennungen`;
+    });
+    await schritt('Decknamen beim stillen Schreiben lassen sich nicht zuordnen', async () => {
+      await rein('g2', { pid: 'bert1', name: 'Bert' });
+      await rein('g3', { pid: 'cleo1', name: 'Cleo' });
+      await send({ t: 'start', f: 'ssc' });
+      await send({ t: 'goto', i: FLOWS.ssc.steps.findIndex((x) => x.focus) });
+      await netz('g2', { t: 'cursor', x: 1, y: 1 });
+      await netz('g2', { t: 'cursor', x: 2, y: 2 });
+      const [a, b] = post.get('g3').filter((m) => m.t === 'cursor').map((m) => m.from);
+      ok(a && a === b, 'Ein Zeiger bekommt im selben Schritt zwei Namen');
+      const deck = h.alias('bert1', 'x');
+      ok(deck !== neuerRaum('retro').alias('bert1', 'x'), 'Der Deckname folgt aus Kennung und Schritt');
+      ok(!JSON.stringify(h.state).includes(a), 'Der Deckname steht im gespeicherten Raum');
+      return 'gewürfelt';
+    });
+    await schritt('Fremde Kennungen in Nachrichten treffen nur Echtes', async () => {
+      await send({ t: 'goto', i: FLOWS.ssc.steps.findIndex((x) => x.type === 'discuss') });
+      const arten = ['note:move', 'note:edit', 'note:card', 'note:status', 'note:unstack', 'note:del', 'note:add', 'dot', 'drag', 'typing', 'act:add', 'act:del', 'spot', 'lower', 'kick', 'mark'];
+      for (const id of EIGEN) for (const t of arten) {
+        const m = JSON.stringify({ t, id, onto: id, ref: id, pid: id, x: 5, y: 5, z: 1, d: 1, v: true, text: 'x' });
+        await netz('g2', m);
+        await send(JSON.parse(m)); // auch ohne die Prüfung an der Leitung
+      }
+      await netz('g2', '{"t":"note:add","id":"zettel01","x":10,"y":10,"text":"Echt","__proto__":{"x":5},"constructor":{"prototype":{"x":5}}}');
+      ok(h.state.notes.zettel01?.text === 'Echt', 'Ein echter Zettel kommt nicht an');
+      sauber('Eine Nachricht');
+      h.destroy();
+      h = neuerRaum('est');
+      await rein('g2', { pid: 'bert1', name: 'Bert' });
+      await send({ t: 'e:add', items: [{ title: 'Echt' }] });
+      await send({ t: 'start', f: 'poker' });
+      await send({ t: 'goto', i: FLOWS.poker.steps.findIndex((x) => x.type === 'poker') });
+      for (const id of EIGEN) for (const t of ['e:edit', 'e:pick', 'e:park', 'e:hot', 'e:kind', 'e:note', 'e:unnote', 'e:brief', 'e:peek', 'e:dor', 'e:reopen', 'e:accept', 'e:del']) {
+        const m = { t, id, k: id, c: id, v: 1, kind: 'epic', text: 'x', title: 'x' };
+        await netz('g2', m);
+        await send(m);
+      }
+      sauber('Eine Nachricht zu Items');
+      gleich(Object.values(h.state.est.items).map((i) => [i.title, i.kind]), [['Echt', 'story']], 'Echtes Item');
+      return `${EIGEN.length} Kennungen, 29 Nachrichten`;
+    });
+    await schritt('Gast: Ein fremder Raum schiebt kein HTML unter', async () => {
+      const gast = new NetSession({ mode: 'local', code: 'SICHER-1', name: 'Gast' }), html = '"><iframe srcdoc="<script src=//example.org/x.js></script>">';
+      const zeichen = /[<>"'`&;(){}]/;
+      gast.onData(JSON.parse(`{"t":"state","now":0,"s":{"phase":"retro","log":[{"id":${JSON.stringify(html)},"k":"act"}],"__proto__":{"x":1},
+        "actions":[{"id":${JSON.stringify(html)},"text":${JSON.stringify(html)}}],"notes":[{"id":"n1","x":${JSON.stringify(html)},"refs":[${JSON.stringify(html)}],"dots":{${JSON.stringify(html)}:1}}],
+        "people":[{"pid":${JSON.stringify(html)},"name":"constructor","color":"red;background:url(//example.org)"}],"formatId":"constructor"}}`));
+      const v = gast.last;
+      for (const x of [v.log[0].id, v.actions[0].id, v.notes[0].x, v.notes[0].refs[0], v.people[0].pid, v.people[0].color]) ok(typeof x === 'string' && !zeichen.test(x), `Kommt durch: ${x}`);
+      gleich([v.actions[0].text, v.people[0].name, v.formatId, Object.keys(v.notes[0].dots), Object.hasOwn(v, '__proto__')], [html, 'constructor', '', [], false], 'Freier Text bleibt, der Rest nicht');
+      gast.onData(JSON.parse(`{"t":"welcome","pid":${JSON.stringify(html)},"rid":${JSON.stringify(html)}}`));
+      ok(!zeichen.test(gast.pid + gast.rid), 'Kennung aus der Begrüßung');
+      let fx = null; gast.on('fx', (m) => { fx = m; });
+      gast.onData({ t: 'typing', id: html });
+      ok(fx && !zeichen.test(fx.id), 'Kennung in einem flüchtigen Signal');
+      for (const m of [null, 1, 'x', []]) gast.onData(m);
+      return 'Kennungen, Farben, Schlüssel';
+    });
+    await schritt('Freier Text kommt unverändert an, auch mit Sonderzeichen', async () => {
+      const it = Object.values(h.state.est.items)[0].id, text = FIES;
+      await rein('g4', { pid: 'dora1', name: FIES });
+      await send({ t: 'agent' });
+      await rein('g5', { pid: 'robo1', name: `KI ${FIES}`.slice(0, 40), ki: h.state.people[h.modPid].ticket });
+      await netz('g5', { t: 'ask', text, opts: [text.slice(0, 30), 'Nein'] });
+      await send({ t: 'e:add', items: [{ title: text, key: text, type: text.slice(0, 30), desc: text, ac: text, sp: "'5'", status: '(neu)', prio: '<1>', parent: text }] });
+      for (const pid of ['bert1', 'dora1']) { h.receive(pid, { t: 'e:note', id: it, text }); h.receive(pid, { t: 'chat', text }); }
+      await settle();
+      h.destroy();
+      h = neuerRaum('retro');
+      await rein('g4', { pid: 'dora1', name: FIES });
+      await netz('g4', { t: 'vote', f: 'ssc' });
+      await send({ t: 'reveal' });
+      h.destroy();
+      h = neuerRaum('est');
+      await rein('g4', { pid: 'dora1', name: FIES });
+      await send({ t: 'pick', f: 'story' });
+      await send({ t: 'start', f: 'story' });
+      await send({ t: 'goto', i: FLOWS.story.steps.findIndex((x) => x.type === 'write') });
+      await send({ t: 'grid', do: 'name', what: 'cols', id: h.state.grid.cols[0].id, label: FIES });
+      gleich(h.state.grid.cols[0].label, FIES, 'Name eines Schritts');
+      h.destroy();
+      h = neuerRaum('discover');
+      await rein('g4', { pid: 'dora1', name: FIES });
+      await send({ t: 'start', f: 'dd' });
+      await send({ t: 'goto', i: FLOWS.dd.steps.findIndex((x) => x.type === 'discuss') });
+      const zone = FLOWS.dd.steps.find((x) => x.type === 'discuss').zones?.[0] ?? FLOWS.dd.zones[0].id;
+      await netz('g4', { t: 'note:add', id: 'zettel01', x: 10, y: 10, zone, az: zone, text, type: 'evidence', source: text });
+      await netz('g4', { t: 'note:status', id: 'zettel01', s: 'supported' });
+      await netz('g4', { t: 'brief:add', id: 'auftrag01', kind: 'research', goal: text, refs: ['zettel01'] });
+      await send({ t: 'act:add', text, owner: text, due: text.slice(0, 40), ref: 'zettel01' });
+      const v = project(h.state, 'dora1', 0);
+      gleich([v.notes[0].text, v.notes[0].source, v.notes[0].statusBy, v.briefs[0].goal, v.actions[0].owner], [text, text, text.slice(0, 40), text, text.slice(0, 40)], 'Texte im Raum');
+      return 'Namen, Zettel, Items, Aufträge, Actions';
+    });
+    await schritt('Alle Abläufe: Die Prüfung an der Leitung verändert nichts', async () => {
+      gleich([...verloren], [], 'Felder mit freiem Text, die in safe.js fehlen');
+      return 'jeder Stand, reihum für alle';
+    });
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  } finally {
+    h.destroy();
+    for (const k of Object.values(speicher)) k.clear();
+    await advance(1000);
+    clock.q.clear();
+  }
+}
+
 const LAEUFE = [
   ['Retro · Start, Stop, Continue', () => retro()],
   ['Entdecken · Double Diamond, mit Rücksprung', () => doubleDiamond()],
@@ -2094,6 +2246,7 @@ const LAEUFE = [
   ['Entfernen · Leute aus dem Raum nehmen', () => entfernen()],
   ['Chat · Schätzen, mit Protokoll', () => chatSchaetzen()],
   ['Chat · Retro, stilles Schreiben', () => chatRetro()],
+  ['Sicherheit · Nachrichten aus fremden Browsern', () => sicherheit()], // zuletzt: prüft auch, was in den Läufen davor verschickt wurde
 ];
 const start = performance.now(), spiel0 = clock.now;
 console.log(`Durchlauf im Proberaum (${shown})`);

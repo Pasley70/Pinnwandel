@@ -41,7 +41,7 @@ export function joinError(e) {
   switch (code) {
     case 'lib': return {
       title: 'Die Verbindungs-Bibliothek lädt nicht.',
-      text: `${APP_NAME} lädt dafür PeerJS – zuerst vom eigenen Server, sonst von unpkg.com oder jsdelivr.net. Keine der Quellen hat geantwortet.`,
+      text: `${APP_NAME} lädt dafür PeerJS vom eigenen Server. Er hat nicht geantwortet.`,
       tips: [TIPS.retry, TIPS.net, 'Admin: Liegt js/vendor/peerjs.min.js auf dem Server? (README: „Verbindung im Firmennetz“)'] };
     case 'signal': return {
       title: 'Der Vermittlungs-Server ist nicht erreichbar.',
@@ -242,7 +242,7 @@ export function openNetCheck() {
     let Peer = null;
     if (alive) {
       set('lib', 'now');
-      try { Peer = await loadPeer(); set('lib', 'done'); r.lib = true; } catch { set('lib', 'bad', 'weder eigener Server noch unpkg.com oder jsdelivr.net erreichbar'); r.lib = false; }
+      try { Peer = await loadPeer(); set('lib', 'done'); r.lib = true; } catch { set('lib', 'bad', 'js/vendor/peerjs.min.js nicht erreichbar'); r.lib = false; }
     }
     turnSet = relayConfigured();
     // 3. Vermittlung

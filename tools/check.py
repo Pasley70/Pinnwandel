@@ -98,7 +98,11 @@ for ref in re.findall(r"""(?:src|href)=["'](?!https?:|data:|#|mailto:)([^"']+)["
 cfg_js = (PUBLIC / "js" / "config.js").read_text(encoding="utf-8")
 for url in re.findall(r"""['"](js/vendor/[^'"]+)['"]""", cfg_js):
     if not (PUBLIC / url).is_file():
-        errors.append(f"public/js/config.js: PEERJS_URLS verweist auf fehlende Datei {url}")
+        errors.append(f"public/js/config.js: PEERJS_URL verweist auf fehlende Datei {url}")
+# Skripte nur vom eigenen Server: Ein CDN liefert jedes Paket aus, auch das eines Angreifers.
+csp = re.search(r"""Content-Security-Policy" content="([^"]*)\"""", html)
+if not csp or [x.split() for x in csp[1].split(";") if x.split()[:1] == ["script-src"]] != [["script-src", "'self'"]]:
+    errors.append("public/index.html: Die Sicherheitsrichtlinie muss Skripte auf den eigenen Server begrenzen (script-src 'self')")
 
 # 3b. Impressum und Datenschutz: Vorlagen lassen sich erzeugen (keine unbekannten Felder/Bedingungen)
 sys.path.insert(0, str(ROOT / "tools"))

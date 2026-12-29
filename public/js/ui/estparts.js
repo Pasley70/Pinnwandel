@@ -243,9 +243,9 @@ export function itemPanel(ctx, opts = {}) {
         return `<li class="dc ${st}">
           <div class="dc-t"><span>${esc(c.text)}${c.must ? ' <em class="must">Pflicht</em>' : ''}</span>${c.hint ? `<small>${esc(c.hint)}</small>` : ''}</div>
           <div class="dc-b" role="group" aria-label="${esc(c.text)}">
-            <button data-dc="${c.id}" data-val="1" class="b-ok${val === 1 ? ' on' : ''}" title="Erfüllt" aria-pressed="${val === 1}" ${dis}>${icon('check')}</button>
-            <button data-dc="${c.id}" data-val="0" class="b-no${val === 0 ? ' on' : ''}" title="Fehlt" aria-pressed="${val === 0}" ${dis}>${icon('x')}</button>
-            <button data-dc="${c.id}" data-val="-1" class="b-na${val === -1 ? ' on' : ''}" title="Trifft nicht zu" aria-pressed="${val === -1}" ${dis}>–</button>
+            <button data-dc="${esc(c.id)}" data-val="1" class="b-ok${val === 1 ? ' on' : ''}" title="Erfüllt" aria-pressed="${val === 1}" ${dis}>${icon('check')}</button>
+            <button data-dc="${esc(c.id)}" data-val="0" class="b-no${val === 0 ? ' on' : ''}" title="Fehlt" aria-pressed="${val === 0}" ${dis}>${icon('x')}</button>
+            <button data-dc="${esc(c.id)}" data-val="-1" class="b-na${val === -1 ? ' on' : ''}" title="Trifft nicht zu" aria-pressed="${val === -1}" ${dis}>–</button>
           </div></li>`;
       }).join('')}</ul>
       <p class="dor-src">${icon('clipboard')} ${esc(dor.name)} · ${esc(dor.source || '')}${canDor && m.open ? ` · <button class="link" data-allok>Offene als erfüllt</button>` : ''}${canDor ? '' : ' · Abhaken, sobald es losgeht.'}</p>`;
@@ -253,7 +253,7 @@ export function itemPanel(ctx, opts = {}) {
     const tm = matBadge(it, dor, true);
     if (sig.tm !== tm) { sig.tm = tm; q('.it-mat').innerHTML = tm; }
 
-    const notes = it.notes.length ? it.notes.map((n) => `<li class="${n.ai ? 'ai' : ''}" data-note="${n.id}"><p>${para(n.text)}</p>${byline(n) ? `<span class="by">${byline(n)}</span>` : ''}${(n.mine || v.isMod) && v.phase !== 'ended' ? `<button data-unnote="${n.id}" aria-label="Notiz löschen" title="Löschen">${icon('x')}</button>` : ''}</li>`).join('')
+    const notes = it.notes.length ? it.notes.map((n) => `<li class="${n.ai ? 'ai' : ''}" data-note="${esc(n.id)}"><p>${para(n.text)}</p>${byline(n) ? `<span class="by">${byline(n)}</span>` : ''}${(n.mine || v.isMod) && v.phase !== 'ended' ? `<button data-unnote="${esc(n.id)}" aria-label="Notiz löschen" title="Löschen">${icon('x')}</button>` : ''}</li>`).join('')
       : '<li class="empty">Noch keine Notizen.</li>';
     if (sig.notes !== notes) { sig.notes = notes; q('.inotes').innerHTML = notes; }
     q('.it-cnt').textContent = it.notes.length || '';

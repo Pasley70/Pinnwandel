@@ -841,7 +841,10 @@ unten hilft beim Übergeben, solange ihr besprecht. Pinnwandel verschickt nichts
   beim anonymen Aufdecken nur sortierte Werte ohne Personen.
   Was nicht ankommt, kann auch niemand in den DevTools finden.
 - **Live-Signale** (Cursor, Ziehen, Tippen, Reaktionen) laufen flüchtig über den Host.
-  Im Fokus anonymisiert.
+  Im Fokus anonymisiert: Der Host würfelt je Person und Schritt einen Decknamen, er steht nirgends im Raum.
+- **Prüfung an der Leitung (`js/safe.js`).** Host und Gast säubern jede Nachricht aus dem Netz, bevor sie jemand benutzt.
+  Freier Text darf nur in bekannten Feldern stehen (Liste `TEXT`), die Oberfläche maskiert ihn mit `esc()`. Alles andere
+  verliert Zeichen, aus denen HTML oder CSS wird. Ein neues Feld mit freiem Text gehört in die Liste, der Durchlauf prüft das.
 - **Timer** läuft im Host, Clients gleichen die Uhr ab.
 - **Wiederaufnahme:** Der Host speichert den Raum im `localStorage` der Moderation (`js/rooms.js`).
   Neu laden → Raum ist wieder da, Teilnehmende verbinden sich automatisch neu. Details: [Gespeicherte Räume](#gespeicherte-räume).
@@ -858,8 +861,8 @@ unten hilft beim Übergeben, solange ihr besprecht. Pinnwandel verschickt nichts
 
 ### Netz
 
-- [PeerJS](https://peerjs.com) 1.5.4, nur bei Bedarf geladen: zuerst die mitgelieferte Kopie
-  `js/vendor/peerjs.min.js`, als Ersatz unpkg und jsDelivr.
+- [PeerJS](https://peerjs.com) 1.5.4, nur bei Bedarf geladen, aus der mitgelieferten Kopie
+  `js/vendor/peerjs.min.js`. Fremde Quellen gibt es nicht.
 - Signalisierung über den öffentlichen PeerJS-Server `0.peerjs.com`. Er vermittelt nur den Verbindungsaufbau.
   Inhalte laufen direkt, per WebRTC verschlüsselt (DTLS).
 - STUN: Google und Cloudflare. TURN ist **optional** und wird je Umgebung in `config/<umgebung>.json`
@@ -933,7 +936,7 @@ die anderen drei. Die Ladeanzeige blieb einfach stehen.
    Pinnwandel braucht wenig: Es fließen nur kleine Textnachrichten, kein Video. Und nur Gäste ohne
    direkten Weg laufen darüber (Plan B, siehe „Netz“).
 2. ~~PeerJS selbst ausliefern~~ – erledigt: `public/js/vendor/peerjs.min.js` (1.5.4, Prüfsumme in
-   `public/js/vendor/README.md`), die CDNs bleiben als Ersatz eingetragen.
+   `public/js/vendor/README.md`), ohne fremde Ersatzquelle.
 3. **Eigener PeerJS-Server** (`npx peerjs --port 9000`, Eintrag `peerServer` in `config/<umgebung>.json`), wenn die IT
    `0.peerjs.com` sperrt oder ihr unabhängig sein wollt.
 
@@ -965,6 +968,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/parts.js          Große Nachrichten in Teilen verschicken (PeerJS-Grenze 16.300 Bytes)
   js/agent.js          Schnittstelle für eine KI im Raum: window.pinnwandel (Stand, Warten, Handeln)
   js/rooms.js          Gespeicherte Räume: sichern, Frist, löschen, Ergebnis ohne Zuordnung der Stimmen
+  js/safe.js           Prüfung jeder Nachricht aus dem Netz, bei Host und Gast
   js/session.js        Verbindung aus Sicht eines Clients, gespeichertes Ergebnis
   js/practice.js       Proberaum: erfundenes Team, Drehbuch und „Probier mal“
   js/sample.js         Beispiel-Export im Jira-Format, für Download und „WSJF üben“

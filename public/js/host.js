@@ -8,7 +8,8 @@ import { freshGrid, editGrid, gridOpen } from './grid.js';
 import { methodKind, firstMethod } from './estimate.js';
 import { KINDS, estKind, isEst, flowOf, fitsKind, roundName } from './flows.js';
 import { overlapZone } from './layout.js';
-import { uid, clamp, debounce, hash, NAME_MAX } from './util.js';
+import { uid, clamp, debounce, NAME_MAX } from './util.js';
+import { safeMessage, own } from './safe.js';
 import { freshEst, applyEst, deal, enterStep, startEst, estDone, projectEst } from './host-est.js';
 import { roomDor } from './dor.js';
 import { addLog, projectLog, CHAT_MAX } from './log.js';
@@ -42,7 +43,6 @@ export const BRIEFS_MAX = 50; // Aufträge je Raum
 const NOTE_ID = /^[a-z0-9]{6,24}$/;
 const cleanText = (s) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, TEXT_MAX);
 const chatText = (s) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, CHAT_MAX);
-const alias = (pid, key) => 'a' + hash(pid + '|' + key).toString(36);
 
 function fresh(code, title, modName, kind, practice) {
   const modPid = 'm' + uid(8);
@@ -98,6 +98,7 @@ export class Host {
     this.topic = this.topicNow(); // zuletzt vermerktes Thema: Wiederherstellen ist kein neues
     this.conns = new Map(); // Verbindungs-ID -> { pid, seen }
     this.acks = {};
+    this.aliases = new Map(); // Decknamen beim stillen Schreiben (alias). Nur hier im Speicher
     this.local = null;
     this.unsaved = false; // Speicher voll oder gesperrt?
     this.saveSoon = debounce(() => this.save(), 400);
@@ -156,7 +157,8 @@ export class Host {
   /* ---------- Verbindungen ---------- */
 
   onData(id, m) {
-    if (!m || typeof m !== 'object') return;
+    m = safeMessage(m);
+    if (!m) return;
     let c = this.conns.get(id);
     if (!c) { c = { pid: null, seen: 0 }; this.conns.set(id, c); }
     c.seen = Date.now();
@@ -168,10 +170,10 @@ export class Host {
   join(id, m) {
     const s = this.state;
     const name = clean(m.name, NAME_MAX);
-    let pid = typeof m.pid === 'string' && /^[a-z0-9]{4,24}$/.test(m.pid) ? m.pid : null;
+    let pid = typeof m.pid === 'string' && /^[a-z0-9]{4,24}$/.test(m.pid) && !(m.pid in Object.prototype) ? m.pid : null;
     // Gleicher Code, anderer Raum: Wer noch auf den alten wartet, soll nicht unbemerkt hier landen.
     if (typeof m.rid === 'string' && m.rid !== s.rid) { this.t.send(id, { t: 'error', code: 'other' }); return; }
-    let p = pid ? s.people[pid] : null;
+    let p = pid ? own(s.people, pid) : null;
     if (p && (p.role === 'mod' || p.secret !== m.secret)) { this.t.send(id, { t: 'error', code: 'auth' }); return; }
     if (p?.out) { this.t.send(id, { t: 'error', code: 'kicked' }); return; }
     if (!p) {
@@ -285,13 +287,13 @@ export class Host {
         out = m.off ? { t: 'cursor', off: true } : { t: 'cursor', x: num(m.x), y: num(m.y) };
         break;
       case 'drag': {
-        const n = s.notes[m.id];
+        const n = own(s.notes, m.id);
         if (!n || n.in || !this.canMove(pid, n)) return;
         out = { t: 'drag', id: n.id, x: num(m.x), y: num(m.y) }; // Welt-Lage, nur live – gespeichert wird beim Ablegen
         break;
       }
       case 'typing': {
-        const n = s.notes[m.id];
+        const n = own(s.notes, m.id);
         if (!n || n.author !== pid) return;
         out = { t: 'typing', id: n.id };
         break;
@@ -302,10 +304,20 @@ export class Host {
         break;
       default: return;
     }
-    out.from = anon ? alias(pid, step.key) : pid;
+    out.from = anon ? this.alias(pid, step.key) : pid;
     if (anon) out.anon = true;
     for (const [cid, c] of this.conns) if (c.pid && c.pid !== pid) this.t.send(cid, out);
     if (pid !== this.modPid) this.local?.fx(out);
+  }
+
+  /**
+   * Deckname einer Person für einen stillen Schritt. Gewürfelt, nicht berechnet: Die Kennungen kennen alle im Raum,
+   * aus einer Rechnung damit ließe sich ablesen, wer gerade an welchem verdeckten Zettel tippt.
+   */
+  alias(pid, key) {
+    const k = `${pid}|${key}`;
+    if (!this.aliases.has(k)) this.aliases.set(k, 'a' + uid(8));
+    return this.aliases.get(k);
   }
 
   /* ---------- Protokoll ---------- */
@@ -509,7 +521,7 @@ export class Host {
       case 'resume': if (mod && s.phase === 'ended' && !s.sealed) { s.phase = 'retro'; this.log({ k: 'step', i: s.stepIdx }); } break; // „Doch weitermachen“: zurück in den Abschluss
       case 'done': if (inRetro) me.done = !!m.v; break;
       case 'hand': if (!mod) me.hand = m.v ? (me.hand || Date.now()) : 0; break;
-      case 'kick': { const p = mod && !s.sealed && s.people[m.pid]; if (p && p.role !== 'mod' && !p.out) { this.kick(p); this.kickAiOf(p); delete p.ticket; if (s.people[p.from]) delete s.people[p.from].ticket; } break; } // Der KI-Link gilt danach nicht mehr
+      case 'kick': { const p = mod && !s.sealed && own(s.people, m.pid); if (p && p.role !== 'mod' && !p.out) { this.kick(p); this.kickAiOf(p); delete p.ticket; if (s.people[p.from]) delete s.people[p.from].ticket; } break; } // Der KI-Link gilt danach nicht mehr
       case 'agent': if (AI_INVITERS.has(me.role) && !s.sealed && s.phase !== 'ended') me.ticket ??= uid(12); break; // Schlüssel für den eigenen KI-Link
       // Private Frage: nur von einer KI an den Menschen, der sie dazugeholt hat. Niemand sonst bekommt sie zu sehen.
       case 'ask': {
@@ -524,11 +536,11 @@ export class Host {
         break;
       }
       case 'mark': {
-        const p = mod && !s.sealed && s.people[m.pid];
+        const p = mod && !s.sealed && own(s.people, m.pid);
         if (p && !p.out && (m.v ? p.role === 'part' : p.marked)) this.mark(p, !!m.v); // Wer selbst als KI kam, bleibt eine
         break;
       }
-      case 'lower': if (mod && s.people[m.pid]) s.people[m.pid].hand = 0; break;
+      case 'lower': { const p = mod && own(s.people, m.pid); if (p) p.hand = 0; break; }
 
       case 'grid': { // Schritte und Releases: anlegen, benennen, schieben, löschen (nur leer)
         if (!s.grid || !inRetro) break;
@@ -540,7 +552,7 @@ export class Host {
       }
       case 'note:add': {
         if (!inRetro || !['write', 'discuss'].includes(step.type)) break;
-        if (typeof m.id !== 'string' || !NOTE_ID.test(m.id) || s.notes[m.id]) break;
+        if (typeof m.id !== 'string' || !NOTE_ID.test(m.id) || m.id in s.notes) break;
         if (Object.keys(s.notes).length >= STICKY_MAX) break;
         const back = m.brief === undefined ? {} : this.fromBrief(me, m); // Ergebnis eines Auftrags
         if (!back) break;
@@ -560,7 +572,7 @@ export class Host {
         break;
       }
       case 'note:edit': {
-        const n = s.notes[m.id];
+        const n = own(s.notes, m.id);
         if (!n || n.author !== pid || !inRetro || this.sealedNote(n)) break;
         const text = cleanText(m.text);
         if (text === n.text) break;
@@ -570,12 +582,12 @@ export class Host {
         break;
       }
       case 'note:card': { // Typ, Quelle, Bezüge: wer den Zettel geschrieben hat oder moderiert
-        const n = s.notes[m.id];
+        const n = own(s.notes, m.id);
         if (n && fmt.cards && inRetro && !this.frozen(n.zone) && ['write', 'discuss'].includes(step.type) && (n.author === pid || this.modOf(pid, n))) this.setCard(pid, n, m);
         break;
       }
       case 'note:status': { // Einschätzen dürfen beim Besprechen alle Menschen. Null = wieder offen
-        const n = s.notes[m.id];
+        const n = own(s.notes, m.id);
         if (!n || !inRetro || step.type !== 'discuss' || !typeOf(n)?.check) break;
         const st = cleanStatus(m.s);
         if (st) Object.assign(n, { status: st, statusBy: pid }); else this.unverify(n);
@@ -590,9 +602,9 @@ export class Host {
         break;
       }
       case 'note:move': {
-        const n = s.notes[m.id];
+        const n = own(s.notes, m.id);
         if (!n || n.in || !this.canMove(pid, n)) break;
-        const target = typeof m.onto === 'string' ? s.notes[m.onto] : null;
+        const target = own(s.notes, m.onto);
         if (target && this.canStack(pid, n, target)) { n.z = ++s.zTop; this.stack(n, this.root(target)); break; }
         const x = num(m.x), y = num(m.y);
         // In ein Feld gezogen: neue Zugehörigkeit (falls offen). Daneben abgelegt: bleibt, was er war.
@@ -604,7 +616,7 @@ export class Host {
         break;
       }
       case 'note:unstack': {
-        const n = s.notes[m.id];
+        const n = own(s.notes, m.id);
         if (!n || !inRetro || !['write', 'discuss'].includes(step.type) || this.frozen(n.zone)) break;
         if (!(step.type === 'discuss' || n.author === pid || this.modOf(pid, n))) break;
         const r = this.root(n);
@@ -618,7 +630,7 @@ export class Host {
         break;
       }
       case 'note:del': {
-        const n = s.notes[m.id];
+        const n = own(s.notes, m.id);
         if (n && (n.author === pid || this.modOf(pid, n)) && !this.sealedNote(n)) {
           if (!n.in) this.promote(n);
           delete s.notes[m.id];
@@ -631,7 +643,7 @@ export class Host {
       }
       case 'dot': {
         if (!inRetro || step.type !== 'vote') break;
-        const n = s.notes[m.id] && this.root(s.notes[m.id]);
+        const n = this.root(own(s.notes, m.id));
         if (!n) break;
         const open = !step.voteZones || step.voteZones.includes(n.zone); // Zurücknehmen geht immer: Der Zettel kann inzwischen woanders liegen
         const used = Object.values(s.notes).reduce((a, x) => a + (x.dots[pid] || 0), 0);
@@ -641,14 +653,14 @@ export class Host {
         break;
       }
       case 'spot':
-        if (mod && inRetro) s.spotlight = m.id && s.notes[m.id] ? this.root(s.notes[m.id]).id : null;
+        if (mod && inRetro) s.spotlight = this.root(own(s.notes, m.id))?.id || null;
         break;
 
       case 'act:add': {
         if (!inRetro || (!mod && step.type !== 'actions')) break;
         const text = clean(m.text, 200);
         if (text && s.actions.length < 50) {
-          s.actions.push({ id: uid(8), text, owner: clean(m.owner, 40), due: clean(m.due, 40), ref: s.notes[m.ref] ? this.root(s.notes[m.ref]).id : null, by: pid, at: Date.now() });
+          s.actions.push({ id: uid(8), text, owner: clean(m.owner, 40), due: clean(m.due, 40), ref: this.root(own(s.notes, m.ref))?.id || null, by: pid, at: Date.now() });
           this.log({ k: 'act', what: 'action', by: pid, ref: { action: s.actions[s.actions.length - 1].id } });
         }
         break;

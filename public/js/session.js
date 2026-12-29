@@ -3,6 +3,7 @@
 
 import { openClient } from './net.js';
 import { uid } from './util.js';
+import { safeMessage } from './safe.js';
 
 // Wiederverbinden mit wachsendem Abstand: 1 s, 2 s, 4 s … bis 60 s, leicht gestreut, nach 30 Minuten Schluss.
 // Jeder Versuch ist eine neue Anmeldung bei der Vermittlung. Die zählt Anmeldungen je IP-Adresse – und in
@@ -101,7 +102,8 @@ export class NetSession extends Emitter {
   }
 
   onData(m) {
-    if (!m || typeof m !== 'object') return;
+    m = safeMessage(m); // auch ein Raum kann Böses schicken, nicht nur ein Gast
+    if (!m) return;
     this.lastRx = Date.now();
     switch (m.t) {
       case 'welcome':

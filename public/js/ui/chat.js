@@ -52,7 +52,7 @@ function entryHtml(e, prev, v) {
   }
   const t = titleOf(v, e.ref);
   if (!t) return '';
-  const link = `<a class="ch-link" href="#" data-jump="${e.id}" title="${esc(t)}">${esc(short(t, 60))}</a>`;
+  const link = `<a class="ch-link" href="#" data-jump="${esc(e.id)}" title="${esc(t)}">${esc(short(t, 60))}</a>`;
   if (e.k === 'topic') return `<div class="ch-topic">Jetzt: ${link}</div>`;
   const who = byline(e);
   return `<div class="ch-act">${who ? `<span class="by">${who}</span> · ` : ''}${ACTS[e.what]?.(link, e, v) || link}</div>`;

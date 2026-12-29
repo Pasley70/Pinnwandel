@@ -400,7 +400,7 @@ export class RoomUI {
     const rows = [...v.people].sort((a, b) => (b.role === 'mod') - (a.role === 'mod') || b.online - a.online);
     const html = `
       ${hands.length ? `<section class="dr-hands"><span class="eyebrow">${icon('hand')} Wortmeldungen</span><ol>${hands.map((p) => `
-        <li>${avatar(p)}<span class="nm">${esc(p.name)}</span>${v.isMod ? `<button class="btn ghost sm" data-lower="${p.pid}">Dran gewesen</button>` : ''}</li>`).join('')}</ol></section>` : ''}
+        <li>${avatar(p)}<span class="nm">${esc(p.name)}</span>${v.isMod ? `<button class="btn ghost sm" data-lower="${esc(p.pid)}">Dran gewesen</button>` : ''}</li>`).join('')}</ol></section>` : ''}
       <ul class="dr-list">${rows.map((p) => `
         <li class="${p.online ? '' : 'off'}">${avatar(p)}
           <span class="nm">${esc(p.name)}${p.pid === v.me ? ' <em>du</em>' : ''}</span>

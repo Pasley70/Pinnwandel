@@ -19,6 +19,9 @@ Nutzung, nicht nur eine gute Idee.
   `config/deploy.example.env`.
 - Nie eine `config.json` in `public/` anlegen. Sie entsteht beim Ausspielen.
 - Keine echten Namen, Adressen oder Kundendaten in Beispielen und Tests. Platzhalter wie `example.org`.
+- Nachrichten aus dem Netz gehen durch `public/js/safe.js`. Ein neues Feld mit freiem Text gehört dort in `TEXT` und in der
+  Oberfläche durch `esc()`. Kennungen in HTML auch maskieren. Einträge nach fremder Kennung mit `own()` holen.
+- Keine fremden Quellen in der Sicherheitsrichtlinie (`index.html`), auch kein CDN.
 - Fremder Code nur nach `public/js/vendor/`: Prüfsumme ins README dort, Lizenz nach `LICENSES.txt` und
   `THIRD_PARTY_NOTICES.md`.
 

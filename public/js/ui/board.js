@@ -187,11 +187,11 @@ export function boardScreen(el, ctx) {
 
   function renderFormat() {
     lZones.innerHTML = fmt.zones.map((z) => `
-      <section class="zone tone-${z.tone}" data-zone="${z.id}" style="left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px">
+      <section class="zone tone-${z.tone}" data-zone="${esc(z.id)}" style="left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px">
         <header${z.head ? ' class="slim"' : ''}>
           <div class="z-tx">${z.head ? `<p>${fmt.grid && v.grid.lanes.length > 1 ? esc(z.hint) : ''}</p></div>` : `<h3>${z.sign ? `<span class="z-sign">${z.sign}</span>` : ''}${esc(z.label)}</h3><p>${esc(z.hint)}</p></div>`}
           ${fmt.derive ? `<span class="z-ice" title="Dieses Feld ist gerade fest.">${icon('lock')}</span>` : ''}
-          <button class="z-add" data-add="${z.id}" title="Neue Notiz in „${esc(z.label)}“ · oder Doppelklick ins Feld">${icon('plus')}<span>Notiz</span></button>
+          <button class="z-add" data-add="${esc(z.id)}" title="Neue Notiz in „${esc(z.label)}“ · oder Doppelklick ins Feld">${icon('plus')}<span>Notiz</span></button>
         </header>
       </section>`).join('');
     lDeco.innerHTML = fmt.deco || '';
@@ -479,7 +479,7 @@ export function boardScreen(el, ctx) {
       from.forEach(({ r, a }, i) => {
         out.add(r);
         const y = Math.round(to.y + (hOf(id) * (i + 1)) / (from.length + 1)), key = `${id}|${r}`, line = lineTo(a, { x: to.x, y });
-        if (canCut(id, r)) ends += `<button class="l-end${selected === id ? ' on' : ''}" data-cut="${key}" style="left:${to.x - 4}px;top:${y}px" title="Verbindung trennen" aria-label="Verbindung trennen">${icon('x')}</button>`;
+        if (canCut(id, r)) ends += `<button class="l-end${selected === id ? ' on' : ''}" data-cut="${esc(key)}" style="left:${to.x - 4}px;top:${y}px" title="Verbindung trennen" aria-label="Verbindung trennen">${icon('x')}</button>`;
         if (selected === id || selected === r || hot === key) top += line; else html += line;
       });
     }

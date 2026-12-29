@@ -90,7 +90,7 @@ export function pokerScreen(el, ctx) {
         : it.state !== 'open' ? `<span class="q-st ${it.state}">${stateLabel(it.state, v.formatId)}</span>` : '';
       const inner = `<span class="q-k">${keyTag(it) || '<span class="ikey">–</span>'}${matBadge(it, e.dor, true)}</span><span class="q-t">${esc(short(it.title, 90))}</span>${right}`;
       return `<li class="q-item st-${it.state}${now ? ' now' : ''}">${v.isMod
-        ? `<button data-pick="${it.id}" title="${now ? 'Ist gerade dran' : 'Dieses Item jetzt schätzen'}">${inner}</button>${it.state !== 'open' ? `<button class="q-re" data-pk="reopen" data-v="${it.id}" title="Wieder öffnen" aria-label="Wieder öffnen">${icon('reset')}</button>` : ''}`
+        ? `<button data-pick="${esc(it.id)}" title="${now ? 'Ist gerade dran' : 'Dieses Item jetzt schätzen'}">${inner}</button>${it.state !== 'open' ? `<button class="q-re" data-pk="reopen" data-v="${esc(it.id)}" title="Wieder öffnen" aria-label="Wieder öffnen">${icon('reset')}</button>` : ''}`
         : `<span class="q-ro">${inner}</span>`}</li>`;
     }).join('') || '<li class="empty">Noch keine Items.</li>';
     if (sig.q !== html) {

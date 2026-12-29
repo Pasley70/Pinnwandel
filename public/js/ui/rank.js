@@ -65,14 +65,14 @@ export function rankScreen(el, ctx) {
       const sumText = (r) => (r.top === null ? 'Es fehlt noch ein Wert' : `${top.map((d) => `${d.name} ${r.it.wsjf[d.id]}`).join(' + ')} = ${fmt(r.top)}`);
       const th = (d) => `<th title="${esc(d.q)}">${esc(d.head || d.name)}</th>`;
       const cell = (it, d) => edit
-        ? `<select data-w="${it.id}|${d}" aria-label="${esc(dimOf(d).name)}"><option value="">–</option>${sc.values.map((x) => `<option value="${x}" ${it.wsjf[d] === x ? 'selected' : ''}>${esc(lab(x))}</option>`).join('')}</select>`
+        ? `<select data-w="${esc(it.id)}|${d}" aria-label="${esc(dimOf(d).name)}"><option value="">–</option>${sc.values.map((x) => `<option value="${x}" ${it.wsjf[d] === x ? 'selected' : ''}>${esc(lab(x))}</option>`).join('')}</select>`
         : `<span class="rk-v">${it.wsjf[d] === null ? '–' : esc(lab(it.wsjf[d]))}</span>`;
       const html = `
         <thead><tr><th>#</th><th>Item</th>${top.map(th).join('')}${sum ? `<th class="cod" title="${esc(names)}">${esc(sum.replace(' ', '\u00A0'))}</th>` : ''}${th(size)}<th class="ws">${esc(m.score.name)}</th></tr></thead>
         <tbody>${rows.map((r) => `
           <tr class="${r.rank && r.rank <= 3 ? 'top' : ''}${r.score === null ? ' inc' : ''}">
             <td class="rk-n">${r.rank ?? '·'}</td>
-            <td class="rk-item"><button class="rk-open" data-open="${r.it.id}">${mixed ? typeBadge(r.it) : ''}${keyTag(r.it)}<span>${esc(r.it.title)}</span></button></td>
+            <td class="rk-item"><button class="rk-open" data-open="${esc(r.it.id)}">${mixed ? typeBadge(r.it) : ''}${keyTag(r.it)}<span>${esc(r.it.title)}</span></button></td>
             ${top.map((d) => `<td>${cell(r.it, d.id)}</td>`).join('')}
             ${sum ? `<td class="cod" title="${esc(sumText(r))}"><b>${fmt(r.top)}</b></td>` : ''}
             <td>${cell(r.it, size.id)}</td>

@@ -18,7 +18,8 @@ spielt Korrekturen mit `tools/deploy.sh` selbst aus.
 
 - **Wer den Raum-Code kennt, kommt rein.** Gewürfelte Codes nehmen (rund 416.000 Möglichkeiten), nicht öffentlich posten.
   Der Code gilt nur, solange der Raum bei der Moderation offen ist. In beendete Räume kommt niemand Neues.
-- **Die Moderation sieht beim stillen Schreiben schon alle Texte.** Die Gruppe sieht sie erst danach, dann mit Namen.
+- **Verdeckt heißt nicht verschlüsselt.** Beim stillen Schreiben zeigt Pinnwandel auch der Moderation keine fremden Texte.
+  Ihr Browser hält aber den ganzen Raum: Wer dort die Entwicklerwerkzeuge öffnet, kann sie finden.
 - **Die KI-Rolle lässt sich nicht beweisen.** Bei einem KI-Link weiß der Raum nur, wer ihn erzeugt hat. Schickt jemand einen Agenten, der sich nicht zu erkennen gibt, bekommt er einen
   normalen Platz. Die Moderation kann ihn kennzeichnen oder entfernen. Eine KI liest ab dem Beitritt mit, auch den Chat.
 - **TURN-Zugangsdaten sind im Browser lesbar.** Das ist bei TURN unvermeidbar; deshalb mit festem Limit beim Anbieter.

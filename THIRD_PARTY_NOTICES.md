@@ -27,7 +27,6 @@ Diese Dienste werden nur über das Netz angesprochen. Welche Daten sie sehen: [B
 | PeerJS Cloud (`0.peerjs.com`) | Vermittlung beim Verbindungsaufbau | eigener PeerJS-Server (`peerServer`) |
 | STUN von Google und Cloudflare | öffentliche Adresse ermitteln | eigene `stunServers` |
 | TURN, z. B. Metered (optional) | Umweg für blockierte Netze | eigener coturn, andere Anbieter |
-| unpkg.com, jsDelivr | Ersatzquelle für PeerJS, falls die mitgelieferte Datei fehlt | – |
 
 ## Methoden und Inspiration
 

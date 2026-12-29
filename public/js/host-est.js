@@ -10,6 +10,7 @@ import { METHODS, SCALES, scaleFits, scaleOf, DEFAULT_CFG, deckOf, bucketsOf, WS
 import { estKind, isEst } from './flows.js';
 import { sanitizeDor, critsFor } from './dor.js';
 import { uid, clamp } from './util.js';
+import { own } from './safe.js';
 
 const MAX_ITEMS = 150;
 export const MAX_NOTES = 20;
@@ -111,7 +112,7 @@ export function applyEst(h, pid, m) {
   const mod = me.role === 'mod';
   const lobby = s.phase === 'lobby', run = s.phase === 'retro', open = s.phase !== 'ended';
   const step = run ? h.step() : null;
-  const it = isId(m.id) ? e.items[m.id] : null;
+  const it = isId(m.id) ? own(e.items, m.id) || null : null;
 
   switch (m.t) {
     /* ----- Vorbereitung ----- */
@@ -271,7 +272,7 @@ export function applyEst(h, pid, m) {
       if (m.reset) e.rank = null;
       else if (Array.isArray(m.order)) {
         const seen = new Set();
-        e.rank = m.order.slice(0, MAX_ITEMS).filter((x) => isId(x) && e.items[x] && !seen.has(x) && seen.add(x));
+        e.rank = m.order.slice(0, MAX_ITEMS).filter((x) => isId(x) && own(e.items, x) && !seen.has(x) && seen.add(x));
       }
       if ('cut' in m) e.cut = m.cut === null ? null : clamp(m.cut | 0, 0, Object.keys(e.items).length);
       break;

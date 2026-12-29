@@ -7,7 +7,7 @@
 //   Ist ein Umweg-Server (TURN) eingerichtet, kommt bei Bedarf nach „direct“ noch → relay (Plan B).
 // Fehler tragen einen Code (err.message) und die Etappe, in der es hakte (err.stage).
 
-import { PEER_OPTIONS, PEERJS_URLS, ID_PREFIX, ICE_SERVERS, ICE_URL, NS } from './config.js';
+import { PEER_OPTIONS, PEERJS_URL, ID_PREFIX, ICE_SERVERS, ICE_URL, NS } from './config.js';
 import { uid } from './util.js';
 import { pack, unpacker } from './parts.js';
 
@@ -48,9 +48,8 @@ export function loadPeer() {
   if (window.Peer) return Promise.resolve(window.Peer);
   if (!peerLib) {
     peerLib = (async () => {
-      for (const u of PEERJS_URLS) {
-        try { await loadScript(u, LIMIT.lib); if (window.Peer) return window.Peer; } catch { /* nächste Quelle */ }
-      }
+      try { await loadScript(PEERJS_URL, LIMIT.lib); } catch { /* fehlt oder hängt */ }
+      if (window.Peer) return window.Peer;
       throw err('lib', 'lib');
     })();
     peerLib.catch(() => { peerLib = null; });
