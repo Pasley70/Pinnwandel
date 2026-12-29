@@ -5,6 +5,9 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Geändert
+- **Double Diamond:** Am Kopf jeder Spalte stehen jetzt beide Diamanten, die passende Hälfte ist gefüllt. Vorher sah das Zeichen aus wie „kleiner als“ und „größer als“.
+
 ## [0.22.0] – 2026-12-29
 
 Mit User Story Mapping legt das Team den Weg der Nutzer:innen und schneidet daraus das erste Release.

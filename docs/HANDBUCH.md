@@ -714,7 +714,7 @@ demselben Board wie die Retro, mit Zetteln, Stapeln, Bühne und Punkten.
 
 ### Double Diamond
 
-Zweimal öffnen (<), zweimal verdichten (>). Der erste Diamant klärt das Problem, der zweite die Lösung. Rund zweieinviertel Stunden, davon 15 Minuten Pause.
+Zweimal öffnen, zweimal verdichten. Am Kopf jeder Spalte stehen beide Diamanten, gefüllt ist die Hälfte, um die es dort geht: links öffnen, rechts verdichten. Der erste Diamant klärt das Problem, der zweite die Lösung. Rund zweieinviertel Stunden, davon 15 Minuten Pause.
 
 | Schritt | min | Offene Felder | Was passiert |
 |---|---|---|---|

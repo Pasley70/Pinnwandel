@@ -11,7 +11,7 @@
 //              zones (Schreiben & Besprechen) = offene Felder; die übrigen sind abgedunkelt und zu.
 //              STEP_BREAK = Pause (breaks.js). minutes = alle Schritte samt Pausen, mit etwas Puffer aufgerundet.
 //              type an einem Feld: Typ, mit dem neue Zettel dort beginnen. Danach hängt er am Zettel.
-//              sign an einem Feld: Zeichen im Kopf (Name aus ICONS).
+//              sign an einem Feld: Zeichen im Kopf (fertiges SVG, siehe DIAMONDS).
 //              Ohne zones ist alles offen. Die Moderation darf immer überall hin.
 //              stage: false = beim Besprechen ohne Bühne
 //   grid     – das Team legt die Felder selbst an, Schritt für Schritt (grid.js). zones bleibt dann leer
@@ -68,8 +68,6 @@ export const ICONS = {
   ask: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8"/><path d="M12 16.6h.01" stroke-width="2.6"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',
   book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.500 4H19v13H6.500A1.500 1.500 0 0 0 5 18.500z"/><path d="M5 18.500A1.500 1.500 0 0 0 6.500 20H19v-3"/>',
-  widen: '<path d="M18 4 6 12l12 8"/>',
-  narrow: '<path d="m6 4 12 8-12 8"/>',
   // Schätzen
   cards: '<rect x="3.5" y="6.5" width="10" height="14" rx="2" transform="rotate(-10 8.5 13.5)"/><rect x="10.5" y="4" width="10" height="14" rx="2"/>',
   bucket: '<path d="M4.5 8.5h15l-1.8 11a1.5 1.5 0 0 1-1.5 1.3H7.8a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M4 8.5c0-2.5 3.6-4.5 8-4.5s8 2 8 4.5"/>',
@@ -96,6 +94,11 @@ export const icon = (n, cls = '') =>
 
 const svg = (vb, body) =>
   `<svg viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+/** Beide Diamanten nebeneinander, je Phase eine Hälfte gefüllt: öffnen, verdichten, öffnen, verdichten. */
+const HALVES = ['M12 3 2.5 12l9.5 9', 'M12 3l9.5 9-9.5 9', 'M34 3l-9.5 9 9.5 9', 'M34 3l9.5 9-9.5 9'];
+const DIAMONDS = HALVES.map((_, on) => svg('0 0 46 24', HALVES.map((d, i) =>
+  (i === on ? `<path d="${d}z" fill="currentColor"/>` : `<path d="${d}" opacity=".55"/>`)).join('')));
 
 // Illustrationen für Karten und Regel-Ansicht.
 const ART = {
@@ -247,10 +250,10 @@ export const FORMATS = {
     orders: { research: 'discover', build: 'develop', test: 'deliver', story: 'develop' },
     acts: { one: 'Entscheidung', many: 'Entscheidungen', ours: 'Unsere Entscheidungen', none: 'Keine Entscheidungen.', goal: 'mit Begründung' },
     zones: [
-      { id: 'discover', label: 'Entdecken', hint: 'Discover · Was beobachten wir? Was wissen wir noch nicht?', sign: 'widen', tone: 'sky', x: 0, y: 0, w: 400, h: 760 },
-      { id: 'define', label: 'Definieren', hint: 'Define · Welches Problem lösen wir, und für wen?', sign: 'narrow', type: 'problem', tone: 'sand', x: 428, y: 0, w: 400, h: 760 },
-      { id: 'develop', label: 'Entwickeln', hint: 'Develop · Wie könnten wir es lösen?', sign: 'widen', type: 'idea', tone: 'lilac', x: 888, y: 0, w: 400, h: 760 },
-      { id: 'deliver', label: 'Überprüfen', hint: 'Deliver · Was spricht dafür, was dagegen?', sign: 'narrow', tone: 'mint', x: 1316, y: 0, w: 400, h: 760 },
+      { id: 'discover', label: 'Entdecken', hint: 'Discover · Was beobachten wir? Was wissen wir noch nicht?', sign: DIAMONDS[0], tone: 'sky', x: 0, y: 0, w: 400, h: 760 },
+      { id: 'define', label: 'Definieren', hint: 'Define · Welches Problem lösen wir, und für wen?', sign: DIAMONDS[1], type: 'problem', tone: 'sand', x: 428, y: 0, w: 400, h: 760 },
+      { id: 'develop', label: 'Entwickeln', hint: 'Develop · Wie könnten wir es lösen?', sign: DIAMONDS[2], type: 'idea', tone: 'lilac', x: 888, y: 0, w: 400, h: 760 },
+      { id: 'deliver', label: 'Überprüfen', hint: 'Deliver · Was spricht dafür, was dagegen?', sign: DIAMONDS[3], tone: 'mint', x: 1316, y: 0, w: 400, h: 760 },
     ],
     steps: [
       STEP_RULES({ min: 5, cue: ['Thema und Zielgruppe in einem Satz.', 'Erst Problem, dann Lösung. Regeln vorlesen.', 'Sagen, wie viel Zeit ihr habt.'] }),

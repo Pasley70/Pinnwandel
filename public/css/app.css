@@ -525,7 +525,8 @@ svg.deco { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .55
 .zone header { display: flex; align-items: flex-start; gap: 12px; padding: 22px 22px 0; }
 .z-tx { flex: 1; min-width: 0; }
 .zone h3 { font-size: 26px; letter-spacing: -.02em; }
-.z-sign { width: 22px; height: 22px; margin-right: 8px; vertical-align: -2px; stroke-width: 2.4; opacity: .7; } /* öffnen oder verdichten */
+.z-sign { margin-right: 9px; opacity: .8; } /* beide Diamanten, gefüllt ist die Hälfte, um die es geht */
+.z-sign svg { width: 50px; height: 26px; vertical-align: -4px; }
 .zone p { font-size: 15.5px; color: var(--ink-2); margin-top: 3px; line-height: 1.35; }
 .z-add { display: none; align-items: center; gap: 4px; height: 36px; padding: 0 12px 0 8px; border-radius: 4px 4px 12px 4px; background: rgba(255, 255, 255, .75); font-size: 14.5px; font-weight: 650; color: var(--ink-2); flex: none; transition: background .15s, color .15s, transform .2s var(--spring); }
 .z-add:hover { background: #fff; color: var(--ink); transform: translateY(-1px); }

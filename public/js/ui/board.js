@@ -189,7 +189,7 @@ export function boardScreen(el, ctx) {
     lZones.innerHTML = fmt.zones.map((z) => `
       <section class="zone tone-${z.tone}" data-zone="${z.id}" style="left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px">
         <header${z.head ? ' class="slim"' : ''}>
-          <div class="z-tx">${z.head ? `<p>${fmt.grid && v.grid.lanes.length > 1 ? esc(z.hint) : ''}</p></div>` : `<h3>${z.sign ? icon(z.sign, 'z-sign') : ''}${esc(z.label)}</h3><p>${esc(z.hint)}</p></div>`}
+          <div class="z-tx">${z.head ? `<p>${fmt.grid && v.grid.lanes.length > 1 ? esc(z.hint) : ''}</p></div>` : `<h3>${z.sign ? `<span class="z-sign">${z.sign}</span>` : ''}${esc(z.label)}</h3><p>${esc(z.hint)}</p></div>`}
           ${fmt.derive ? `<span class="z-ice" title="Dieses Feld ist gerade fest.">${icon('lock')}</span>` : ''}
           <button class="z-add" data-add="${z.id}" title="Neue Notiz in „${esc(z.label)}“ · oder Doppelklick ins Feld">${icon('plus')}<span>Notiz</span></button>
         </header>
