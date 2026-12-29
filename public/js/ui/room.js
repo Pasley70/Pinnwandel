@@ -110,10 +110,12 @@ export class RoomUI {
       dock: q('.dock'), regie: q('.regie'), drawer: q('.drawer'), drawerBody: q('.drawer-body'),
       chatBtn: q('.tb-chat'), chatN: q('.tc-n'), banner: q('.banner'), netnote: q('.netnote'),
     };
+    this.tooLate = []; // eigene Texte, die nach einer Verbindungslücke nicht mehr angenommen wurden (nur Gäste)
     this.failed = []; // Namen, deren Verbindung gerade gescheitert ist (nur Moderation)
 
     this.ctx = {
       send: (m) => this.s.send(m),
+      waiting: (seq) => !!this.s.pending?.(seq), // liegt noch im Ausgang, zum Beispiel ohne Verbindung
       view: () => this.v,
       inviteLink: opts.inviteLink, agentLink: opts.agentLink,
       isLocal: opts.mode === 'local',
@@ -137,6 +139,7 @@ export class RoomUI {
     session.on('state', (v) => this.update(v));
     session.on('fx', (m) => this.fx(m));
     session.on('status', (st, info) => this.status(st, info));
+    session.on('late', (texts) => this.late(texts));
     this.tick = setInterval(() => this.guard('timer', () => this.renderTimer()), 250);
     if (session.last) this.update(session.last);
     if (session.host?.unsaved) this.status('unsaved');
@@ -254,6 +257,7 @@ export class RoomUI {
         : why === 'signal' ? 'Der Vermittlungs-Server antwortet gerade nicht.' + later
         : secs > 20 ? 'Immer noch keine Verbindung.' + later
         : 'Verbindung weg. Neuer Versuch läuft …';
+      if (!this.v?.isAi) txt += ' Was du schreibst, schicken wir nach.';
       help = secs > 20;
       again = help ? 'Jetzt versuchen' : '';
     } else if (st === 'gaveup') {
@@ -277,6 +281,18 @@ export class RoomUI {
         <button class="icon-btn" data-netnote-x aria-label="Hinweis schließen">${icon('x')}</button></div>
       <p>${relay ? 'Weder direkt noch über den Umweg-Server kam eine Verbindung zustande' : 'Die direkte Verbindung scheitert'} – meist blockiert ein Firmennetz, VPN oder Proxy. Tipp: VPN an- oder ausschalten, anderes WLAN oder Handy-Hotspot. Auf der Startseite gibt es einen Verbindungstest.</p>
       ${turn ? '' : `<p class="muted">Dauerhaft hilft ein Umweg-Server (TURN). Er ist für ${APP_NAME} noch nicht eingerichtet – siehe docs/BETRIEB.md.</p>`}`;
+  }
+
+  // Gast: Text kam nach einer Lücke zu spät, der Schritt ist vorbei. Er bleibt hier stehen, zum Kopieren.
+  late(texts) {
+    this.tooLate = [...this.tooLate, ...texts].slice(-10);
+    const el = this.el.netnote, one = this.tooLate.length === 1;
+    el.hidden = false;
+    el.innerHTML = `<div class="nn-t">${icon('flag')}<b>Das kam nicht mehr an.</b>
+        <button class="icon-btn" data-netnote-x aria-label="Hinweis schließen">${icon('x')}</button></div>
+      <p>Deine Verbindung war weg, die Runde ist inzwischen weiter. ${one ? 'Dein Text steht' : 'Deine Texte stehen'} noch hier. Sag es der Runde oder schreib es in den Chat.</p>
+      <ul class="nn-l">${this.tooLate.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+      <button class="btn sm" data-late-copy>${icon('copy')} Kopieren</button>`;
   }
 
   /* ---------- Kopfzeile ---------- */
@@ -558,7 +574,8 @@ export class RoomUI {
     if (!b) return;
     if (b.hasAttribute('data-netcheck')) return openNetCheck();
     if (b.hasAttribute('data-reconnect')) return this.s.retryNow?.();
-    if (b.hasAttribute('data-netnote-x')) { this.failed = []; this.el.netnote.hidden = true; return; }
+    if (b.hasAttribute('data-netnote-x')) { this.failed = []; this.tooLate = []; this.el.netnote.hidden = true; return; }
+    if (b.hasAttribute('data-late-copy')) { copyText(this.tooLate.join('\n')).then((ok) => toast(ok ? 'Kopiert.' : 'Kopieren ging nicht. Markier den Text von Hand.')); return; }
     if (!this.v) return;
     if (b.hasAttribute('data-snd')) {
       this.sound = !this.soundOn();

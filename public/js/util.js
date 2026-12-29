@@ -27,11 +27,13 @@ export function throttle(fn, ms) {
   };
 }
 
-export function debounce(fn, ms) {
-  let t = null;
-  const f = (...a) => { clearTimeout(t); t = setTimeout(() => { t = null; fn(...a); }, ms); };
-  f.flush = () => { if (t) { clearTimeout(t); t = null; fn(); } };
-  return f;
+/** Erst ausführen, wenn ms lang nichts mehr kommt, bei Dauerbetrieb aber spätestens nach max. */
+export function debounce(fn, ms, max = Infinity) {
+  let t = null, since = 0;
+  return (...a) => {
+    if (t) clearTimeout(t); else since = Date.now();
+    t = setTimeout(() => { t = null; fn(...a); }, Math.max(0, Math.min(ms, since + max - Date.now())));
+  };
 }
 
 export function hash(str) {

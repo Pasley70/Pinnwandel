@@ -192,7 +192,7 @@ export function bucketScreen(el, ctx) {
 
   function renderCols() {
     const e = v.est;
-    for (const [id, p] of pending) if (v.ack >= p.seq || Date.now() - p.at > 6000) pending.delete(id);
+    for (const [id, p] of pending) if (v.ack >= p.seq || (Date.now() - p.at > 6000 && !ctx.waiting(p.seq))) pending.delete(id);
     const buckets = bucketsOf(e, dim());
     q('.bk-cols').style.setProperty('--n', buckets.length);
     const by = new Map([[null, []], ...buckets.map((b) => [b.v, []])]);

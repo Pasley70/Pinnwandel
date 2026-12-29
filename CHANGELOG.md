@@ -14,6 +14,14 @@ Vier Sicherheitslücken sind geschlossen. Wer Pinnwandel selbst betreibt, sollte
 - **Moderation:** Ein Gast konnte mit einer besonderen Zettel-Kennung den Browser der Moderation durcheinanderbringen. Solche Kennungen fallen jetzt weg.
 - **Stilles Schreiben:** Aus dem anonymen Signal ließ sich ausrechnen, wer gerade an welchem verdeckten Zettel tippt. Der Deckname ist jetzt gewürfelt.
 
+### Behoben
+- **Verbindungslücken:** Was jemand während einer Lücke schreibt, geht nicht mehr verloren. Es wird nach dem Wiederverbinden nachgeschickt
+  und zählt nur einmal, auch wenn die Moderation zwischendurch neu lädt.
+- **Zu spät:** Ist die Runde inzwischen weiter und passt ein Text nicht mehr, steht er beim Gast zum Kopieren da. Eine Karte oder ein Punkt
+  aus der Lücke zählt nur dort, wo er gemeint war.
+- **Neu laden als Gast:** Neue Zettel konnten danach kurz verschwinden, weil sie zu früh als bestätigt galten.
+- **Speichern:** Kam ständig etwas Neues, wurde der Raum nicht gesichert. Jetzt fehlen nach einem Absturz höchstens zwei Sekunden.
+
 ### Geändert
 - PeerJS kommt nur noch vom eigenen Server. unpkg.com und jsDelivr sind als Ersatzquelle raus, die Sicherheitsrichtlinie erlaubt keine fremden Skripte mehr.
 

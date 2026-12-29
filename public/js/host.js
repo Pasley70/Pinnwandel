@@ -97,11 +97,14 @@ export class Host {
 
     this.topic = this.topicNow(); // zuletzt vermerktes Thema: Wiederherstellen ist kein neues
     this.conns = new Map(); // Verbindungs-ID -> { pid, seen }
-    this.acks = {};
+    // Quittungen: bis zu welcher Nummer eine Person alles losgeworden ist, je Zählung (sid). Sie stehen im gespeicherten Raum,
+    // im selben Stand wie die Beiträge: Lädt die Moderation neu, zählt Nachgeschicktes trotzdem nur einmal.
+    st.acks ??= {};
+    delete st.acks[this.modPid]; // zählt nach dem Neuladen von vorn
     this.aliases = new Map(); // Decknamen beim stillen Schreiben (alias). Nur hier im Speicher
     this.local = null;
     this.unsaved = false; // Speicher voll oder gesperrt?
-    this.saveSoon = debounce(() => this.save(), 400);
+    this.saveSoon = debounce(() => this.save(), 400, 2000); // bei einem Absturz fehlen höchstens zwei Sekunden
 
     this.t.onConnect = (id) => this.conns.set(id, { pid: null, seen: Date.now() });
     this.t.onData = (id, m) => this.onData(id, m);
@@ -202,6 +205,9 @@ export class Host {
     p.online = true;
     if (name) p.name = name;
     this.conns.get(id).pid = pid;
+    const sid = typeof m.sid === 'string' ? m.sid.slice(0, 24) : '';
+    s.acks ??= {};
+    if (!sid || s.acks[pid]?.sid !== sid) s.acks[pid] = { sid, n: 0 }; // neue Zählung, zum Beispiel nach dem Neuladen
     this.t.send(id, { t: 'welcome', pid, rid: s.rid });
     this.changed();
   }
@@ -266,7 +272,11 @@ export class Host {
   /* ---------- Nachrichten ---------- */
 
   receive(pid, m) {
-    if (typeof m.seq === 'number') this.acks[pid] = Math.max(this.acks[pid] || 0, m.seq);
+    if (Number.isSafeInteger(m.seq) && this.state.acks) {
+      const a = (this.state.acks[pid] ??= { sid: '', n: 0 });
+      if (m.seq <= a.n) { this.changed(); return; } // nachgeschickt, aber schon da: nur noch einmal quittieren
+      a.n = m.seq;
+    }
     if (this.state.people[pid]?.role === 'ai' && !AI_OK.has(m.t)) { this.changed(); return; } // changed: Der Gast bekommt seine Quittung
     if (FX.has(m.t)) return this.fx(pid, m);
     this.apply(pid, m);
@@ -750,17 +760,19 @@ export class Host {
     queueMicrotask(() => { this.q = false; if (!this.dead) this.flush(); });
   }
 
+  ackOf(pid) { return this.state.acks?.[pid]?.n || 0; }
+
   flush() {
     const now = Date.now();
     for (const [cid, c] of this.conns) {
       if (!c.pid) continue;
-      const s = project(this.state, c.pid, this.acks[c.pid] || 0);
+      const s = project(this.state, c.pid, this.ackOf(c.pid));
       // Der Chat wird lang: nur mitschicken, wenn sich für diese Person etwas geändert hat (Gegenstück in session.js).
       const log = JSON.stringify(s.log);
       if (c.log === log) delete s.log; else c.log = log;
       this.t.send(cid, { t: 'state', s, now });
     }
-    this.local?.state(project(this.state, this.modPid, this.acks[this.modPid] || 0));
+    this.local?.state(project(this.state, this.modPid, this.ackOf(this.modPid)));
   }
 }
 

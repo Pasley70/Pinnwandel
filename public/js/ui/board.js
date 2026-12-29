@@ -1141,7 +1141,7 @@ export function boardScreen(el, ctx) {
 
   function update(nv) {
     v = nv;
-    for (const [id, p] of pending) if (v.ack >= p.seq || Date.now() - p.at > 8000) pending.delete(id);
+    for (const [id, p] of pending) if (v.ack >= p.seq || (Date.now() - p.at > 8000 && !ctx.waiting(p.seq))) pending.delete(id);
     const f = formatOf(v);
     let refit = false;
     if (f !== fmt) { // Beim Raster auch, wenn das Team Schritte oder Releases ändert: Dann bleibt der Ausschnitt

@@ -58,6 +58,7 @@ export function sealRoom(s) {
   // Sortiert, damit auch die Reihenfolge der Bewertungen nichts verrät.
   s.roti = Object.fromEntries(Object.values(s.roti || {}).sort().map((v, i) => [`r${i}`, v]));
   s.votes = {};
+  delete s.acks;
   if (s.est) {
     Object.assign(s.est, { votes: {}, peek: {}, current: null, revealed: false });
     for (const it of Object.values(s.est.items || {})) { it.owner = null; it.flags = []; if (!s.names) { it.briefBy = {}; for (const n of it.notes || []) n.by = null; } }

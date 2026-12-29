@@ -842,6 +842,11 @@ unten hilft beim Übergeben, solange ihr besprecht. Pinnwandel verschickt nichts
   Was nicht ankommt, kann auch niemand in den DevTools finden.
 - **Live-Signale** (Cursor, Ziehen, Tippen, Reaktionen) laufen flüchtig über den Host.
   Im Fokus anonymisiert: Der Host würfelt je Person und Schritt einen Decknamen, er steht nirgends im Raum.
+- **Verbindungslücken (`js/outbox.js`).** Ein Gast hält jede Nachricht fest, bis der Host ihre Nummer quittiert (`ack`). Nach dem
+  Wiederverbinden schickt er den Rest in derselben Reihenfolge nach. Der Host kennt je Person und Zählung (`sid`) die letzte Nummer
+  und übergeht, was er schon hat. Diese Quittungen stehen mit im gespeicherten Raum, bis er versiegelt wird. Geschriebenes geht immer nach, alles andere nur,
+  wenn Schritt, Item und Schätzrunde noch dieselben sind. Neue Nachricht mit Text? Dann gehört sie in `WRITTEN`.
+  Der Ausgang liegt nur im Arbeitsspeicher: Lädt der Gast während der Lücke neu, ist er weg. Der Browser fragt vorher nach.
 - **Prüfung an der Leitung (`js/safe.js`).** Host und Gast säubern jede Nachricht aus dem Netz, bevor sie jemand benutzt.
   Freier Text darf nur in bekannten Feldern stehen (Liste `TEXT`), die Oberfläche maskiert ihn mit `esc()`. Alles andere
   verliert Zeichen, aus denen HTML oder CSS wird. Ein neues Feld mit freiem Text gehört in die Liste, der Durchlauf prüft das.
@@ -968,6 +973,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/parts.js          Große Nachrichten in Teilen verschicken (PeerJS-Grenze 16.300 Bytes)
   js/agent.js          Schnittstelle für eine KI im Raum: window.pinnwandel (Stand, Warten, Handeln)
   js/rooms.js          Gespeicherte Räume: sichern, Frist, löschen, Ergebnis ohne Zuordnung der Stimmen
+  js/outbox.js         Ausgang eines Gasts: merken, nachschicken, was zu spät kam
   js/safe.js           Prüfung jeder Nachricht aus dem Netz, bei Host und Gast
   js/session.js        Verbindung aus Sicht eines Clients, gespeichertes Ergebnis
   js/practice.js       Proberaum: erfundenes Team, Drehbuch und „Probier mal“

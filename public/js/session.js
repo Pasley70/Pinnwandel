@@ -4,6 +4,7 @@
 import { openClient } from './net.js';
 import { uid } from './util.js';
 import { safeMessage } from './safe.js';
+import { Outbox } from './outbox.js';
 
 // Wiederverbinden mit wachsendem Abstand: 1 s, 2 s, 4 s … bis 60 s, leicht gestreut, nach 30 Minuten Schluss.
 // Jeder Versuch ist eine neue Anmeldung bei der Vermittlung. Die zählt Anmeldungen je IP-Adresse – und in
@@ -60,7 +61,10 @@ export class NetSession extends Emitter {
     Object.assign(this, { mode, code, name, rid, ki, ai: !!ki });
     this.pid = pid || 'p' + uid(8);
     this.secret = secret || uid(16);
+    this.sid = uid(12); // diese Zählung: Nach dem Neuladen beginnt sie von vorn, das muss der Host wissen
     this.seq = 0;
+    this.out = new Outbox();
+    this.ready = false; // verbunden und auf dem neuen Stand. Vorher geht nichts hinaus, sonst käme die Reihenfolge durcheinander
     this.offset = 0;
     this.last = null;
     this.closed = false;
@@ -72,6 +76,7 @@ export class NetSession extends Emitter {
     const t = await openClient(this.mode, this.code, { ...opts, name: this.name });
     if (this.closed) { t.destroy(); throw new Error('closed'); }
     this.t = t;
+    this.ready = false;
     this.lastRx = Date.now();
     t.onData = (m) => this.onData(m);
     t.onClose = () => this.lost();
@@ -97,9 +102,12 @@ export class NetSession extends Emitter {
     return new Promise((res, rej) => {
       this.waiting = { res, rej };
       setTimeout(() => { if (this.waiting) { this.waiting = null; rej(Object.assign(new Error('timeout'), { stage: 'join' })); } }, 8000);
-      t.send({ t: 'join', pid: this.pid, secret: this.secret, name: this.name, rid: this.rid, ki: this.ki });
+      t.send(this.hello());
     });
   }
+
+  /** Anmeldung beim Host, beim ersten Mal und nach jeder Lücke. */
+  hello() { return { t: 'join', pid: this.pid, secret: this.secret, name: this.name, rid: this.rid, ki: this.ki, sid: this.sid }; }
 
   onData(m) {
     m = safeMessage(m); // auch ein Raum kann Böses schicken, nicht nur ein Gast
@@ -116,8 +124,7 @@ export class NetSession extends Emitter {
       case 'state':
         this.offset = m.now - Date.now();
         m.s.log ??= this.last?.log || []; // fehlt, wenn sich am Chat nichts geändert hat
-        this.last = m.s;
-        this.emit('state', m.s);
+        this.settle(m.s);
         break;
       case 'pong': this.offset = m.now - Date.now(); break;
       case 'bye':
@@ -133,20 +140,49 @@ export class NetSession extends Emitter {
     }
   }
 
+  /**
+   * Neuer Stand: Quittiertes abhaken und nach einer Lücke den Rest nachschicken.
+   * ack heißt für die Oberfläche: Bis hierhin ist alles erledigt, angekommen oder überholt.
+   */
+  settle(s) {
+    this.out.settle(s.ack || 0);
+    let lost = [];
+    if (!this.ready) {
+      this.ready = true;
+      const r = this.out.resume(s);
+      lost = r.lost;
+      for (const m of r.again) this.t?.send(m);
+    }
+    lost = [...lost, ...this.out.missing(s)];
+    s.ack = this.out.list.length ? this.out.list[0].m.seq - 1 : this.seq;
+    this.last = s;
+    this.emit('state', s);
+    if (lost.length) this.emit('late', lost);
+  }
+
+  /** Texte, die noch niemand hat. */
+  unsent() { return this.out.texts(); }
+  pending(seq) { return this.out.has(seq); }
+
   // Endgültig vorbei: keine weiteren Versuche. Die letzte Ansicht bleibt stehen (Ergebnis sichern geht noch).
   finish(why) {
     this.over = true;
     this.reconnecting = false;
+    this.ready = false;
     clearInterval(this.hb);
     clearTimeout(this.retryTimer); this.retryTimer = null;
     try { this.t?.destroy(); } catch { /* egal */ }
     this.t = null;
     this.emit('status', why);
+    const lost = this.unsent();
+    this.out = new Outbox();
+    if (lost.length) this.emit('late', lost);
   }
 
   lost() {
     if (this.over || this.closed || this.reconnecting) return;
     this.reconnecting = true;
+    this.ready = false;
     clearInterval(this.hb);
     try { this.t?.destroy(); } catch { /* egal */ }
     this.t = null;
@@ -192,7 +228,9 @@ export class NetSession extends Emitter {
 
   send(m) {
     m.seq = ++this.seq;
-    this.t?.send(m);
+    if (this.over) return m.seq; // Raum zu, da kommt nichts mehr an
+    this.out.add(m, this.last);
+    if (this.ready) this.t?.send(m);
     return m.seq;
   }
 
