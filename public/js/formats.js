@@ -13,10 +13,14 @@
 //              type an einem Feld: Typ, mit dem neue Zettel dort beginnen. Danach hängt er am Zettel.
 //              sign an einem Feld: Zeichen im Kopf (Name aus ICONS).
 //              Ohne zones ist alles offen. Die Moderation darf immer überall hin.
+//              stage: false = beim Besprechen ohne Bühne
+//   grid     – das Team legt die Felder selbst an, Schritt für Schritt (grid.js). zones bleibt dann leer
+//   noun, run – so heißt die Runde, wenn der Name der Rubrik nicht passt („Story Map beenden“, „die Story Map“)
 
 import { STEP_BREAK } from './breaks.js';
 import { stacks } from './stacks.js';
 import { CARD_ORDER } from './cards.js';
+import { gridFormat } from './grid.js';
 
 export const NOTE_W = 176;
 export const NOTE_H = 100;
@@ -113,6 +117,12 @@ const ART = {
     <path d="M42 21l34 34-34 34L8 55z"/><path d="M118 21l34 34-34 34-34-34z"/>
     <path d="M42 30v50M118 30v50" stroke-dasharray="1 5"/>
     <circle cx="80" cy="55" r="3.5" style="fill:var(--accent)" stroke="none"/>`),
+  story: svg('0 0 160 110', `
+    <rect x="12" y="14" width="30" height="20" rx="4" style="fill:var(--accent)" stroke="none" opacity=".8"/><rect x="50" y="14" width="30" height="20" rx="4" style="fill:var(--accent)" stroke="none" opacity=".8"/><rect x="88" y="14" width="30" height="20" rx="4" style="fill:var(--accent)" stroke="none" opacity=".8"/>
+    <path d="M126 24h18M138 18l6 6-6 6"/>
+    <g style="fill:var(--mint-note)" stroke="none"><rect x="12" y="44" width="30" height="18" rx="3"/><rect x="50" y="44" width="30" height="18" rx="3"/><rect x="88" y="44" width="30" height="18" rx="3"/></g>
+    <path d="M8 71h136" stroke-dasharray="1 5"/>
+    <g style="fill:var(--sand-note)" stroke="none"><rect x="12" y="80" width="30" height="18" rx="3"/><rect x="88" y="80" width="30" height="18" rx="3"/></g>`),
   triz: svg('0 0 160 110', `
     <circle cx="72" cy="66" r="27" style="fill:var(--lilac-note)"/>
     <path d="M58 55c3-6 8-9 14-10"/>
@@ -259,9 +269,33 @@ export const FORMATS = {
     art: ART.dd,
     deco: arrow(840, 362),
   },
+
+  // Nach Jeff Patton: erst der ganze Weg in der Breite, dann die Tiefe, dann waagerecht schneiden.
+  story: {
+    id: 'story', kind: 'est', name: 'User Story Mapping', noun: 'Story Map', run: 'die Story Map', fresh: true, level: 2, levelLabel: 'Mittel', minutes: 95,
+    tagline: 'Erst der ganze Weg. Dann, was zuerst kommt.',
+    about: 'Wir legen den Weg der Nutzer:innen von links nach rechts aus und hängen unsere Stories darunter. So werden Lücken sichtbar. Dann schneiden wir waagerecht: Was reicht, damit der ganze Weg einmal funktioniert?',
+    rules: ['Erzähl aus Sicht der Nutzer:innen, nicht aus Sicht der Technik.', 'Oben stehen die großen Schritte, darunter die Stories.', 'Eine Story pro Zettel, das Wichtigste nach oben.', 'Das erste Release geht einmal durch den ganzen Weg.', 'Nach dem Schreiben steht dein Name am Zettel.'],
+    modTips: ['Vorab klären: Wer ist die Person, und was will sie erreichen?', '5 bis 10 große Schritte reichen meist. Epics gehören nach oben.', 'Erst in die Breite, dann in die Tiefe. Details kommen beim Schreiben.', 'Danach schätzen? Lad im Abschluss die Stories als CSV und importier sie in einem neuen Raum.', 'Herkunft: Jeff Patton, „User Story Mapping“ (2014).'],
+    grid: { cols: { one: 'Schritt', many: 'Schritte', first: 'Womit fängt es an?' }, lanes: { one: 'Release', pool: 'Ohne Release' } },
+    acts: { one: 'Nächster Schritt', many: 'Nächste Schritte', yet: 'nächsten Schritte', ours: 'Unsere nächsten Schritte', none: 'Keine nächsten Schritte.', goal: 'mit Namen' },
+    zones: [],
+    steps: [
+      STEP_RULES({ min: 5, cue: ['Für wen ist das, und was will die Person erreichen? Ein Satz.', 'Regeln vorlesen. Fragen klären.'] }),
+      { key: 'path', type: 'discuss', title: 'Weg', min: 15, stage: false, grid: ['cols'], lanes: [], hint: 'Was tut die Person, eins nach dem anderen? Legt gemeinsam die großen Schritte an.', cue: ['Eine Person erzählt, die anderen ergänzen.', 'Nur große Schritte, von Anfang bis Ende. Am besten mit Verb: „Artikel suchen“.', 'Lücke entdeckt? Schritt anlegen und an seinen Platz schieben.'] },
+      { key: 'stories', type: 'write', title: 'Stories', min: 10, focus: true, lanes: ['pool'], hint: 'Was braucht die Person in jedem Schritt? Schreib still. Eine Story pro Zettel.', cue: ['Zu jedem Schritt: Was muss gehen? Was wäre schön?', ...CUE_WRITE] },
+      { key: 'walk', type: 'discuss', title: 'Durchgehen', min: 20, grid: ['cols'], hint: 'Einmal den ganzen Weg entlang. Was fehlt, was ist doppelt?', cue: ['„Bühne starten“: Schritt für Schritt, von links nach rechts.', 'Fragen: Was passiert hier noch? Was geht schief?', 'Gleiches stapeln. Das Wichtigste nach oben.'] },
+      STEP_BREAK(), // Die Karte steht, jetzt wird geschnitten
+      { key: 'slice', type: 'discuss', title: 'Schneiden', min: 20, stage: false, split: true, grid: ['cols', 'lanes'], hint: 'Was reicht, damit der ganze Weg einmal funktioniert? Zieh es nach oben ins erste Release.', cue: ['Pro Schritt: Was ist das Wenige, das reicht?', 'Ein Schritt bleibt leer? Dann bricht der Weg dort ab. Ist das gewollt?', 'Weitere Releases erst, wenn das erste steht.'] },
+      STEP_ACTIONS({ title: 'Nächste Schritte', min: 10, head: 'Was brauchen wir für das erste Release?', hint: 'Offene Fragen, Abhängigkeiten, Zuständige. Klein und konkret.', placeholder: 'Was klären oder tun wir als Nächstes?', cue: ['Was ist noch unklar? Wer klärt es?', 'Wovon hängen wir ab?', 'Jeder nächste Schritt bekommt einen Namen.'] }),
+      STEP_CLOSE({ cue: ['Das erste Release einmal laut erzählen.', 'ROTI: Hat sich die Zeit gelohnt?', 'Ergebnis sichern. Stories als CSV zum Schätzen mitnehmen.'] }),
+    ],
+    art: ART.story,
+    deco: '',
+  },
 };
 
-export const FORMAT_ORDER = ['ssc', 'wwj', 'triz', 'dd'];
+export const FORMAT_ORDER = ['ssc', 'wwj', 'triz', 'dd', 'story'];
 /** Formate einer Rubrik, in der Reihenfolge der Karten. Items-Rubriken haben keine. */
 /** Karte neben den Formaten: Die Moderation gibt die Wahl ans Team. */
 export const TEAM_PICK = {
@@ -272,13 +306,14 @@ export const TEAM_PICK = {
     <circle cx="42" cy="94" r="4"/><circle cx="68" cy="94" r="4"/><circle cx="92" cy="94" r="4"/><circle cx="118" cy="94" r="4"/></svg>`,
 };
 export const formatsOf = (kind) => FORMAT_ORDER.filter((id) => FORMATS[id].kind === kind);
-export const formatOf = (v) => FORMATS[v?.formatId] || null;
+/** Format des Raums. Legt das Team die Felder selbst an, stehen sie hier schon drin. */
+export const formatOf = (v) => { const f = FORMATS[v?.formatId]; return f?.grid ? gridFormat(f, v.grid) : f || null; };
 
 const ACTS = { one: 'Action', many: 'Actions', ours: 'Unsere Actions', none: 'Keine Actions.', goal: 'höchstens 3' };
 /** Wie heißen die Actions in diesem Format? */
 export const actWords = (f) => f?.acts || ACTS;
 
-export const stepOf = (v) => FORMATS[v?.formatId]?.steps[v.stepIdx] || null;
+export const stepOf = (v) => formatOf(v)?.steps[v.stepIdx] || null;
 
 export function zoneAt(fmt, x, y) {
   if (!fmt) return null;
@@ -306,7 +341,7 @@ export const isFrozen = (fmt, step, id) => !!fmt?.derive && zoneIdx(fmt, id) >= 
 // Reihenfolge, in der die Moderation Zettel auf die Bühne holt: Feld für Feld, von oben nach unten.
 // Stapel zählen als ein Eintrag.
 export function stageOrder(v) {
-  const f = FORMATS[v.formatId];
+  const f = formatOf(v);
   if (!f) return [];
   const zi = (z) => { const i = f.zones.findIndex((x) => x.id === z); return i < 0 ? 99 : i; };
   return stacks(v.notes).filter((g) => !g.root.ghost && g.items.some((n) => n.text)).map((g) => g.root)

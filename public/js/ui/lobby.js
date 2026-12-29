@@ -1,8 +1,8 @@
 // Lobby: Wer ist da? Welches Format? Geheime Wahl, gemeinsames Aufdecken.
 // Die Moderation legt ein Format fest oder lässt das Team abstimmen (v.pick). Bei nur einem Format gibt es nichts zu wählen.
 
-import { FORMATS, TEAM_PICK, formatsOf, icon, levelDots } from '../formats.js';
-import { FLOWS, KINDS, KIND_ORDER, kindOf, fixedPick } from '../flows.js';
+import { FORMATS, TEAM_PICK, icon, levelDots } from '../formats.js';
+import { FLOWS, KINDS, KIND_ORDER, kindOf, idsOf, estKind, fixedPick } from '../flows.js';
 import { esc, avatar, copyText } from '../util.js';
 import { toast, aiTagBtn, kickBtn, agentInvite } from './common.js';
 import { howButton, openAbout } from './about.js';
@@ -47,7 +47,7 @@ export function lobbyScreen(el, ctx) {
     else if (b.dataset.start) ctx.send({ t: 'start', f: b.dataset.start });
     else if (b.hasAttribute('data-reveal')) ctx.send({ t: 'reveal' });
     else if (b.hasAttribute('data-revote')) ctx.send({ t: 'revote' });
-    else if (b.dataset.method !== undefined) { const f = b.dataset.method || null; if (formatsOf(v.kind).length > 1 && f !== v.pick && dropVotes(v)) ctx.send({ t: 'pick', f }); }
+    else if (b.dataset.method !== undefined) { const f = b.dataset.method || null; if (idsOf(v.kind).length > 1 && f !== fixedPick(v) && dropVotes(v)) ctx.send(pickMsg(f)); }
     else if (b.dataset.roomKind && b.dataset.roomKind !== v.kind && dropVotes(v)) ctx.send({ t: 'kind', k: b.dataset.roomKind });
   });
 
@@ -55,7 +55,7 @@ export function lobbyScreen(el, ctx) {
   const dropVotes = (v) => !v.votes.count || confirm(`${v.votes.count === 1 ? 'Eine Person hat' : `${v.votes.count} Leute haben`} schon abgestimmt. Wechseln und die Stimmen verwerfen?`);
 
   function cards(v, prev) {
-    const tally = v.votes.tally, ids = formatsOf(v.kind), fixed = fixedPick(v), solo = !!fixed;
+    const tally = v.votes.tally, ids = idsOf(v.kind), fixed = fixedPick(v), solo = !!fixed;
     let winners = [];
     let total = 0;
     if (tally) {
@@ -70,12 +70,13 @@ export function lobbyScreen(el, ctx) {
     const had = box.contains(document.activeElement) ? document.activeElement.dataset.method : undefined;
     box.classList.toggle('mcards', pickable);
     box.classList.toggle('fcards', !pickable);
+    if (!sig.intro && prev?.kind === v.kind) { sig.intro = true; setTimeout(() => showChosen(box)); } // aus der Vorbereitung mit Items: dieselben Karten, ohne Auftritt
     if (!sig.intro) { sig.intro = true; box.classList.add('intro'); setTimeout(() => box.classList.remove('intro'), 1200); }
     box.classList.toggle('revealed', !!tally);
     box.classList.toggle('flip', !!tally && !prev?.votes?.tally);
     box.classList.toggle('solo', solo && !pickable);
     if (pickable) {
-      box.innerHTML = methodCards(ids, { on: fixed, off: (id) => !!v.practice && id !== fixed, team: ids.length > 1, soon: v.practice ? [] : kindOf(v.kind).soon });
+      box.innerHTML = methodCards(ids, { on: fixed, off: (id) => !!v.practice && id !== fixed, team: ids.length > 1 && !estKind(v.kind), soon: v.practice ? [] : kindOf(v.kind).soon });
       if (had !== undefined) box.querySelector(`[data-method="${had}"]`)?.focus({ preventScroll: true });
       return;
     }
@@ -137,9 +138,9 @@ export function lobbyScreen(el, ctx) {
   return {
     update(v, prev) {
       const sw = v.isMod && !v.practice; // Die Moderation sieht die Rubrik im Umschalter, alle anderen lesen sie hier
-      q('.lb-eye').textContent = sw ? 'Vorbereitung' : `Lobby · ${kindOf(v.kind).lobby}`;
+      q('.lb-eye').textContent = sw ? 'Vorbereitung' : `Lobby · ${kindOf(v.kind).lobby || kindOf(v.kind).name}`;
       q('.lobby-title').textContent = v.title;
-      q('.lobby-sub').textContent = fixedPick(v) ? (v.practice ? 'Dein Team kommt dazu. Dann los.' : v.isMod ? `${formatsOf(v.kind).length > 1 ? 'Format wählen, Code teilen' : 'Teile den Code'}. Dann los.` : 'Schön, dass du da bist.') : v.isMod
+      q('.lobby-sub').textContent = fixedPick(v) ? (v.practice ? 'Dein Team kommt dazu. Dann los.' : v.isMod ? `${estKind(v.kind) ? 'Methode wählen, Code teilen' : idsOf(v.kind).length > 1 ? 'Format wählen, Code teilen' : 'Teile den Code'}. Dann los.` : 'Schön, dass du da bist.') : v.isMod
         ? (v.revealed ? 'Das Team hat gewählt. Du entscheidest.' : v.practice ? 'Das Team wählt ein Format.' : 'Format wählen, Code teilen. Dann los.')
         : v.isAi ? 'Das Team wählt ein Format.' : (v.revealed ? 'Das Ergebnis ist da.' : 'Welches Format heute? Wähl eine Karte.');
       cards(v, prev);
@@ -153,6 +154,16 @@ export function lobbyScreen(el, ctx) {
 }
 
 /* ---------- Teile, die auch die Vorbereitung beim Schätzen nutzt ---------- */
+
+/** Karte gewählt: Formate laufen auf dem Board (pick), Methoden mit Items (e:cfg). Danach wechselt die Ansicht von selbst. */
+export const pickMsg = (id) => (!id || FORMATS[id] ? { t: 'pick', f: id } : { t: 'e:cfg', method: id });
+
+/** Die Ansicht wurde beim Wählen getauscht: Die gewählte Karte behält Fokus und bleibt im Blick. */
+export function showChosen(box) {
+  const c = box.querySelector('.mcard.chosen');
+  c?.focus({ preventScroll: true });
+  c?.scrollIntoView({ block: 'center' });
+}
 
 /** Umschalter zwischen den Rubriken (nur Moderation, nur in der Lobby). */
 export const kindSwitch = (kind) => `<div class="seg kind-sw" role="group" aria-label="Was machen wir?">${KIND_ORDER.map((id) =>

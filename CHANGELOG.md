@@ -5,6 +5,18 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Neu
+- **User Story Mapping:** Eine Methode in „Planen“. Das Team legt den Weg der Nutzer:innen als Schritte an, hängt Stories darunter und
+  schneidet dann das erste Release. Schritte und Releases legt das Team selbst an, benennt und verschiebt sie.
+  Der Export enthält die Story Map als Tabelle. Die Stories gibt es auch als CSV, zum Schätzen in einem neuen Raum.
+- **Vorgemerkt:** Value Stream Identification in „Ausrichten“ und Value Stream Mapping in „Reflektieren“ stehen gestrichelt mit „folgt“ dabei.
+
+### Geändert
+- Intern: Ob eine Runde auf dem Board läuft oder Item für Item, hängt jetzt an der Methode statt an der Rubrik.
+
+### Behoben
+- Im Abschluss stand ohne Actions ein Platzhalter aus dem Code statt des Hinweistexts.
+
 ## [0.21.0] – 2026-12-29
 
 Mit der Aufwand-Nutzen-Matrix sieht das Team in rund einer halben Stunde, was sich zuerst lohnt.

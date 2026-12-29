@@ -1,5 +1,5 @@
 // Automatischer Durchlauf: Im Proberaum (public/js/practice.js) wird eine Retro (Start, Stop, Continue) und eine
-// Schätzung (Planning Poker, Aufwand-Nutzen-Matrix, WSJF, Übergabe), dazu ein Double Diamond (mit und ohne erfundenes Team), von Anfang bis Ende durchgespielt, ohne Browser. Braucht Node ab Version 20, sonst nichts.
+// Schätzung (Planning Poker, Aufwand-Nutzen-Matrix, WSJF, Übergabe), dazu ein Double Diamond (mit und ohne erfundenes Team) und eine Story Map, von Anfang bis Ende durchgespielt, ohne Browser. Braucht Node ab Version 20, sonst nichts.
 //
 //   node tools/durchlauf.mjs                 prüft public/js
 //   node tools/durchlauf.mjs --js <ordner>   prüft einen anderen Ordner, z. B. eine absichtlich kaputte Kopie
@@ -114,8 +114,11 @@ const { estReady } = await mod('ui/estparts.js');
 const { parseCsv, analyze, readList } = await mod('importer.js');
 const { sampleCsv } = await mod('sample.js');
 const { handoverMarkdown, estMarkdown, estHtml, estCsv } = await mod('export-est.js');
-const { toMarkdown, toHtml, fileName } = await mod('export.js');
+const { toMarkdown, toHtml, toCsv, fileName } = await mod('export.js');
 const { addBreaks, itemPlan, restDue } = await mod('breaks.js');
+const { formatOf, stageOrder } = await mod('formats.js');
+const { computeLayout } = await mod('layout.js');
+const { gridStatus, gridReady } = await mod('grid.js');
 const { sourceUrl, isLoose } = await mod('cards.js');
 const { briefText, parseReturn, drift } = await mod('briefing.js');
 const { sealRoom, loadHosted, forgetHosted } = await mod('rooms.js');
@@ -1469,7 +1472,7 @@ async function doubleDiamond() {
     await schritt('Rubriken: Reihenfolge, Methoden, Skalen mit Namen', async () => {
       gleich(KIND_ORDER.map((k) => [KINDS[k].name, ...idsOf(k).map((id) => FLOWS[id].name)]), [
         ['Entdecken', 'Double Diamond'], ['Ausrichten', 'Wert-Check', 'Agenten-Übergabe'],
-        ['Planen', 'Planning Poker', 'Bucket System', 'Aufwand-Nutzen-Matrix', 'WSJF', 'Reife-Check'],
+        ['Planen', 'Planning Poker', 'Bucket System', 'Aufwand-Nutzen-Matrix', 'WSJF', 'Reife-Check', 'User Story Mapping'],
         ['Reflektieren', 'Start, Stop, Continue', 'Was, warum, und jetzt?', 'TRIZ'],
       ], 'Rubriken');
       ok(KIND_ORDER.every((k) => KINDS[k].claim), 'Rubrik ohne Zeile darunter');
@@ -1879,12 +1882,12 @@ async function pausen() {
         });
         for (const i of at) {
           ok(f.steps[i].min >= 10 && f.steps[i].min <= 15, `${f.name}: Pause ${f.steps[i].min} min`);
-          ok(f.steps[i - 1].type === 'discuss' && f.steps[i + 1].type === 'write', `${f.name}: Pause mitten im Abschnitt`);
+          ok(f.steps[i - 1].type === 'discuss' && (f.steps[i + 1].type === 'write' || f.steps[i + 1].split), `${f.name}: Pause mitten im Abschnitt`);
         }
         if (at.length) mit.push([f.id, ...at.map((i) => f.steps[i - 1].key)]);
       }
-      gleich(mit, [['dd', 'agree']], 'Abläufe mit Pause');
-      return 'nur Double Diamond, zwischen den Diamanten';
+      gleich(mit, [['dd', 'agree'], ['story', 'walk']], 'Abläufe mit Pause');
+      return 'Double Diamond zwischen den Diamanten, Story Map vor dem Schneiden';
     });
     await schritt('Pro Item: Pause wird fällig, Timer und Item bleiben', async () => {
       await send({ t: 'e:add', items: Array.from({ length: 24 }, (_, i) => ({ title: `Item ${i + 1}` })) });
@@ -1928,6 +1931,146 @@ async function pausen() {
   }
 }
 
+/** User Story Mapping: Das Team legt die Felder selbst an. Ein echter Raum mit zwei Leuten und einer KI. */
+async function storyMap() {
+  const line = () => ({ send() {}, close() {}, destroy() {} });
+  let h = new Host({ code: 'MAP-TEST', title: 'Neuer Shop', modName: 'Moderation', kind: 'est', transport: line() });
+  const mod = h.modPid, als = async (pid, m) => { h.receive(pid, m); await settle(); }, send = (m) => als(mod, m);
+  const gehe = (key) => send({ t: 'goto', i: FLOWS.story.steps.findIndex((x) => x.key === key) });
+  const sicht = (pid = mod) => project(h.state, pid, 0), namen = () => h.state.grid.cols.map((c) => c.label);
+  const rein = async (cid, m) => { h.onData(cid, { t: 'join', secret: `geheim-${cid}`, ...m }); await settle(); };
+  const raster = (pid, m) => als(pid, { t: 'grid', what: 'cols', ...m });
+  const feld = (id) => formatOf(sicht()).zones.find((z) => z.id === id);
+  const neu = (pid, id, zone, text, y = 60) => { const z = feld(zone); return als(pid, { t: 'note:add', id, x: z.x + 20, y: z.y + y, zone, az: zone, text }); };
+  try {
+    await schritt('Vorbereitung: Ablauf hängt an der Methode, hin und zurück', async () => {
+      await rein('g1', { pid: 'anna1', name: 'Anna' });
+      await rein('g2', { pid: 'bert1', name: 'Bert' });
+      gleich([sicht().est?.method, sicht().pick], ['poker', null], 'Neuer Raum in Planen');
+      await als('anna1', { t: 'pick', f: 'story' });
+      for (const f of ['ssc', 'poker']) await send({ t: 'pick', f });
+      gleich(sicht().pick, null, 'Festlegen durch Teilnehmende oder mit fremder Methode');
+      await send({ t: 'pick', f: 'story' });
+      gleich([sicht().pick, sicht().est], ['story', null], 'Story Map gewählt');
+      await als('anna1', { t: 'vote', f: 'story' });
+      gleich(h.state.votes, {}, 'Abstimmen in Planen');
+      await send({ t: 'e:cfg', method: 'bucket' });
+      gleich([sicht().pick, sicht().est.method], [null, 'bucket'], 'Zurück zu einer Methode mit Items');
+      await send({ t: 'pick', f: 'story' });
+      await send({ t: 'start', f: 'story' });
+      gleich([h.state.phase, h.state.formatId, h.state.grid.cols.length, h.state.grid.lanes.length], ['retro', 'story', 1, 1], 'Start');
+      await send({ t: 'e:add', items: [{ title: 'Fremd' }] });
+      gleich(Object.keys(h.state.est.items).length, 0, 'Items während der Story Map');
+      await send({ t: 'agent' });
+      await rein('g3', { pid: 'robo1', name: 'Robo', ki: h.state.people[mod].ticket });
+      return 'Story Map, 2 Leute, 1 KI';
+    });
+    await schritt('Weg: alle legen Schritte an, benennen und schieben, die KI nicht', async () => {
+      const erster = h.state.grid.cols[0].id;
+      await raster('anna1', { do: 'name', id: erster, label: 'Zu früh' });
+      gleich(namen(), [''], 'Schritt benennen im Regeln-Schritt');
+      await gehe('path');
+      await raster('anna1', { do: 'name', id: erster, label: '  Artikel   suchen ' });
+      await raster('bert1', { do: 'add', id: 'zahlen', label: 'Bezahlen' });
+      await raster('anna1', { do: 'add', id: 'korb', label: 'In den Korb legen' });
+      await raster('anna1', { do: 'add', id: 'korb', label: 'Doppelt' });
+      await raster('robo1', { do: 'add', id: 'robo', label: 'Von der KI' });
+      await raster('bert1', { do: 'add', id: 'böse"id', label: 'x' });
+      await raster('bert1', { do: 'add', what: 'lanes', id: 'frueh', label: 'Zu früh' });
+      await raster('bert1', { do: 'add', what: '__proto__', id: 'abc' });
+      gleich([namen(), h.state.grid.lanes.length], [['Artikel suchen', 'Bezahlen', 'In den Korb legen'], 1], 'Schritte');
+      await raster('bert1', { do: 'move', id: 'korb', d: -1 });
+      await raster('bert1', { do: 'move', id: erster, d: -1 });
+      gleich(namen(), ['Artikel suchen', 'In den Korb legen', 'Bezahlen'], 'Nach dem Schieben');
+      await neu('anna1', 'fruehzettel', 'korb-pool', 'Noch nicht');
+      ok(!h.state.notes.fruehzettel, 'Zettel, bevor der Weg steht');
+      const v = sicht(), f = formatOf(v), st = f.steps[v.stepIdx];
+      gleich([gridStatus(v, f, st), gridReady(v, f, st)], ['3 Schritte', true], 'Regie');
+      return namen().join(' → ');
+    });
+    const suchen = h.state.grid.cols[0].id;
+    await schritt('Stories: still, nur unter den Schritten, Raster bleibt fest', async () => {
+      await gehe('stories');
+      await neu('anna1', 'annasuche1', `${suchen}-pool`, 'Nach Namen suchen');
+      await neu('bert1', 'bertfilter', `${suchen}-pool`, 'Nach Farbe filtern', 180);
+      await neu('bert1', 'bertkarte1', 'zahlen-pool', 'Mit Karte zahlen');
+      const g = sicht('anna1').notes.find((n) => n.id === 'bertkarte1');
+      gleich([g.ghost, 'text' in g], [true, false], 'Berts Story für Anna');
+      await advance(6000);
+      await raster('anna1', { do: 'add', id: 'spaet', label: 'Versand' });
+      await raster('anna1', { do: 'name', id: 'korb', label: 'Anders' });
+      gleich(namen().length + namen()[1], '3In den Korb legen', 'Teilnehmende ändern den Weg beim stillen Schreiben');
+      return '3 Stories';
+    });
+    await schritt('Durchgehen: Bühne folgt dem Weg, Zettel wandern mit ihrem Schritt', async () => {
+      await gehe('walk');
+      gleich(stageOrder(sicht()).map((n) => n.id), ['annasuche1', 'bertfilter', 'bertkarte1'], 'Reihenfolge auf der Bühne');
+      const n = h.state.notes.bertkarte1, ab = () => n.x - feld('zahlen-pool').x, vorher = ab(), x = n.x;
+      await raster('anna1', { do: 'move', id: 'zahlen', d: -1 });
+      ok(ab() === vorher && n.x !== x, 'Zettel bleibt beim Schieben zurück');
+      await raster('anna1', { do: 'move', id: 'zahlen', d: 1 });
+      gleich([ab(), n.x], [vorher, x], 'Zurückgeschoben');
+      await raster('anna1', { do: 'del', id: 'zahlen' });
+      gleich(namen().length, 3, 'Schritt mit Zetteln gelöscht');
+      await raster('anna1', { do: 'add', id: 'leer', label: 'Leer' });
+      await raster('anna1', { do: 'del', id: 'leer' });
+      gleich(namen().length, 3, 'Leerer Schritt nicht gelöscht');
+      return 'links nach rechts';
+    });
+    await schritt('Schneiden: erstes Release entsteht, Lücken stehen in der Regie', async () => {
+      await gehe('slice');
+      const r1 = h.state.grid.lanes[0].id;
+      gleich(h.state.grid.lanes.map((l) => l.label), ['Release 1', ''], 'Bahnen');
+      ok(h.state.notes.annasuche1.y > feld(`${suchen}-pool`).y, 'Zettel nicht mit ihrer Bahn gewandert');
+      const hoch = (pid, id, c) => { const z = feld(`${c}-${r1}`); return als(pid, { t: 'note:move', id, x: z.x + 20, y: z.y + 60, az: z.id }); };
+      await hoch('bert1', 'annasuche1', suchen);
+      const v = sicht(), f = formatOf(v), st = f.steps[v.stepIdx];
+      gleich([gridStatus(v, f, st), gridReady(v, f, st)], ['Release 1: 1 Story · 2 Schritte noch ohne', false], 'Regie');
+      await hoch('anna1', 'bertkarte1', 'zahlen');
+      await raster('anna1', { do: 'add', what: 'lanes', id: 'zwei' });
+      await raster('anna1', { do: 'name', what: 'lanes', id: 'pool', label: 'Müll' });
+      await raster('anna1', { do: 'del', what: 'lanes', id: 'pool' });
+      gleich(h.state.grid.lanes.map((l) => l.label), ['Release 1', 'Release 2', ''], 'Zweites Release über „Ohne Release“');
+      await gehe('walk'); await gehe('slice');
+      gleich(h.state.grid.lanes.length, 3, 'Releases nach einem Rücksprung');
+      return 'Release 1 und 2';
+    });
+    await schritt('Layout: Spalten gleich breit, Zeilen gleich hoch, hin und zurück', async () => {
+      const f = formatOf(sicht()), z = f.zones, roots = [{ id: 'a', x: z[0].x + 150, y: z[0].y + 60, az: z[0].id }, { id: 'b', x: z[4].x + 20, y: z[4].y + 60, az: z[4].id }];
+      const l = computeLayout(f, roots, (id) => (id === 'b' ? 500 : 100));
+      const maß = (k, w) => new Set(z.map((x, i) => `${x[k]}:${l.rects[i][w]}`)).size;
+      gleich([maß('col', 'w'), maß('row', 'h'), l.rects[0].w > l.rects[3].w, l.rects[1].h > l.rects[0].h], [3, 3, true, true], 'Maße');
+      ok(l.rects.every((a, i) => l.rects.every((b, j) => i === j || a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y)), 'Felder überlappen');
+      for (const n of roots) { const w = l.toWorld(n); gleich(l.toBase(w.x, w.y, n.az), { x: n.x, y: n.y }, 'Hin und zurück'); }
+      return `${z.length} Felder`;
+    });
+    await schritt('Neu geladen: Karte steht noch', async () => {
+      h.suspend();
+      h = new Host({ code: 'MAP-TEST', restore: loadHosted('MAP-TEST'), transport: line() });
+      gleich([h.state.formatId, namen().length, h.state.grid.lanes.length, h.step().key, Object.keys(h.state.notes).length], ['story', 3, 3, 'slice', 3], 'Nach dem Laden');
+      return '3 Schritte, 2 Releases';
+    });
+    await schritt('Ergebnis: Tabelle, CSV passt in den Import', async () => {
+      await gehe('close');
+      await send({ t: 'end' });
+      const v = sicht(), md = toMarkdown(v), html = toHtml(v), rows = parseCsv(toCsv(v).replace(/^\uFEFF/, ''));
+      ok(md.includes('### Release 1\n\n- **Artikel suchen**\n  - Nach Namen suchen (Anna)') && !md.includes('Alle Zettel'), 'Markdown');
+      ok(html.includes('<th>Bezahlen</th>') && html.includes('<li>Mit Karte zahlen (Bert)</li>'), 'HTML');
+      gleich(fileName(v), 'story-map-2026-01-05-neuer-shop.md', 'Dateiname');
+      gleich(rows.slice(0, 2), [['Titel', 'Typ', 'Übergeordnet', 'Release', 'Beschreibung'], ['Nach Namen suchen', 'Story', 'Artikel suchen', 'Release 1', '']], 'CSV');
+      const { map } = analyze(rows);
+      gleich([map.title, map.type, map.parent, map.desc], [0, 1, 2, 4], 'Spalten im Import');
+      return `${rows.length - 1} Stories`;
+    });
+  } catch (e) {
+    if (!(e instanceof Abbruch)) throw e;
+  } finally {
+    h.destroy();
+    forgetHosted('MAP-TEST');
+    clock.q.clear();
+  }
+}
+
 const LAEUFE = [
   ['Retro · Start, Stop, Continue', () => retro()],
   ['Entdecken · Double Diamond, mit Rücksprung', () => doubleDiamond()],
@@ -1940,6 +2083,7 @@ const LAEUFE = [
   ['Schätzen · WSJF · mehrere Teams, einfache Skala', () => wsjf({ skala: 'simple' })],
   ['Schätzen · WSJF · eigener Export', () => wsjfEigene()],
   ['Schätzen · Aufwand-Nutzen-Matrix', () => matrix()],
+  ['Planen · User Story Mapping', () => storyMap()],
   ['Ausrichten · Übergabe · Leitplanken, Steckbrief, Stufen 0–4 mit Einbahnstraße', () => uebergabe()],
   ['Ausrichten · Wert-Check · Belege 0–4, Wette, Lassen', () => wertcheck()],
   ['Pausen · feste Abläufe und pro Item', () => pausen()],

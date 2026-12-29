@@ -11,16 +11,16 @@ Ein neuer Raum startet mit **Reflektieren**, also als Retro. In der Lobby wählt
 | Rubrik | Worum es geht | Methoden |
 |---|---|---|
 | **Entdecken** | Probleme verstehen, Lösungen entwickeln | Double Diamond (Beta) · *Discovery Sprint, AI Hackathon folgen* |
-| **Ausrichten** | Wert erkennen, Entscheidungen treffen | Wert-Check · Agenten-Übergabe |
-| **Planen** | Aufwand schätzen, Arbeit priorisieren | Planning Poker · Bucket System · Aufwand-Nutzen-Matrix · WSJF · Reife-Check · *User Story Mapping folgt* |
-| **Reflektieren** | Zurückschauen und besser werden | Start, Stop, Continue · Was, warum, und jetzt? · TRIZ |
+| **Ausrichten** | Wert erkennen, Entscheidungen treffen | Wert-Check · Agenten-Übergabe · *Value Stream Identification folgt* |
+| **Planen** | Aufwand schätzen, Arbeit priorisieren | Planning Poker · Bucket System · Aufwand-Nutzen-Matrix · WSJF · Reife-Check · User Story Mapping |
+| **Reflektieren** | Zurückschauen und besser werden | Start, Stop, Continue · Was, warum, und jetzt? · TRIZ · *Value Stream Mapping folgt* |
 
 Die Auswahl steht unter dem Raumnamen, nur für die Moderation. Was noch folgt, ist gestrichelt und nicht wählbar (`soon` an der Rubrik).
-Die Runden heißen weiter „Schätzung“ und „Retro“, auch in Dateinamen (`noun`).
+Die Runden heißen weiter „Schätzung“ und „Retro“, auch in Dateinamen (`noun`). Ein Format kann einen eigenen Namen haben, wie „Story Map“.
 
 Überall gilt: Karte wählen, einstellen, starten. Bei der Retro ist „Team wählt selbst“ vorausgewählt. Die Rubriken stehen an einer Stelle: `KINDS` in
-`public/js/flows.js`. Welche Methode wohin gehört, sagt `kind` am Eintrag in `METHODS` oder `FORMATS`. Die Ablaufart
-(`flow`) sagt, ob die Rubrik auf dem Board läuft oder Item für Item am Tisch.
+`public/js/flows.js`. Welche Methode wohin gehört, sagt `kind` am Eintrag in `METHODS` oder `FORMATS`. Ob eine
+Runde auf dem Board läuft oder mit Items am Tisch, hängt an der Methode (`isEst`). Die Rubrik (`flow`) gibt nur den Standard vor.
 
 Der Name steht an einer Stelle: `APP_NAME` in `public/js/config.js`, der Kurzname für interne Kennungen
 (Peer-ID, `localStorage`) daneben als `NS`. Browser-Daten unter den früheren Namen (`retromat:…`,
@@ -99,6 +99,7 @@ danach noch ein größerer Teil folgt. Sie dauert 10 bis 15 Minuten und steckt i
 
 - **Double Diamond:** 15 Minuten zwischen den beiden Diamanten, also nach „Einigen“ und vor „Ideen“. Die Pause ist ein eigener
   Schritt mit Tasse im Ablauf. Alle sehen, bis wann sie geht und was danach kommt. „Weiter“ geht jederzeit, auch sofort.
+- **User Story Mapping:** 10 Minuten nach „Durchgehen“ und vor „Schneiden“, ebenfalls als eigener Schritt.
 - **Pro Item** (Planning Poker, Reife-Check, Wert-Check, Übergabe): Die Dauer hängt an der Zahl der Items. Nach etwa 50 Minuten
   (Items × Timebox) wird „Zeit für eine Pause“ in der Regie hell, wenn noch mindestens 20 Minuten übrig sind. Bei 3 Minuten pro
   Item ist das ab 24 Items so. Dann steht die Dauer samt Pause schon in der Vorbereitung. „Pause einlegen“ geht immer.
@@ -267,9 +268,9 @@ In der Ansicht einer KI gibt es `window.pinnwandel` (`js/agent.js`). Menschen un
 
 ## Planen
 
-Fünf Methoden. Post-its spielen hier kaum eine Rolle – dafür gibt es eigene Module:
+Sechs Methoden. Fünf davon arbeiten mit Items und haben eigene Module, [User Story Mapping](#user-story-mapping) läuft auf dem Board. Die Module:
 Kartentisch (Poker), Eimer-Board (Bucket/Matrix/WSJF), Rangliste (Matrix/WSJF) und Reife-Checkliste (DoR).
-Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für die Rubrik [Ausrichten](#ausrichten).
+Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten für die fünf Methoden mit Items und genauso für die Rubrik [Ausrichten](#ausrichten).
 
 | | Methode | Für | Tempo | Schritte |
 |---|---|---|---|---|
@@ -278,6 +279,7 @@ Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für 
 | ●●○ | **Aufwand-Nutzen-Matrix** (Value vs. Effort) | Epics, Features | ≈ 20–40 min | Regeln · Nutzen · Aufwand · Matrix · Abschluss |
 | ●●● | **WSJF** (Weighted Shortest Job First) | Epics, Features, Enabler | ≈ 45–90 min | Regeln · Nutzen · Zeitkritikalität · Risikoabbau & Chancen · Jobgröße · Rangfolge · Abschluss |
 | ●○○ | **Reife-Check** (Definition of Ready) | Stories & Epics | ≈ 3 min pro Item | Regeln · Prüfen (pro Item) · Abschluss |
+| ●●○ | **User Story Mapping** | ein Vorhaben | ≈ 95 min | Regeln · Weg · Stories · Durchgehen · Pause · Schneiden · Nächste Schritte · Abschluss |
 
 - **Planning Poker:** Item vorstellen, alle wählen geheim eine Karte, gemeinsam aufdecken.
   Ergebnis: Spanne, Verteilung, Urteil (einig / nah beieinander / auseinander / keine Zahl) und ein
@@ -365,6 +367,36 @@ Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für 
 
 Reife und Notizen gibt es bei **jeder** Methode: Reiter „Reife“ und „Notizen“ am Item. Bei Übergabe und Wert-Check
 kommt ein Reiter dazu: „Steckbrief“ bzw. „Wette“.
+
+### User Story Mapping
+
+Nach Jeff Patton („User Story Mapping“, 2014). Das Team legt den Weg der Nutzer:innen von links nach rechts und hängt die Stories darunter.
+So werden Zusammenhänge und Lücken sichtbar. Dann schneidet es waagerecht: Was reicht, damit der ganze Weg einmal funktioniert?
+
+| Schritt | Minuten | Was passiert |
+|---|---|---|
+| **Regeln** | 5 | Für wen ist das, und was will die Person erreichen? |
+| **Weg** | 15 | Gemeinsam die großen Schritte anlegen. Noch keine Zettel. |
+| **Stories** | 10 | Still schreiben, eine Story pro Zettel, unter den passenden Schritt. |
+| **Durchgehen** | 20 | Schritt für Schritt besprechen, Gleiches stapeln, Lücken füllen. |
+| *Pause* | 10 | |
+| **Schneiden** | 20 | „Release 1“ entsteht über den Stories. Was hineingehört, zieht das Team nach oben. |
+| **Nächste Schritte** | 10 | Offene Fragen, Abhängigkeiten, Zuständige. Die Stories aus dem ersten Release stehen oben. |
+| **Abschluss** | 5 | ROTI und Export |
+
+- **Schritte** („+ Schritt“) sind die Spalten. Epics gehören hier nach oben. Höchstens 20.
+- **Releases** („+ Release“) sind die Bahnen, das erste liegt oben. Ganz unten bleibt immer „Ohne Release“. Höchstens 7.
+- **Ändern** dürfen alle: Schritte in „Weg“, „Durchgehen“ und „Schneiden“, Releases in „Schneiden“. Die Moderation
+  darf es auch beim stillen Schreiben. Eine KI im Raum darf es nicht.
+- **Verschieben:** Die Pfeile am Schritt tauschen ihn mit dem Nachbarn. Seine Zettel wandern mit.
+- **Löschen** geht nur, wenn nichts mehr darunter liegt. So geht kein Zettel verloren.
+- Schritte und Releases sind gemeinsame Überschriften und tragen keinen Namen. Die Zettel tragen ihn wie überall.
+- Abgestimmt wird nicht. Ob im ersten Release ein Schritt leer bleibt, steht in der Regie, nicht auf dem Board.
+- **Export:** die Story Map als Tabelle (Markdown, HTML, Confluence) und die Stories als CSV mit Titel, Typ, Schritt, Release und Beschreibung.
+- **Danach schätzen:** Das CSV in einem neuen Raum unter „Planen“ laden. Jede Story wird ein Item.
+
+**Technik:** Der Raum hält nur Namen und Reihenfolge (`grid` mit `cols` und `lanes`). Die Felder rechnet `gridFormat` in `js/grid.js` daraus.
+Ein Format bekommt ein Raster mit `grid`, am Schritt steht, was offen ist (`grid`, `lanes`, `split`).
 
 ### #NoEstimates
 
@@ -937,16 +969,18 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/practice.js       Proberaum: erfundenes Team, Drehbuch und „Probier mal“
   js/sample.js         Beispiel-Export im Jira-Format, für Download und „WSJF üben“
   js/net.js            PeerJS + „Nur in diesem Browser“, Etappen und Fristen beim Verbinden, STUN/TURN
-  js/formats.js        Formate für das Board (Retro, Double Diamond), Felder, Icons, Illustrationen
+  js/formats.js        Formate für das Board (Retro, Double Diamond, User Story Mapping), Felder, Icons, Illustrationen
+  js/grid.js           Raster: Schritte und Releases, die das Team selbst anlegt (User Story Mapping)
   js/estimate.js       Schätz-Methoden, Skalen, Poker-Auswertung, Spalten und Rangfolge (WSJF, Matrix)
   js/breaks.js         Pausen: Schritt, Plan pro Item, alte Räume umrechnen
   js/flows.js          Rubriken (KINDS), Formate und Methoden unter einem Dach
   js/dor.js            DoR lesen (MD/TXT/JSON), Reifegrad berechnen, Vorlage für Agenten
   js/importer.js       Jira-Import: CSV, XLSX, Jira-„Excel“, Einfügen, Spalten erkennen
   js/layout.js         Wachsende Felder: Größen, Verschiebung, Umrechnung Grundraster ↔ Board
-  js/export.js         Ergebnis vom Board (Retro, Entdecken) als Markdown, HTML (Confluence) und HTML-Datei
+  js/export.js         Ergebnis vom Board (Retro, Entdecken, Story Map) als Markdown, HTML (Confluence), HTML-Datei, Stories als CSV
   js/export-est.js     Schätz-Ergebnis als Markdown, HTML, HTML-Datei, CSV
   js/ui/*.js           Startseite, Lobby, Board, Actions, Abschluss, Raum-Rahmen
+  js/ui/gridheads.js   Köpfe am Raster: anlegen, benennen, schieben, löschen
   js/ui/cards.js       Karten-Fenster und Auftrag-Fenster auf dem Board
   js/ui/pause.js       Pause: Uhrzeit und was danach kommt
   js/ui/chat.js        Chat in der Seitenleiste, Sprung zur Stelle
@@ -1072,24 +1106,19 @@ Vorgemerkt (Methoden):
 - **Aufwand-Nutzen-Matrix: Story Points statt Aufwand schätzen.** Bringt der Import Story Points mit, könnte die Spalte Aufwand
   entfallen. Bewusst noch nicht gebaut: Die Schritte einer Methode stehen fest, und Werte wie 13 passen nicht auf fünf
   Stufen. Nur mit Anlass aus der Nutzung.
-- **User Story Mapping** (nach Jeff Patton, in „Planen“ schon als „folgt“ zu sehen). Oben steht der Prozess aus Sicht
-  der Nutzer:innen, Schritt für Schritt: das Rückgrat („Backbone“). Seine Spalten legt das Team selbst fest. Darunter
-  hängen die Stories, das Wichtigste oben. So werden Zusammenhänge, Abhängigkeiten und Lücken sichtbar.
-  - Wie bei Patton: Das Rückgrat trägt die großen Schritte, dort stecken auch die Epics. Eine waagerechte Bahn ist ein
-    Release. Die oberste enthält das Wenige, mit dem der ganze Weg einmal funktioniert.
-  - Verworfen: eine Bahn pro Epic. Dann zeigt die Höhe nicht mehr, was zuerst kommt.
-  - Gehört zu „Planen“, weil die Bahnen Releases sind. Der Weg der Nutzer:innen darüber ist auch Entdecken.
-  - Vorher nötig: Die Ablaufart (`flow`) hängt heute an der Rubrik, und „Planen“ läuft mit Items. Die Story Map ist
-    ein Board. Die Ablaufart muss also an die Methode wandern.
-  - Vorher nötig: Felder, die das Team im Raum anlegt, benennt und verschiebt. Heute stehen sie fest im Format.
-  - Aufwand noch nicht geschätzt.
+- **Value Stream Identification** (in „Ausrichten“ als „folgt“ zu sehen). Welche Wertströme haben wir, für wen, und wer
+  arbeitet daran mit? Das klärt, woran sich Teams ausrichten. Aufwand noch nicht geschätzt.
+- **Value Stream Mapping** (in „Reflektieren“ als „folgt“ zu sehen). Wie läuft Arbeit heute von der Idee bis zur
+  Nutzung, und wo liegt sie herum? Das Team schaut auf den eigenen Ablauf und leitet Verbesserungen ab.
+  - Die Schritte von links nach rechts gibt es schon: `grid.js` aus dem User Story Mapping.
+  - Vorher nötig: Zeiten je Schritt (Arbeit und Warten) und ihre Summe. Aufwand noch nicht geschätzt.
 
 Vorgemerkt (Methoden filtern):
 
 - **Eine Methode in mehreren Rubriken**, die Reiter oben werden zum Filter über alle Methoden, dazu „Alle“. Erster echter
   Fall wäre die Story Map (Planen und Entdecken).
 - Vorher nötig: `kind` an der Methode wird eine Liste. Ablaufart, Name der Runde und die Auswahl bei „Team wählt selbst“
-  hängen dann nicht mehr an der Rubrik.
+  hängen dann nicht mehr an der Rubrik. Für die Ablaufart ist das seit dem User Story Mapping so.
 - Zwischenschritt: Dieselbe Karte steht in zwei Reitern. Den Filter erst bauen, wenn man in den Reitern suchen muss.
 
 Vorgemerkt (Methoden verketten):
@@ -1097,7 +1126,7 @@ Vorgemerkt (Methoden verketten):
 - **Von Raum zu Raum:** Das Ergebnis einer Methode wird zum Anfang der nächsten. Beispiel: Raum A sammelt Stories mit User
   Story Mapping, Raum B schätzt sie mit Planning Poker.
 - **Ohne neue Mechanik:** Stories in Raum A exportieren, in Raum B importieren. Die Vorbereitung nimmt heute schon CSV und
-  eine eingefügte Liste, ein Item pro Zeile. Nötig wäre nur ein passender Export der Story Map.
+  eine eingefügte Liste, ein Item pro Zeile. Die Story Map exportiert ihre Stories dafür als CSV.
 - **Als Idee, mit Mechanik:** Die Kette merkt sich, woher etwas kommt. An der Story stünde dann, aus welchem Raum und
   welchem Schritt sie stammt und was dort besprochen wurde. So entsteht mit der Zeit ein Kontext. Offen ist, wo er
   liegt: Räume verfallen nach 7 Tagen, und es gibt keinen Server. Naheliegend ist eine Datei, die das Team selbst behält.

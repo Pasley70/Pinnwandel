@@ -1,5 +1,6 @@
 // Actions ableiten: links die Top-Themen (nach Punkten), rechts konkrete Schritte mit Namen und Termin.
 
+import { laneName } from '../grid.js';
 import { formatOf, actWords, zoneOf, icon } from '../formats.js';
 import { stacks, stackText } from '../stacks.js';
 import { esc, field } from '../util.js';
@@ -17,7 +18,7 @@ export function actionsScreen(el, ctx) {
     </header>
     <div class="acts-grid">
       <section class="panel topics">
-        <div class="panel-head"><h2>Top-Themen</h2><span class="muted">nach Punkten</span></div>
+        <div class="panel-head"><h2 class="t-head"></h2><span class="muted t-sort"></span></div>
         <ol class="topic-list"></ol>
         <button class="link more" hidden></button>
       </section>
@@ -86,6 +87,11 @@ export function actionsScreen(el, ctx) {
     const all = gs.filter((g) => !g.root.ghost && g.items.some((n) => n.text) && (!voteStep?.voteZones || voteStep.voteZones.includes(g.root.zone)));
     const voted = all.filter((g) => g.root.dots > 0).sort((a, b) => b.root.dots - a.root.dots);
     const rest = all.filter((g) => !(g.root.dots > 0));
+    // Ohne Punkten zählt die Lage im Raster: oberste Bahn zuerst, darin von links nach rechts.
+    const place = ({ root: n }) => { const z = zoneOf(fmt, n.zone); return z ? [z.row, z.col, n.y] : [99, 0, n.y]; };
+    if (fmt.grid) rest.sort((a, b) => { const p = place(a), q = place(b); return p[0] - q[0] || p[1] - q[1] || p[2] - q[2]; });
+    q('.t-head').textContent = fmt.grid ? 'Stories' : 'Top-Themen';
+    q('.t-sort').textContent = !fmt.grid ? 'nach Punkten' : `${laneName(fmt, v.grid.lanes[0])} zuerst`;
     const list = showAll ? [...voted, ...rest] : (voted.length ? voted.slice(0, 6) : rest.slice(0, 6));
     const linked = (id) => v.actions.filter((a) => a.ref === id).length;
     const html = list.length ? list.map(({ root: n, items }, i) => {
@@ -105,7 +111,7 @@ export function actionsScreen(el, ctx) {
     const more = q('.more');
     const hidden = voted.length + rest.length - list.length;
     more.hidden = !showAll && hidden <= 0;
-    more.textContent = showAll ? 'Nur Top-Themen' : `Alle Zettel zeigen (+${hidden})`;
+    more.textContent = showAll ? (voteStep ? 'Nur Top-Themen' : 'Weniger zeigen') : `Alle Zettel zeigen (+${hidden})`;
   }
 
   function renderActions() {
@@ -125,7 +131,7 @@ export function actionsScreen(el, ctx) {
         </div>
         ${a.mine || v.isMod ? `<button class="a-del" data-del="${a.id}" title="Entfernen" aria-label="${words.one} entfernen">${icon('x')}</button>` : ''}
       </li>`;
-    }).join('') : `<li class="empty">Noch keine ${words.many}. Fang klein an.</li>`;
+    }).join('') : `<li class="empty">Noch keine ${words.yet || words.many}. Fang klein an.</li>`;
     if (html !== sig.acts) { sig.acts = html; q('.act-list').innerHTML = html; }
     q('.cnt').textContent = v.actions.length ? `· ${v.actions.length}` : '';
     owner.set([...v.people.filter((p) => p.role !== 'ai').map((p) => p.name), 'Alle']);

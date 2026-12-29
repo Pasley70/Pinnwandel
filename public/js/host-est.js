@@ -7,7 +7,7 @@
 // Leitplanken ab (guard, gilt für alle Items); Steckbrief bzw. Wette je Item (brief) füllen alle; briefBy merkt je Feld, wer zuletzt schrieb.
 
 import { METHODS, SCALES, scaleFits, scaleOf, DEFAULT_CFG, deckOf, bucketsOf, WSJF_SCALE_ORDER, wsjfScale, EPIC_TYPES, GUARDS, EXTRAS, EXTRA_KEYS, cardOf, cardsOf, briefOf, methodKind, firstMethod, dimsOf, noDims } from './estimate.js';
-import { estKind } from './flows.js';
+import { estKind, isEst } from './flows.js';
 import { sanitizeDor, critsFor } from './dor.js';
 import { uid, clamp } from './util.js';
 
@@ -107,7 +107,7 @@ export function startEst(s) {
 
 export function applyEst(h, pid, m) {
   const s = h.state, e = s.est, me = s.people[pid];
-  if (!me || !estKind(s.kind)) return;
+  if (!me || !estKind(s.kind) || (s.phase !== 'lobby' && !isEst(s))) return;
   const mod = me.role === 'mod';
   const lobby = s.phase === 'lobby', run = s.phase === 'retro', open = s.phase !== 'ended';
   const step = run ? h.step() : null;
@@ -117,7 +117,7 @@ export function applyEst(h, pid, m) {
     /* ----- Vorbereitung ----- */
     case 'e:cfg': {
       if (!mod || !lobby) break;
-      if (METHODS[m.method] && methodKind(m.method) === s.kind) e.method = m.method;
+      if (METHODS[m.method] && methodKind(m.method) === s.kind) { e.method = m.method; s.pick = null; } // statt eines Formats auf dem Board
       if (scaleFits(m.scale, e.method) && m.scale !== e.scale) { e.scale = m.scale; e.range = [...SCALES[m.scale].def]; }
       if (WSJF_SCALE_ORDER.includes(m.wsjfScale)) e.wsjfScale = m.wsjfScale;
       if (Array.isArray(m.range) && !scaleOf(e).fixed) {

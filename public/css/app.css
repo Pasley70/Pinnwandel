@@ -533,6 +533,30 @@ svg.deco { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .55
 .z-ice { display: none; flex: none; padding-top: 5px; }
 .z-ice .ic { width: 22px; height: 22px; }
 .zone.frozen .z-ice { display: block; }
+.zone header.slim { padding: 10px 8px 0 14px; align-items: center; }
+.zone header.slim p { margin: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zone header.slim .z-tx { min-width: 0; }
+.zone:has(> .slim) { border-radius: 20px; }
+/* Köpfe am Raster: Schritte oben, Releases links */
+.l-heads { position: absolute; left: 0; top: 0; }
+.gh { position: absolute; display: flex; flex-direction: column; border-radius: 16px; background: var(--ink); color: #fff; }
+.gh-col { height: 90px; }
+.gh-lane { min-height: 64px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); }
+.gh-lane.pool { background: none; border-style: dashed; color: var(--ink-2); }
+.gh-name { flex: 1; min-height: 0; padding: 10px 14px 4px; overflow: hidden; font-family: var(--display); font-size: 17px; font-weight: 700; line-height: 1.2; text-align: left; overflow-wrap: anywhere; color: inherit; }
+.gh-name i { font-style: normal; font-weight: 600; opacity: .65; }
+.gh-tools { display: flex; gap: 2px; padding: 0 6px 6px; }
+.gh-tools button { display: grid; place-items: center; width: 28px; height: 26px; border-radius: 8px; color: inherit; opacity: .7; }
+.gh-tools button:hover:not(:disabled), .gh-tools button:focus-visible { opacity: 1; background: rgba(140, 145, 155, .3); }
+.gh-tools button:disabled { opacity: .25; }
+.gh-tools .ic { width: 16px; height: 16px; }
+.gh.editing { outline: 3px solid var(--accent); }
+.gh textarea { flex: 1; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; outline: 0; background: none; color: inherit; font-family: var(--display); font-size: 17px; font-weight: 700; line-height: 1.2; resize: none; }
+.gh textarea::placeholder { color: inherit; opacity: .55; }
+.gh-plus { position: absolute; }
+.gh-plus button { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px 0 12px; border: 1.5px dashed var(--ink-3); border-radius: 14px; color: var(--ink-2); font-size: 15px; font-weight: 650; white-space: nowrap; }
+.gh-plus button:hover { border-color: var(--ink); color: var(--ink); }
+.gh-plus .ic { width: 18px; height: 18px; }
 .zone.dim { opacity: .4; filter: saturate(.5); }
 .zone.drop { box-shadow: inset 0 0 0 2.5px rgba(28, 31, 38, .22); }
 .tone-mint { background: var(--mint); } .tone-mint h3 { color: var(--mint-ink); }

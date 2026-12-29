@@ -5,6 +5,7 @@
 //   Auf eine vorhandene Karte gezogen, verknüpft das Loch beide. Linien zeigen, was woran hängt. Klick auf ihren Endpunkt trennt.
 //   Abstimmen = Klick auf Zettel oder Stapel
 //   Felder wachsen mit ihren Zetteln und schieben die Nachbarn beiseite (siehe layout.js).
+//   Legt das Team die Felder selbst an (grid.js), stehen Schritte und Bahnen als Köpfe am Rand (gridheads.js).
 //   Zettel liegen im Grundraster (x, y + Anker az); gezeichnet wird die Welt-Lage aus dem Layout.
 
 import { formatOf, NOTE_W, NOTE_H, zoneOf, zoneIdx, activeZone, isIdle, isFrozen, icon, levelDots } from '../formats.js';
@@ -14,6 +15,7 @@ import { esc, uid, throttle, clamp, hash } from '../util.js';
 import { toast, byline, flash } from './common.js';
 import { isLoose, REFS_MAX } from '../cards.js';
 import { cardMeta, cardDialog, orderDialog } from './cards.js';
+import { gridHeads } from './gridheads.js';
 
 const MINZ = 0.2, MAXZ = 2.5;
 const STACK_HIT = 0.45; // Anteil Überdeckung, ab dem zwei Zettel verschmelzen
@@ -27,6 +29,7 @@ export function boardScreen(el, ctx) {
       <div class="world">
         <div class="l-zones"></div>
         <div class="l-deco"></div>
+        <div class="l-heads" hidden></div>
         <svg class="l-links" aria-hidden="true"></svg>
         <div class="l-notes"></div>
         <svg class="l-links on" aria-hidden="true"></svg>
@@ -45,6 +48,8 @@ export function boardScreen(el, ctx) {
   const lZones = $('.l-zones'), lDeco = $('.l-deco'), lLinks = $('.l-links:not(.on)'), lLinksOn = $('.l-links.on'), // unter den Karten, die der markierten Karte darüber
      lEnds = $('.l-ends'), lNotes = $('.l-notes'), lCur = $('.l-cursors');
   const hintEl = $('.hint'), stageEl = $('.stage'), toolEl = $('.toolbar'), rulesEl = $('.rules');
+
+  const heads = gridHeads($('.l-heads'), { send: ctx.send, onEdit: (p) => bring(p) });
 
   const cam = { x: 40, y: 80, z: 0.8 };
   let v = null, fmt = null, step = null, stepKey = null, fitted = false;
@@ -117,10 +122,12 @@ export function boardScreen(el, ctx) {
       const maxX = Math.max(...list.map((z) => z.x + z.w)), maxY = Math.max(...list.map((z) => z.y + z.h));
       return { minX, minY, bw: maxX - minX, bh: maxY - minY };
     };
+    const p = heads.pad();
+    if (narrow()) p.l = p.r = 0; // am Handy zählt der Platz für die Zettel
     let b = box(zs);
     // Zu klein zum Lesen? Dann erstes Feld zeigen, der Rest liegt seitlich.
     if (narrow() && Math.min(aw / b.bw, ah / b.bh) < 0.45) b = box([zs.find((z) => z.id === activeZone(fmt, step)) || zs[0]]);
-    const { minX, minY, bw, bh } = b;
+    const minX = b.minX - p.l, minY = b.minY - p.t, bw = b.bw + p.l + p.r, bh = b.bh + p.t; // samt Köpfen am Raster
     cam.z = clamp(Math.min(aw / bw, ah / bh), MINZ, 1.1);
     cam.x = a.l + (aw - bw * cam.z) / 2 - minX * cam.z;
     cam.y = a.t + (ah - bh * cam.z) / 2 - minY * cam.z;
@@ -129,13 +136,16 @@ export function boardScreen(el, ctx) {
 
   // Zettel ins Blickfeld holen, falls er außerhalb liegt.
   function ensureVisible(n) {
-    const a = safeArea();
     const p = wpos.get(rootOf(n.id)) || lay?.toWorld(n) || n;
+    bring({ x: p.x, y: p.y, w: NOTE_W, h: NOTE_H });
+  }
+  function bring(p) {
+    const a = safeArea();
     const sx = cam.x + p.x * cam.z, sy = cam.y + p.y * cam.z;
-    const w = NOTE_W * cam.z, h = NOTE_H * cam.z;
+    const w = p.w * cam.z, h = p.h * cam.z;
     if (sx >= a.l && sy >= a.t && sx + w <= a.w - a.r && sy + h <= a.h - a.b) return;
-    cam.x = a.l + (a.w - a.l - a.r) / 2 - (p.x + NOTE_W / 2) * cam.z;
-    cam.y = a.t + (a.h - a.t - a.b) / 2 - (p.y + NOTE_H / 2) * cam.z;
+    cam.x = a.l + (a.w - a.l - a.r) / 2 - (p.x + p.w / 2) * cam.z;
+    cam.y = a.t + (a.h - a.t - a.b) / 2 - (p.y + p.h / 2) * cam.z;
     applyCam(true);
   }
 
@@ -145,7 +155,9 @@ export function boardScreen(el, ctx) {
   // Offene Felder im Schritt (Schreiben & Besprechen). Ohne Angabe: alle. Die Moderation darf immer.
   const stepOpen = (zid) => !step?.zones || step.zones.includes(zid);
   const ice = (zid) => isFrozen(fmt, step, zid); // nicht dran und darum fest
-  const canWriteZone = (zid) => !!zid && inStep('write', 'discuss') && !ice(zid) && (v.isMod || stepOpen(zid));
+  const canWriteZone = (zid) => !!zid && canAdd() && !ice(zid) && (v.isMod || stepOpen(zid));
+  /** Gibt es in diesem Schritt überhaupt neue Zettel? [] = noch keine (Raster wird erst gebaut). */
+  const canAdd = () => inStep('write', 'discuss') && !(step.zones && !step.zones.length);
   // Darf ein Zettel in dieses Feld wandern?
   const zoneOpen = (zid) => !zid || (!ice(zid) && (v.isMod || !inStep('write', 'discuss') || stepOpen(zid)));
   const itemsOf = (rid) => groups.get(rid) || (byId.has(rid) ? [byId.get(rid)] : []);
@@ -176,8 +188,8 @@ export function boardScreen(el, ctx) {
   function renderFormat() {
     lZones.innerHTML = fmt.zones.map((z) => `
       <section class="zone tone-${z.tone}" data-zone="${z.id}" style="left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px">
-        <header>
-          <div class="z-tx"><h3>${z.sign ? icon(z.sign, 'z-sign') : ''}${esc(z.label)}</h3><p>${esc(z.hint)}</p></div>
+        <header${z.head ? ' class="slim"' : ''}>
+          <div class="z-tx">${z.head ? `<p>${fmt.grid && v.grid.lanes.length > 1 ? esc(z.hint) : ''}</p></div>` : `<h3>${z.sign ? icon(z.sign, 'z-sign') : ''}${esc(z.label)}</h3><p>${esc(z.hint)}</p></div>`}
           ${fmt.derive ? `<span class="z-ice" title="Dieses Feld ist gerade fest.">${icon('lock')}</span>` : ''}
           <button class="z-add" data-add="${z.id}" title="Neue Notiz in „${esc(z.label)}“ · oder Doppelklick ins Feld">${icon('plus')}<span>Notiz</span></button>
         </header>
@@ -427,6 +439,7 @@ export function boardScreen(el, ctx) {
       if ((drag?.id === id && drag.moved) || e.classList.contains('remote')) continue; // folgt gerade dem Zeiger
       place(e, p);
     }
+    heads.place(lay);
     drawLinks();
   }
   const relayoutSoon = () => { if (!relayoutSoon.r) relayoutSoon.r = requestAnimationFrame(() => { relayoutSoon.r = 0; relayout(); }); };
@@ -555,7 +568,7 @@ export function boardScreen(el, ctx) {
   }
 
   function addSomewhere() {
-    if (!fmt || !inStep('write', 'discuss')) return;
+    if (!fmt || !canAdd()) return;
     const r = rect();
     const c = toWorld(r.left + r.width / 2, r.top + r.height / 2);
     const cand = zoneRects().filter((z) => canWriteZone(z.id));
@@ -940,14 +953,14 @@ export function boardScreen(el, ctx) {
   }
 
   function onDbl(e) {
-    if (e.target.closest('button')) return;
+    if (e.target.closest('button, .gh')) return;
     const ne = e.target.closest('.note');
     if (ne) {
       const id = e.target.closest('.n-item')?.dataset.item || ne._n?.id;
       if (canEdit(noteOf(id))) startEdit(id);
       return;
     }
-    if (!inStep('write', 'discuss')) return;
+    if (!canAdd()) return;
     const w = toWorld(e.clientX, e.clientY);
     const zid = lay?.zoneAt(w.x, w.y) || null;
     // Das angeklickte Feld bestimmt die Farbe. Daneben (ohne Feld) nur beim Besprechen.
@@ -980,6 +993,7 @@ export function boardScreen(el, ctx) {
     else if (b.dataset.act) {
       switch (b.dataset.act) {
         case 'add': addSomewhere(); break;
+        case 'cols': case 'lanes': heads.add(b.dataset.act); break;
         case 'order': orderDlg.open(); break;
         case 'done': ctx.send({ t: 'done', v: !v.people.find((p) => p.pid === v.me)?.done }); break;
         case 'zin': zoomBy(1.25); break;
@@ -1042,7 +1056,8 @@ export function boardScreen(el, ctx) {
   function renderTools() {
     if (!step) return;
     const parts = [];
-    if (inStep('write', 'discuss')) parts.push(`<button class="tb-btn tb-add" data-act="add" title="Neue Notiz (N) · oder Doppelklick ins Feld">${icon('plus')}<span>Notiz</span></button>`);
+    if (fmt.grid) for (const what of step.grid || []) if (heads.can(what)) parts.push(`<button class="tb-btn ${canAdd() ? 'tb-order' : 'tb-add'}" data-act="${what}" title="${esc(fmt.grid[what].one)} anlegen" aria-label="${esc(fmt.grid[what].one)} anlegen">${icon(what === 'cols' ? 'plus' : 'list')}<span>${esc(fmt.grid[what].one)}</span></button>`);
+    if (canAdd()) parts.push(`<button class="tb-btn tb-add" data-act="add" title="Neue Notiz (N) · oder Doppelklick ins Feld">${icon('plus')}<span>Notiz</span></button>`);
     if (fmt.orders && step.type === 'discuss' && !v.isAi) parts.push(`<button class="tb-btn tb-order" data-act="order" title="Arbeit nach draußen geben und Ergebnisse zurückbringen" aria-label="Auftrag">${icon('out')}<span>Auftrag</span></button>`);
     if (step.type === 'write' && !v.isMod && !v.isAi) {
       const done = !!v.people.find((p) => p.pid === v.me)?.done;
@@ -1128,7 +1143,12 @@ export function boardScreen(el, ctx) {
     v = nv;
     for (const [id, p] of pending) if (v.ack >= p.seq || Date.now() - p.at > 8000) pending.delete(id);
     const f = formatOf(v);
-    if (f !== fmt) { fmt = f; renderFormat(); fitted = false; }
+    let refit = false;
+    if (f !== fmt) { // Beim Raster auch, wenn das Team Schritte oder Releases ändert: Dann bleibt der Ausschnitt
+      if (f?.id !== fmt?.id) fitted = false; else refit = f.zones.length !== fmt.zones.length && !narrow() && f.steps[v.stepIdx]?.zones?.length === 0;
+      fmt = f;
+      renderFormat();
+    }
     const st = f?.steps[v.stepIdx] || null;
     if (st?.key !== stepKey) {
       step = st;
@@ -1136,12 +1156,13 @@ export function boardScreen(el, ctx) {
       clearCursors();
       if (editing && !canEdit(noteOf(editing))) commitEdit();
       boardEl.dataset.step = step?.type || '';
-      if (fitted && narrow()) requestAnimationFrame(() => fit(true));
+      if (fitted && (narrow() || step?.split)) requestAnimationFrame(() => fit(true));
     }
     step = st;
     boardEl.classList.toggle('focus-mode', !!step?.focus);
     boardEl.classList.toggle('spotting', !!v.spotlight && step?.type === 'discuss');
     updateZones();
+    heads.update(v, fmt, step);
     renderNotes();
     renderHint();
     renderTools();
@@ -1149,7 +1170,7 @@ export function boardScreen(el, ctx) {
     renderRules();
     cardDlg.update(v);
     orderDlg.update(v);
-    if (!fitted) { fitted = true; requestAnimationFrame(() => fit(false)); }
+    if (!fitted) { fitted = true; requestAnimationFrame(() => fit(false)); } else if (refit) requestAnimationFrame(() => fit(true));
   }
 
   return {
@@ -1165,6 +1186,7 @@ export function boardScreen(el, ctx) {
       return true;
     },
     destroy() {
+      if (v?.phase === 'retro') heads.commit();
       if (editing && v?.phase === 'retro') commitEdit(); // Getipptes geht beim Wechsel in die Pause nicht verloren
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);

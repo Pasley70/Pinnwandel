@@ -3,7 +3,7 @@
 import { formatOf, actWords, icon } from '../formats.js';
 import { nounOf } from '../flows.js';
 import { esc, copyText, copyRich, download } from '../util.js';
-import { toMarkdown, toHtml, toHtmlFile, fileName } from '../export.js';
+import { toMarkdown, toHtml, toHtmlFile, toCsv, fileName } from '../export.js';
 import { toast, confetti, keepNote, endedBar } from './common.js';
 
 const ROTI = [
@@ -47,7 +47,10 @@ export function closeScreen(el, ctx) {
               <button class="btn sm" data-copymd>${icon('copy')} Kopieren</button></div>
             <div class="ff"><span>HTML-Datei</span>
               <button class="btn sm" data-html>${icon('download')} Laden</button></div>
+            <div class="ff ff-csv" hidden><span>Stories (CSV)</span>
+              <button class="btn sm" data-csv>${icon('download')} Laden</button></div>
           </div></details>
+          <p class="fin-note ff-csv" hidden>Weiter zum Schätzen? Lad die Stories als CSV (unter „Weitere Formate“) und importier sie in einem neuen Raum in „Planen“.</p>
         </section>
       </div>
     </div>
@@ -64,6 +67,7 @@ export function closeScreen(el, ctx) {
     else if (b.hasAttribute('data-copyhtml')) toast((await copyRich(toHtml(v), toMarkdown(v))) ? 'Kopiert. Jetzt in Confluence einfügen.' : 'Kopieren hat nicht geklappt.');
     else if (b.hasAttribute('data-md')) download(fileName(v), toMarkdown(v));
     else if (b.hasAttribute('data-html')) download(fileName(v, 'html'), toHtmlFile(v), 'text/html;charset=utf-8');
+    else if (b.hasAttribute('data-csv')) download(fileName(v, 'csv'), toCsv(v), 'text/csv;charset=utf-8');
     else if (b.hasAttribute('data-copymd')) toast((await copyText(toMarkdown(v))) ? 'Markdown kopiert.' : 'Kopieren hat nicht geklappt.');
   });
 
@@ -71,6 +75,7 @@ export function closeScreen(el, ctx) {
     update(nv) {
       v = nv;
       const fmt = formatOf(v), words = actWords(fmt);
+      el.querySelectorAll('.ff-csv').forEach((x) => { x.hidden = !fmt?.grid; });
       q('.fin-acts-h').textContent = words.ours;
       const ended = v.phase === 'ended';
       const parts = v.people.filter((p) => p.role === 'part');
@@ -90,7 +95,7 @@ export function closeScreen(el, ctx) {
           <div class="a-body"><p>${esc(a.text)}</p>
             <span class="a-meta">${a.owner ? `<span class="chip">${icon('user')}${esc(a.owner)}</span>` : ''}${a.due ? `<span class="chip">${icon('clock')}${esc(a.due)}</span>` : ''}</span>
           </div>
-        </li>`).join('') : '<li class="empty">${words.none} Auch mal schön – oder ein Warnsignal?</li>';
+        </li>`).join('') : `<li class="empty">${words.none} Auch mal schön – oder ein Warnsignal?</li>`;
       if (acts !== sig.acts) { sig.acts = acts; q('.act-list').innerHTML = acts; }
 
       const r = v.roti;
