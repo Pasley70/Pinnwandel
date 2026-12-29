@@ -7,7 +7,7 @@
 
 import { icon } from '../formats.js';
 import { esc, copyText, copyRich, download } from '../util.js';
-import { METHODS, methodFor, scaleName, CONFIDENCE, LEVELS, GUARDS, EXTRAS, NEXT, NEXT_ORDER, cardOf, nextOf, briefOf, guardCount, guardOk, needsCheck, wsjfRanking, sumOf, scaleLabel, isNumericScale, resultOrder, sliceStats, sliceText } from '../estimate.js';
+import { METHODS, methodFor, scaleName, CONFIDENCE, LEVELS, GUARDS, EXTRAS, NEXT, NEXT_ORDER, cardOf, nextOf, briefOf, guardCount, guardOk, needsCheck, dimsOf, scoreOf, rankingOf, sumOf, scaleLabel, isNumericScale, resultOrder, sliceStats, sliceText } from '../estimate.js';
 import { maturity } from '../dor.js';
 import { estMarkdown, estHtml, estHtmlFile, estCsv, estFileName, handoverMarkdown, handoverFileName } from '../export-est.js';
 import { itemPanel, itemById, keyTag, typeBadge, typeName, matBadge, modal, stateLabel } from './estparts.js';
@@ -66,11 +66,10 @@ export function ecloseScreen(el, ctx) {
   let v = null, celebrated = false, dlg = null, panel = null, openId = null;
   let drag = null, swallow = false, focusKey = null;
 
-  const isW = () => METHODS[v.formatId]?.id === 'wsjf';
   const canSort = () => !!v && v.isMod && v.phase === 'retro';
   /** Aktuelle Ergebnis-Liste: Items in Reihenfolge und Position des Strichs (oder null). */
   const view = () => {
-    const order = resultOrder(v.est.items, v.est.rank, isW());
+    const order = resultOrder(v.est.items, v.est.rank, v.formatId);
     return { order, cut: v.est.cut === null || v.est.cut === undefined ? null : Math.min(v.est.cut, order.length) };
   };
   const seqOf = ({ order, cut }) => {
@@ -89,7 +88,7 @@ export function ecloseScreen(el, ctx) {
     if (sameOrder && cut === cur.cut) { draw(); return; }
     const msg = { t: 'e:rank' };
     if (!sameOrder) {
-      const def = resultOrder(v.est.items, null, isW()).map((it) => it.id);
+      const def = resultOrder(v.est.items, null, v.formatId).map((it) => it.id);
       if (ids.join() === def.join()) msg.reset = true; else msg.order = ids;
     }
     if (cut !== cur.cut) msg.cut = cut;
@@ -219,9 +218,10 @@ export function ecloseScreen(el, ctx) {
     const e = v.est, mid = METHODS[v.formatId]?.id;
     const r = wr?.get(it.id);
     let right, stateShown = false;
-    if (mid === 'wsjf') {
+    if (dimsOf(mid)) {
+      const sc = METHODS[mid].score;
       const moved = e.rank && r?.rank && r.rank !== i + 1;
-      right = `<span class="ef-ws" title="WSJF${moved ? ` · nach WSJF Platz ${r.rank}` : ''}">${moved ? `<em>#${r.rank}</em>` : ''}<b>${r?.score == null ? '–' : num(r.score)}</b></span>`;
+      right = `<span class="ef-ws" title="${esc(sc.name)}${moved ? ` · ${esc(sc.by)} Platz ${r.rank}` : ''}">${moved ? `<em>#${r.rank}</em>` : ''}<b>${r?.score == null ? '–' : num(r.score)}</b></span>`;
     } else if (mid === 'dor') right = matBadge(it, e.dor, maturity(it, e.dor).level === 'unchecked'); // „Ungeprüft“ nur als ○ mit Tooltip
     else if (cardOf(mid, it.est) || nextOf(mid, it.est)) {
       // Stufe mit Namen. Wert-Check: Der Name ist der nächste Schritt, die Belegstufe steht im Tooltip.
@@ -260,7 +260,7 @@ export function ecloseScreen(el, ctx) {
     if (drag?.moved) return; // erst nach dem Loslassen – dann zeichnet die neue Sicht
     const { order, cut } = view();
     const edit = canSort();
-    const wr = isW() ? new Map(wsjfRanking(v.est.items).map((r) => [r.it.id, r])) : null;
+    const wr = dimsOf(v.formatId) ? new Map(rankingOf(v.est.items, v.formatId).map((r) => [r.it.id, r])) : null;
     const mixed = new Set(order.map(typeName)).size > 1;
     const rows = order.map((it, i) => rowHtml(it, i, cut !== null && i >= cut, wr, edit, mixed));
     if (cut !== null) rows.splice(cut, 0, cutHtml(order, cut, edit));
@@ -302,17 +302,17 @@ export function ecloseScreen(el, ctx) {
       const ended = v.phase === 'ended';
       const items = e.items;
       const parts = v.people.filter((p) => p.role === 'part').length;
-      const isW = m?.id === 'wsjf';
+      const isW = !!m?.dims;
       const isD = m?.id === 'dor';
       const isH = m?.id === 'handover', isV = m?.id === 'value', graded = !!m?.cards;
-      const done = items.filter((i) => (isW ? i.wsjf.size !== null : isD ? i.state === 'done' : i.est !== null)).length;
+      const done = items.filter((i) => (isW ? scoreOf(m.id, i.wsjf).score !== null : isD ? i.state === 'done' : i.est !== null)).length;
       const notReady = items.filter((i) => i.state === 'notready' || maturity(i, e.dor).level === 'not').length;
       const later = items.filter((i) => i.state === 'parked').length;
       q('.fin-eyebrow').textContent = v.archive ? 'Gespeichertes Ergebnis' : ended ? (v.kind === 'decide' ? `${m.name} beendet` : 'Schätzung beendet') : `${v.stepIdx + 1}/${m.steps.length} · Abschluss`;
       q('.fin-title').textContent = v.archive ? 'Das kam raus.' : ended ? 'Danke fürs Mitmachen.' : isD ? 'Geprüft.' : isW ? 'Reihenfolge steht.' : graded ? 'Eingestuft.' : m?.doneTitle || 'Geschätzt.';
       const sum = !isW && !isD && isNumericScale(e) ? sumOf(items.map((i) => i.est).filter(Boolean)) : null;
       q('.fin-stats').textContent = [
-        `${items.length} ${items.length === 1 ? 'Item' : 'Items'}`, isD ? `${done} geprüft` : isW ? `${wsjfRanking(items).filter((r) => r.score !== null).length} mit WSJF` : `${done} ${m?.verb || 'geschätzt'}`,
+        `${items.length} ${items.length === 1 ? 'Item' : 'Items'}`, isD ? `${done} geprüft` : isW ? `${done} ${m.score.done}` : `${done} ${m?.verb || 'geschätzt'}`,
         later ? `${later} zurückgestellt` : '', notReady ? `${notReady} ${m?.notReady || 'nicht bereit'}` : '', sum !== null ? `Σ ${String(sum).replace('.', ',')}` : '',
         `${parts} ${parts === 1 ? 'Person' : 'Leute'}`, m?.name || '',
       ].filter(Boolean).join(' · ');
@@ -321,7 +321,7 @@ export function ecloseScreen(el, ctx) {
       const keep = keepNote(v);
       if (sig.keep !== keep) { sig.keep = keep; q('.fin-keep').textContent = keep; }
       if (!celebrated && !v.archive) { celebrated = true; setTimeout(() => confetti(q('.fin-title')), 250); }
-      q('.ef-sub').textContent = e.rank ? `eigene Reihenfolge · ${isW ? 'WSJF' : isD ? 'Reife' : scaleLabel(e)}` : isW ? 'nach WSJF' : isD ? 'Reife laut DoR' : scaleLabel(e);
+      q('.ef-sub').textContent = e.rank ? `eigene Reihenfolge · ${isW ? m.score.name : isD ? 'Reife' : scaleLabel(e)}` : isW ? m.score.by : isD ? 'Reife laut DoR' : scaleLabel(e);
 
       // Verteilung (Schätzwerte) bzw. Reife-Übersicht. Übergabe: zuerst, was wir behalten und was wir abgeben.
       let sumHtml = '';
@@ -351,7 +351,7 @@ export function ecloseScreen(el, ctx) {
       if (sig.sum !== sumHtml) { sig.sum = sumHtml; q('.ef-sum').innerHTML = sumHtml; }
 
       const tools = !canSort() ? '' : [
-        e.rank ? `<button class="btn ghost sm" data-unrank title="Eigene Reihenfolge verwerfen">${icon('reset')} ${isW ? 'Nach WSJF' : 'Original-Reihenfolge'}</button>` : '',
+        e.rank ? `<button class="btn ghost sm" data-unrank title="Eigene Reihenfolge verwerfen">${icon('reset')} ${isW ? `N${m.score.by.slice(1)}` : 'Original-Reihenfolge'}</button>` : '',
         e.cut === null || e.cut === undefined ? `<button class="btn sm" data-addcut ${items.length ? '' : 'disabled'}>${icon('minus')} Strich ziehen</button>` : '',
       ].join('');
       if (sig.tools !== tools) { sig.tools = tools; q('.ef-tools').innerHTML = tools; }

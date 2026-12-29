@@ -26,7 +26,7 @@ Nutzung, nicht nur eine gute Idee.
 
 - `python3 tools/check.py` – Zugangsdaten, Importe, JavaScript-Syntax, Prüfsumme von PeerJS, alte Namen, Durchlauf.
   Muss grün sein.
-- `node tools/durchlauf.mjs` – spielt Retro, Planning Poker, WSJF und Übergabe im Proberaum, dazu einen Double Diamond mit Karten und Aufträgen und die Pausen, ohne Browser durch (Node ab 20).
+- `node tools/durchlauf.mjs` – spielt Retro, Planning Poker, Aufwand-Nutzen-Matrix, WSJF und Übergabe im Proberaum, dazu einen Double Diamond mit Karten und Aufträgen und die Pausen, ohne Browser durch (Node ab 20).
   Neue Abläufe bekommen hier einen Lauf.
 - Was im Browser sichtbar ist, im Browser ansehen: Desktop und 375 px breit.
 - Safari prüft ein Mensch im echten Safari. Ein grüner Lauf in einer anderen WebKit-Umgebung beweist dort nichts.
@@ -77,6 +77,7 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 | Anweisungen zum Ablauf gibt die Moderation, die Regie erinnert sie daran. Keine Sperren und keine doppelten Hinweise auf dem Board. Ausnahme in der Regie: Geht es Item für Item, ist „Weiter“ in der Regie gesperrt, bis alle Items durch sind. | Der Fluss soll nicht stocken, und niemand liest dasselbe zweimal. „Weiter“ neben „Nächster Eintrag“ war zu leicht zu verwechseln. |
 | Namen und Item-Titel sind frei wählbar („Kim, Team A“, „[Team A] …“). Kein Code und kein Text leitet daraus Regeln ab, auch nicht für Rolle, Team oder Zuarbeit. | Jede:r schreibt etwas anderes. Klarheit entsteht im Gespräch, nicht durch Bürokratie. |
 | WSJF: Skalen-Optionen ändern nur die Skala. | Aufbau, Moderationstexte und Einstellungen passen zu jeder Skala. |
+| Aufwand-Nutzen-Matrix: Geschätzt wird Spalte für Spalte, erst Nutzen, dann Aufwand. Das Bild ist nur Ansicht. Rang = Nutzen ÷ Aufwand, die Ecken sind nur Beschriftung. | Getrennte Fragen halten die Urteile unabhängig. Eine Rechnung wie bei WSJF, umsortieren kann die Moderation im Abschluss. |
 | Eine Pause kommt frühestens nach 45–60 Minuten, nur zwischen zwei Abschnitten und nur, wenn noch ein größerer Teil folgt. Pro Item erinnert die Regie nur. Jede Pause lässt sich überspringen. | Der Fluss geht vor. Zusammenhängende Schritte bleiben zusammen. |
 | Einstiegshilfen (Proberaum, Vorschau) sind für die Moderation. | Die Moderation führt das Team. Mehr Lesestoff macht es nicht besser. |
 | Boards nutzen die volle Breite, die Regie darf darüberliegen. | Sie lässt sich einklappen und andocken. |

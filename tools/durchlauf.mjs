@@ -1,5 +1,5 @@
 // Automatischer Durchlauf: Im Proberaum (public/js/practice.js) wird eine Retro (Start, Stop, Continue) und eine
-// Schätzung (Planning Poker, WSJF, Übergabe), dazu ein Double Diamond (mit und ohne erfundenes Team), von Anfang bis Ende durchgespielt, ohne Browser. Braucht Node ab Version 20, sonst nichts.
+// Schätzung (Planning Poker, Aufwand-Nutzen-Matrix, WSJF, Übergabe), dazu ein Double Diamond (mit und ohne erfundenes Team), von Anfang bis Ende durchgespielt, ohne Browser. Braucht Node ab Version 20, sonst nichts.
 //
 //   node tools/durchlauf.mjs                 prüft public/js
 //   node tools/durchlauf.mjs --js <ordner>   prüft einen anderen Ordner, z. B. eine absichtlich kaputte Kopie
@@ -108,11 +108,12 @@ const mod = (f) => import(pathToFileURL(join(tmp, 'js', f)).href);
 const { openPractice } = await mod('practice.js');
 const { Host, project, AI_INVITERS } = await mod('host.js');
 const { FLOWS, flowOf, KINDS, KIND_ORDER, idsOf } = await mod('flows.js');
-const { pokerStats, deckOf, scaleValues, scalesFor, SCALES, sliceStats, sliceText, resultOrder, handoverCap, guardCount, guardOk, needsCheck, nextOf } = await mod('estimate.js');
+const { pokerStats, deckOf, scaleValues, scalesFor, SCALES, sliceStats, sliceText, resultOrder, handoverCap, guardCount, guardOk, needsCheck, nextOf, rankingOf, wsjfScale } = await mod('estimate.js');
+const { matrixHtml } = await mod('ui/matrix.js');
 const { estReady } = await mod('ui/estparts.js');
 const { parseCsv, analyze, readList } = await mod('importer.js');
 const { sampleCsv } = await mod('sample.js');
-const { handoverMarkdown, estMarkdown, estCsv } = await mod('export-est.js');
+const { handoverMarkdown, estMarkdown, estHtml, estCsv } = await mod('export-est.js');
 const { toMarkdown, toHtml, fileName } = await mod('export.js');
 const { addBreaks, itemPlan, restDue } = await mod('breaks.js');
 const { sourceUrl, isLoose } = await mod('cards.js');
@@ -448,7 +449,7 @@ async function wsjf({ skala }) {
   const r = proberaum('wsjf');
   const { s, send, gehe, team, wer, sicht } = r, e = s.est;
   const item = (key) => Object.values(e.items).find((i) => i.key === key);
-  const liste = () => resultOrder(Object.values(e.items), e.rank, true);
+  const liste = () => resultOrder(Object.values(e.items), e.rank, 'wsjf');
   const voll = (dim) => Object.values(e.items).every((i) => i.wsjf[dim] !== null);
   try {
     await schritt('Vorbereitung: Beispiel-Export läuft durch den Import, vier Leute kommen', async () => {
@@ -542,6 +543,7 @@ async function wsjf({ skala }) {
       ok(csv[0].includes('Nutzen;Zeitkritikalität;Risikoabbau & Chancen;Cost of Delay;Jobgröße;WSJF'), 'Spalten im Export heißen anders als im Raum');
       ok(csv[1].includes('SHOP-104') && csv[0].includes('WSJF-Rang'), 'Export ohne eigene Reihenfolge oder WSJF-Rang');
       ok(csv.some((z) => z.includes('[Team A, C] E-Rechnung einführen')), 'Export verändert Titel');
+      ok(!estMarkdown(sicht(s.modPid)).includes('### Matrix'), 'WSJF-Export enthält eine Matrix');
       await send({ t: 'end' });
       gleich(s.phase, 'ended', 'Phase nach „Beenden“');
       return 'Login vor Bezahlen, 6 über dem Strich';
@@ -578,6 +580,93 @@ async function wsjfEigene() {
       await gehe('close');
       await send({ t: 'end' });
       return 'je Spalte höchstens 20 s';
+    });
+    await aufraeumen(r);
+  } catch (err) {
+    if (!(err instanceof Abbruch)) throw err;
+  } finally {
+    if (!r.s.sealed) await r.schliessen().catch(() => {});
+    clock.q.clear();
+  }
+}
+
+/* ---------- Schätzen: Matrix ---------- */
+
+// Einen eigenen Proberaum hat die Matrix nicht. Der Test öffnet sie im Raum „Poker üben“ und legt die Karten selbst.
+async function matrix() {
+  const r = proberaum('est');
+  r.s.practice.flow = 'matrix';
+  const { s, send, als, team, wer, sicht } = r, e = s.est;
+  const gehe = (key) => send({ t: 'goto', i: FLOWS.matrix.steps.findIndex((x) => x.key === key) });
+  const item = (key) => Object.values(e.items).find((i) => i.key === key);
+  const legen = async (werte) => { for (const [key, b] of Object.entries(werte)) await als(wer('Tom').pid, { t: 'e:place', id: item(key).id, b }); };
+  const liste = () => resultOrder(Object.values(e.items), e.rank, 'matrix').map((i) => i.key);
+  const bild = () => matrixHtml(rankingOf(sicht(s.modPid).est.items, 'matrix'), sicht(s.modPid).est, 'matrix');
+  try {
+    await schritt('Vorbereitung: feste Skala mit fünf Stufen, die Wahl bei WSJF bleibt davon unberührt', async () => {
+      await send({ t: 'e:cfg', wsjfScale: 'safe' });
+      await send({ t: 'e:cfg', method: 'matrix' });
+      gleich([e.method, e.wsjfScale, wsjfScale(e).id, wsjfScale({ ...e, method: 'wsjf' }).id], ['matrix', 'safe', 'simple', 'safe'], 'Methode und Skalen');
+      await send({ t: 'e:clear' });
+      await send({ t: 'e:add', items: ['A', 'B', 'C', 'D', 'E'].map((key) => ({ key, title: `Thema ${key}`, type: 'Epic' })) });
+      await until(() => team().length === 4 && team().every((b) => b.online), 'Team da');
+      await send({ t: 'start', f: 'matrix' });
+      gleich([s.phase, r.h.step()?.type], ['retro', 'intro'], 'Phase und Schritt nach dem Start');
+      return '5 Epics, 4 Leute';
+    });
+
+    await schritt('Nutzen, dann Aufwand: getrennte Spalten, nur gültige Stufen, kleinste Stufe besetzt', async () => {
+      await gehe('val');
+      await legen({ A: '8', B: '8', C: '2', D: '1' });
+      ok(!estReady(sicht(s.modPid), r.h.step()), '„Weiter“ ist hell, obwohl eine Karte fehlt');
+      await legen({ E: '13' }); // Stufe gibt es hier nicht
+      gleich(item('E').wsjf.val, null, 'Nutzen nach einer ungültigen Stufe');
+      await legen({ E: '2' });
+      ok(estReady(sicht(s.modPid), r.h.step()), '„Weiter“ bleibt dunkel, obwohl alles liegt');
+      gleich(Object.values(e.items).every((i) => i.wsjf.eff === null), true, 'Aufwand ist noch leer');
+      await gehe('eff');
+      await legen({ A: '2', B: '5', C: '1', D: '8' });
+      return '5-mal Nutzen, 4-mal Aufwand';
+    });
+
+    await schritt('Matrix: Fehlendes steht nur in der Tabelle, nachjustieren kann nur die Moderation', async () => {
+      await gehe('rank');
+      ok(bild().includes('1 Item fehlt im Bild') && !bild().includes('Thema E'), 'Unvollständiges Item steht im Bild');
+      const m = { t: 'e:wsjf', id: item('E').id, dim: 'eff', v: '1' };
+      await als(wer('Tom').pid, m);
+      gleich(item('E').wsjf.eff, null, 'Aufwand nach dem Versuch von Tom');
+      await send({ ...m, dim: 'size' }); // Spalte von WSJF
+      gleich(item('E').wsjf.size, null, 'Fremde Spalte');
+      await send(m);
+      ok(estReady(sicht(s.modPid), r.h.step()) && !bild().includes('im Bild'), 'Bild ist nach dem Nachtragen nicht vollständig');
+      // 8÷2 = 4 · 2÷1 = 2 (zweimal, dann wie importiert) · 8÷5 = 1,6 · 1÷8
+      gleich(liste(), ['A', 'C', 'E', 'B', 'D'], 'Rangfolge');
+      gleich(rankingOf(Object.values(e.items), 'matrix').map((x) => x.score), [4, 2, 2, 1.6, 0.13], 'Nutzen ÷ Aufwand');
+      gleich(['quick', 'big', 'fill', 'drain'].map((k) => (bild().split(`class="mx-f ${k}"`).slice(1).map((x) => x.split('</div>')[0]).join('').match(/Thema [A-E]<\/span>/g) || []).map((x) => x[6]).join('')), ['A', 'B', 'CE', 'D'], 'Items in den Ecken');
+      return 'A vorn, Kleines vor dem großen Vorhaben';
+    });
+
+    await schritt('Gleichstand: mehr Nutzen zuerst', async () => {
+      const w = (id, val, eff, order) => ({ id, order, wsjf: { val, eff } });
+      gleich(rankingOf([w('klein', '1', '1', 0), w('gross', '8', '8', 1), w('mittel', '3', '3', 2)], 'matrix').map((x) => x.it.id), ['gross', 'mittel', 'klein'], 'Reihenfolge bei Quotient 1');
+      return 'groß vor klein';
+    });
+
+    await schritt('Abschluss: Großes vorziehen, Strich, Export mit Matrix', async () => {
+      await gehe('close');
+      await send({ t: 'e:rank', order: ['A', 'B', 'C', 'E', 'D'].map((k) => item(k).id) });
+      await send({ t: 'e:rank', cut: 2 });
+      const v = sicht(s.modPid);
+      gleich(sliceText(sliceStats(resultOrder(v.est.items, v.est.rank, 'matrix').slice(0, 2), v.est, 'matrix')).main, '2 Items · Σ Aufwand 7', 'Text am Strich');
+      const csv = estCsv(v).split('\r\n');
+      ok(csv[0].includes('Matrix-Rang;Nutzen;Aufwand;Nutzen ÷ Aufwand;'), 'Spalten der CSV');
+      ok(csv[2].startsWith('2;ja;B;Thema B;Epic;4;8;5;1,6;'), `Zeile von B: ${csv[2]}`);
+      const text = estMarkdown(v);
+      ok(text.includes('| Nutzen ↑ / Aufwand → | XS | S | M | L | XL |') && text.includes('| **XL** |  | 1 |  | 2 |  |'), 'Matrix fehlt im Markdown');
+      ok(estHtml(v).includes('<h3>Matrix</h3>'), 'Matrix fehlt im HTML');
+      await send({ t: 'end' });
+      gleich(s.phase, 'ended', 'Phase nach „Beenden“');
+      return '2 über dem Strich';
     });
     await aufraeumen(r);
   } catch (err) {
@@ -685,7 +774,7 @@ async function uebergabe() {
     await schritt('Abschluss: Strich zählt statt zu summieren, Übergabe-Liste mit Leitplanken und Steckbrief', async () => {
       await schrittZu('close');
       await send({ t: 'e:rank', cut: 2 });
-      const v = sicht(s.modPid), order = resultOrder(v.est.items, v.est.rank, false);
+      const v = sicht(s.modPid), order = resultOrder(v.est.items, v.est.rank, v.formatId);
       const oben = sliceText(sliceStats(order.slice(0, 2), v.est, 'handover'));
       gleich([oben.main, oben.warns], ['2 Items · 2 an Agenten', ['1 ⚠ Einbahnstraße']], 'Am Strich');
       // Stufe 4 ohne Prüfweg fällt am Strich auf, Stufe 0 geht nicht an Agenten
@@ -783,7 +872,7 @@ async function wertcheck() {
     await schritt('Abschluss: Strich zählt Belege, Wetten zum Nachschauen im Ergebnis', async () => {
       await schrittZu('close');
       await send({ t: 'e:rank', cut: 2 });
-      const v = sicht(s.modPid), order = resultOrder(v.est.items, v.est.rank, false);
+      const v = sicht(s.modPid), order = resultOrder(v.est.items, v.est.rank, v.formatId);
       const oben = sliceText(sliceStats(order.slice(0, 2), v.est, 'value'));
       gleich([oben.main, oben.warns], ['2 Items · 1 belegt', ['1 ✕ Lassen']], 'Am Strich');
       const probe = sliceText(sliceStats([{ est: '0', brief: {} }, { est: '3', brief: { signal: 'Umsatz' } }, { est: '4', brief: {} }], v.est, 'value'));
@@ -1380,7 +1469,7 @@ async function doubleDiamond() {
     await schritt('Rubriken: Reihenfolge, Methoden, Skalen mit Namen', async () => {
       gleich(KIND_ORDER.map((k) => [KINDS[k].name, ...idsOf(k).map((id) => FLOWS[id].name)]), [
         ['Entdecken', 'Double Diamond'], ['Ausrichten', 'Wert-Check', 'Agenten-Übergabe'],
-        ['Planen', 'Planning Poker', 'Bucket System', 'WSJF', 'Reife-Check'],
+        ['Planen', 'Planning Poker', 'Bucket System', 'Aufwand-Nutzen-Matrix', 'WSJF', 'Reife-Check'],
         ['Reflektieren', 'Start, Stop, Continue', 'Was, warum, und jetzt?', 'TRIZ'],
       ], 'Rubriken');
       ok(KIND_ORDER.every((k) => KINDS[k].claim), 'Rubrik ohne Zeile darunter');
@@ -1850,6 +1939,7 @@ const LAEUFE = [
   ['Schätzen · WSJF · mehrere Teams, klassische Skala', () => wsjf({ skala: 'safe' })],
   ['Schätzen · WSJF · mehrere Teams, einfache Skala', () => wsjf({ skala: 'simple' })],
   ['Schätzen · WSJF · eigener Export', () => wsjfEigene()],
+  ['Schätzen · Aufwand-Nutzen-Matrix', () => matrix()],
   ['Ausrichten · Übergabe · Leitplanken, Steckbrief, Stufen 0–4 mit Einbahnstraße', () => uebergabe()],
   ['Ausrichten · Wert-Check · Belege 0–4, Wette, Lassen', () => wertcheck()],
   ['Pausen · feste Abläufe und pro Item', () => pausen()],

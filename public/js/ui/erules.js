@@ -26,7 +26,7 @@ export function erulesScreen(el, ctx) {
       const n = e.items.length, plan = itemPlan(m, e);
       const facts = [
         `${icon('list')} ${n} ${n === 1 ? 'Item' : 'Items'}`,
-        m.id === 'wsjf' ? `${icon('scale')} Skala ${esc(wsjfScale(e).range)}, je Spalte relativ` : m.id === 'dor' ? `${icon('clipboard')} ${esc(e.dor.name)}` : `${icon('cards')} ${esc(scaleLabel(e))}`,
+        m.dims ? `${icon('scale')} Skala ${esc(wsjfScale(e).range)}, je Spalte relativ` : m.id === 'dor' ? `${icon('clipboard')} ${esc(e.dor.name)}` : `${icon('cards')} ${esc(scaleLabel(e))}`,
         cards ? `${icon('clock')} ${e.timebox} min pro Item` : '',
         plan?.breaks ? `${icon('coffee')} ≈ ${plan.min} min, ${plan.breaks === 1 ? 'eine Pause' : `${plan.breaks} Pausen`}` : '',
         cards ? `${icon('eye')} ${e.named ? 'Aufdecken mit Namen' : 'Anonym aufdecken'}` : '',

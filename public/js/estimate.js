@@ -1,8 +1,11 @@
 // Schätzen: Skalen, Methoden (Ablauf, Regeln, Regie-Stichworte), Rechenhilfen.
 // Wie die Retro-Formate reine Daten. Eine neue Methode = ein neuer Eintrag in METHODS (+ METHOD_ORDER).
-//   step.type: intro · poker (ein Item nach dem anderen) · bucket (Karten in Eimer) · rank (WSJF-Tabelle) · close
+//   step.type: intro · poker (ein Item nach dem anderen) · bucket (Karten in Eimer) · rank (Rangfolge aus den Spalten) · close
+//   rank:   view = 'matrix' zeigt über der Tabelle die Matrix (ui/matrix.js)
+//   also  = zweiter Name (alias) steht mit auf der Karte: „oder Magic Estimation“
+//   dims  = Spalten, die einzeln geschätzt werden (WSJF, Matrix). score = wie ihr Quotient heißt, siehe rankingOf
 //   poker:  noVote = nur Reife prüfen, ohne Karten
-//   bucket: dim  = was gelegt wird (est = Schätzung, bv/tc/rr/size = WSJF-Spalte)
+//   bucket: dim  = was gelegt wird (est = Schätzung, sonst eine Spalte aus dims)
 //           mode = wer legt: anchor (Moderation, Team spricht) · own (jede:r die eigenen) · all (alle alles) · clarify (Moderation klärt)
 //   hintMod: Hinweis nur für die Moderation, wenn er sich von dem der Teilnehmenden unterscheidet
 
@@ -184,12 +187,12 @@ export function estText(cfg, v) {
 export const WSJF_SCALES = {
   safe: { id: 'safe', name: 'Klassisch', label: 'SAFe 1–20', range: '1–20', values: ['1', '2', '3', '5', '8', '13', '20'], info: 'Skala nach SAFe, fein abgestuft.' },
   simple: { id: 'simple', name: 'Einfach', label: 'T-Shirt XS–XL', range: 'XS–XL', values: ['1', '2', '3', '5', '8'], labels: ['XS', 'S', 'M', 'L', 'XL'],
-    limit: { size: 'Füllt den ganzen Zeitraum (z. B. PI, Quartal) oder mehr. Später schneiden.' },
+    limit: Object.fromEntries(['size', 'eff'].map((k) => [k, 'Füllt den ganzen Zeitraum (z. B. PI, Quartal) oder mehr. Später schneiden.'])),
     info: 'Weniger Stufen, gut für den Einstieg. Bei der Jobgröße ist XL die Grenze: füllt euren ganzen Zeitraum, z. B. PI oder Quartal. Nennt ihn zu Beginn.' },
 };
 export const WSJF_SCALE_ORDER = ['safe', 'simple'];
-/** Gewählte WSJF-Skala. Räume von früher haben noch keine Wahl: dann klassisch. */
-export const wsjfScale = (cfg) => WSJF_SCALES[cfg?.wsjfScale] || WSJF_SCALES.safe;
+/** Skala der Spalten: fest an der Methode (dimScale) oder gewählt. Räume von früher haben noch keine Wahl: dann klassisch. */
+export const wsjfScale = (cfg) => WSJF_SCALES[METHODS[cfg?.method]?.dimScale || cfg?.wsjfScale] || WSJF_SCALES.safe;
 /** Anzeige eines WSJF-Werts: klassisch die Zahl, einfach die T-Shirt-Größe. */
 export function wsjfLabel(cfg, v) {
   const sc = wsjfScale(cfg);
@@ -197,20 +200,40 @@ export function wsjfLabel(cfg, v) {
 }
 //   Eine Spalte heißt überall gleich: Schritt, Board, Tabelle, Formel, Regeln, Export.
 //   head = der Name mit erlaubten Umbrüchen für schmale Tabellenköpfe
-//   cod  = zählt zum Cost of Delay. low = was in die kleinste Stufe gehört, need = dasselbe kurz, solange sie leer ist
+//   top  = zählt über dem Bruchstrich, sonst wird dadurch geteilt. role = dasselbe in Worten, im Kopf des Boards
+//   low = was in die kleinste Stufe gehört, need = dasselbe kurz, solange sie leer ist
 export const WSJF_DIMS = [
-  { id: 'bv', name: 'Nutzen', cod: true, q: 'Wie wertvoll ist das für Nutzer:innen und fürs Geschäft?',
+  { id: 'bv', name: 'Nutzen', top: true, role: 'zählt zum Cost of Delay', q: 'Wie wertvoll ist das für Nutzer:innen und fürs Geschäft?',
     low: 'Der kleinste Nutzen kommt in die kleinste Stufe.', need: 'Kleinster Nutzen hierher', cue: 'Hier zählt nur der Nutzen. Dringlichkeit und Aufwand kommen in eigenen Schritten dran.', tip: 'Business Owner und PM haben hier das letzte Wort.' },
-  { id: 'tc', name: 'Zeitkritikalität', head: 'Zeit\u00ADkritikalität', cod: true, q: 'Wie dringend ist es? Verliert es an Wert, wenn es später kommt?',
+  { id: 'tc', name: 'Zeitkritikalität', head: 'Zeit\u00ADkritikalität', top: true, role: 'zählt zum Cost of Delay', q: 'Wie dringend ist es? Verliert es an Wert, wenn es später kommt?',
     low: 'Was am ehesten warten kann, kommt in die kleinste Stufe.', need: 'Was am ehesten warten kann, hierher', cue: 'Dringlichkeit, nicht Dauer. Gibt es feste Termine?' },
-  { id: 'rr', name: 'Risikoabbau & Chancen', head: 'Risikoabbau &\u00A0Chancen', cod: true, q: 'Wie stark senkt es Risiken oder macht Neues möglich?',
+  { id: 'rr', name: 'Risikoabbau & Chancen', head: 'Risikoabbau &\u00A0Chancen', top: true, role: 'zählt zum Cost of Delay', q: 'Wie stark senkt es Risiken oder macht Neues möglich?',
     low: 'Was hier am wenigsten bringt, kommt in die kleinste Stufe.', need: 'Was hier am wenigsten bringt, hierher', cue: 'Hoch heißt: senkt viel Risiko oder öffnet viele Chancen. Nicht: ist riskant.' },
-  { id: 'size', name: 'Jobgröße', head: 'Job\u00ADgröße', cod: false, q: 'Wie groß ist der Aufwand im Vergleich?',
+  { id: 'size', name: 'Jobgröße', head: 'Job\u00ADgröße', role: 'teilt den Cost of Delay', q: 'Wie groß ist der Aufwand im Vergleich?',
     low: 'Das kleinste Item kommt in die kleinste Stufe.', need: 'Kleinstes Item hierher', cue: 'Aufwand, nicht Dauer. Relativ zueinander.', tip: 'Liegt schon eine Schätzung vor? Als Anhalt nutzen.' },
 ];
 /** „Nutzen + Zeitkritikalität + Risikoabbau & Chancen“ */
-export const COD_SUM = WSJF_DIMS.filter((d) => d.cod).map((d) => d.name).join(' + ');
-export const dimOf = (id) => WSJF_DIMS.find((d) => d.id === id) || null;
+const COD_SUM = WSJF_DIMS.filter((d) => d.top).map((d) => d.name).join(' + ');
+// Matrix: zwei Spalten statt vier. Dringlichkeit steckt in der Frage nach dem Nutzen – das ist Cost of Delay in einem Satz.
+export const MATRIX_DIMS = [
+  { id: 'val', name: 'Nutzen', top: true, role: 'Achse nach oben', q: 'Was geht verloren, wenn wir es nicht tun?',
+    low: 'Wo am wenigsten verloren geht, kommt in die kleinste Stufe.', need: 'Kleinster Nutzen hierher', cue: 'Hier zählt nur der Nutzen, auch was Warten kostet. Der Aufwand kommt im nächsten Schritt.', tip: 'Woran machen wir den Nutzen fest? Ein Beleg zählt mehr als eine laute Stimme.' },
+  { id: 'eff', name: 'Aufwand', role: 'Achse nach rechts', q: 'Wie groß ist der Aufwand im Vergleich?',
+    low: 'Das kleinste Item kommt in die kleinste Stufe.', need: 'Kleinstes Item hierher', cue: 'Aufwand, nicht Dauer. Der Nutzen spielt hier keine Rolle mehr.', tip: 'Wer baut, hat hier das letzte Wort. Liegt schon eine Schätzung vor? Als Anhalt nutzen.' },
+];
+// Ecken der Matrix. Nur Beschriftung: Sortiert wird nach Nutzen ÷ Aufwand, nicht nach Ecke.
+export const CORNERS = {
+  quick: { name: 'Schnelle Erfolge', long: 'Viel Nutzen, wenig Aufwand. Zuerst machen.' },
+  big: { name: 'Große Vorhaben', long: 'Viel Nutzen, viel Aufwand. Bewusst planen, wenige zugleich.' },
+  fill: { name: 'Füllarbeit', long: 'Wenig Nutzen, wenig Aufwand. Wenn Luft ist.' },
+  drain: { name: 'Zeitfresser', long: 'Wenig Nutzen, viel Aufwand. Lassen oder neu denken.' },
+};
+const ALL_DIMS = [...WSJF_DIMS, ...MATRIX_DIMS];
+export const dimOf = (id) => ALL_DIMS.find((d) => d.id === id) || null;
+/** Leere Werte für alle Spalten. Am Item heißen sie aus alter Zeit „wsjf“, auch bei der Matrix. */
+export const noDims = () => Object.fromEntries(ALL_DIMS.map((d) => [d.id, null]));
+/** Spalten einer Methode (WSJF vier, Matrix zwei) – null bei Methoden, die einen Wert je Item schätzen. */
+export const dimsOf = (mid) => METHODS[mid]?.dims || null;
 
 export const DEFAULT_CFG = { method: 'poker', scale: 'fib', range: [0, 6], wsjfScale: 'safe', extras: { unsure: true, big: true, coffee: true, oneway: true }, named: true, modVotes: false, timebox: 3 };
 
@@ -312,29 +335,31 @@ export const VERDICT = {
   none: { t: 'Keine Karten', s: 'Niemand hat gewählt.' },
 };
 
-/** WSJF = Cost of Delay / Jobgröße. Cost of Delay = Summe der drei Spalten davor (COD_SUM), nie von Hand gesetzt. */
-export function wsjfOf(w) {
-  const [bv, tc, rr, size] = ['bv', 'tc', 'rr', 'size'].map((k) => numOf(w?.[k]));
-  const cod = bv !== null && tc !== null && rr !== null ? bv + tc + rr : null;
-  const score = cod !== null && size ? Math.round((cod / size) * 100) / 100 : null;
-  return { cod, score };
+/**
+ * Quotient aus den Spalten der Methode: Summe über dem Bruchstrich (top) ÷ Größe. Nie von Hand gesetzt.
+ * WSJF: Cost of Delay (drei Spalten) ÷ Jobgröße. Matrix: Nutzen ÷ Aufwand. Fehlt ein Wert, gibt es keinen.
+ */
+export function scoreOf(mid, w) {
+  const dims = dimsOf(mid) || [], add = (list) => list.reduce((a, d) => { const x = numOf(w?.[d.id]); return a === null || x === null ? null : a + x; }, 0);
+  const top = add(dims.filter((d) => d.top)), size = add(dims.filter((d) => !d.top));
+  return { top, score: top !== null && size ? Math.round((top / size) * 100) / 100 : null };
 }
 
-/** WSJF-Rangfolge: höchster Wert zuerst. Unvollständige ans Ende. */
-export function wsjfRanking(items) {
-  return items.map((it) => ({ it, ...wsjfOf(it.wsjf) }))
-    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || (b.cod ?? -1) - (a.cod ?? -1) || a.it.order - b.it.order)
+/** Rangfolge: höchster Quotient zuerst, bei Gleichstand mehr Nutzen zuerst. Unvollständige ans Ende. */
+export function rankingOf(items, mid) {
+  return items.map((it) => ({ it, ...scoreOf(mid, it.wsjf) }))
+    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || (b.top ?? -1) - (a.top ?? -1) || a.it.order - b.it.order)
     .map((r, i) => ({ ...r, rank: r.score !== null ? i + 1 : null }));
 }
 
 /* ---------- Ergebnis-Liste: Reihenfolge und Strich ---------- */
 
 /**
- * Reihenfolge auf der Ergebnis-Seite. Standard: WSJF-Rang bzw. Backlog-Reihenfolge (wie importiert).
+ * Reihenfolge auf der Ergebnis-Seite. Standard: Rangfolge aus den Spalten (WSJF, Matrix) bzw. Backlog-Reihenfolge (wie importiert).
  * Hat die Moderation sortiert (rank = Liste von IDs), gilt ihre Reihenfolge; neue Items kommen ans Ende.
  */
-export function resultOrder(items, rank, isW) {
-  const base = isW ? wsjfRanking(items).map((r) => r.it) : [...items].sort((a, b) => a.order - b.order);
+export function resultOrder(items, rank, mid) {
+  const base = dimsOf(mid) ? rankingOf(items, mid).map((r) => r.it) : [...items].sort((a, b) => a.order - b.order);
   if (!rank?.length) return base;
   const pos = new Map(rank.map((id, i) => [id, i]));
   const key = new Map(base.map((it, i) => [it.id, pos.has(it.id) ? pos.get(it.id) : rank.length + i]));
@@ -343,18 +368,18 @@ export function resultOrder(items, rank, isW) {
 
 /**
  * Kennzahlen für einen Teil der Ergebnis-Liste (über bzw. unter dem Strich).
- * Zahlen-Skalen: Anzahl und Summe. T-Shirt: nur Anzahl. WSJF: Summe der Jobgrößen. Reife-Check: wie viele bereit.
+ * Zahlen-Skalen: Anzahl und Summe. T-Shirt: nur Anzahl. WSJF und Matrix: Summe der Größen. Reife-Check: wie viele bereit.
  * #NoEstimates: keine Summe – wie viele passen, wie viele zu groß sind.
  * Übergabe: keine Summe – wie viele an Agenten gehen, mit ⚠ und ohne Prüfweg. Eine Summe aus Gewichten täuschte
  * Genauigkeit vor und übersähe den größten Aufwand: Kontext nachliefern.
  * Wert-Check: keine Summe – wie viele belegt sind (ab Stufe 2), was erst gelernt werden muss, was gelassen wird.
  */
 export function sliceStats(items, cfg, methodId) {
-  const isW = methodId === 'wsjf', isD = methodId === 'dor', isH = methodId === 'handover', isV = methodId === 'value';
+  const size = dimsOf(methodId)?.find((d) => !d.top), isD = methodId === 'dor', isH = methodId === 'handover', isV = methodId === 'value';
   const graded = !!cardsOf(methodId);
   const fit = fitScale({ ...cfg, method: methodId })?.fit || null;
-  const numeric = isW || (!isD && !graded && isNumericScale(cfg));
-  const vals = isD ? [] : items.map((i) => (isW ? i.wsjf?.size : i.est) ?? null);
+  const numeric = !!size || (!isD && !graded && isNumericScale(cfg));
+  const vals = isD ? [] : items.map((i) => (size ? i.wsjf?.[size.id] : i.est) ?? null);
   const nums = vals.map(numOf).filter((x) => x !== null);
   const mats = items.map((i) => maturity(i, cfg.dor).level);
   const card = (v) => cardOf(methodId, v);
@@ -364,7 +389,7 @@ export function sliceStats(items, cfg, methodId) {
     tooBig: fit ? vals.filter((v) => v === EXTRAS.big.v).length : 0,
     // ohne eine einzige Zahl kein „Σ 0“
     sum: numeric && nums.length ? Math.round(nums.reduce((a, b) => a + b, 0) * 10) / 10 : null,
-    unit: isW ? 'Jobgröße' : graded ? 'Stufe' : numeric ? 'SP' : '',
+    unit: size ? size.name : graded ? 'Stufe' : numeric ? 'SP' : '',
     agents: isH ? items.filter((i) => card(i.est) && i.est !== '0').length : 0,
     oneway: isH ? items.filter((i) => i.oneway && card(i.est)).length : 0,
     backed: isV ? items.filter((i) => card(i.est) && +i.est >= 2).length : 0,
@@ -393,7 +418,7 @@ export function sliceText(st) {
   if (st.learn) warns.push(`${st.learn} erst lernen`);
   if (st.drop) warns.push(`${st.drop} ✕ Lassen`);
   if (st.noCheck) warns.push(`${st.noCheck} ${st.miss}`);
-  if (st.noNum) warns.push(st.isFit ? `${st.noNum} offen` : `${st.noNum} ohne ${{ SP: 'Punkte', Stufe: 'Stufe', Jobgröße: 'Jobgröße' }[st.unit] || 'Größe'}`);
+  if (st.noNum) warns.push(st.isFit ? `${st.noNum} offen` : `${st.noNum} ohne ${st.unit === 'SP' ? 'Punkte' : st.unit || 'Größe'}`);
   if (st.notReady) warns.push(`${st.notReady} ${st.nrLabel}`);
   return { main: main.join(' · '), warns };
 }
@@ -439,6 +464,16 @@ const ART = {
     <path d="M106 58h10"/>
     <path d="M124 82V66M134 82V52M144 82V60" stroke-width="7" style="stroke:var(--ink)"/>
     <path d="M134 40l-3 -6h6z" style="fill:var(--accent);stroke:var(--accent)"/>`),
+  // Zwei Achsen, vier Karten. Oben links liegt, was sich zuerst lohnt.
+  matrix: svg(`
+    <path d="M34 12v84h100"/><path d="M29 18l5-7 5 7M128 91l7 5-7 5"/>
+    <path d="M84 16v76M38 54h92" opacity=".3"/>
+    <rect x="46" y="20" width="24" height="26" rx="3" transform="rotate(-6 58 33)" style="fill:var(--mint-note)" stroke="none"/>
+    <rect x="98" y="22" width="24" height="26" rx="3" transform="rotate(5 110 35)" style="fill:var(--sand-note)" stroke="none"/>
+    <rect x="48" y="62" width="24" height="26" rx="3" transform="rotate(4 60 75)" style="fill:var(--sky-note)" stroke="none"/>
+    <rect x="96" y="61" width="24" height="26" rx="3" transform="rotate(-4 108 74)" style="fill:var(--rose-note)" stroke="none"/>
+    ${txt(58, 38, '1', 14)}
+    <path d="M52 12l-3-5M60 10V4M68 12l3-5" style="stroke:var(--accent)"/>`),
   dor: svg(`
     <rect x="44" y="16" width="72" height="88" rx="8" style="fill:var(--paper-note)" stroke="none"/>
     <rect x="62" y="10" width="36" height="12" rx="4" style="fill:var(--ink)" stroke="none"/>
@@ -517,7 +552,7 @@ export const METHODS = {
   },
 
   bucket: {
-    id: 'bucket', name: 'Bucket System', alias: 'Magic Estimation', level: 2, levelLabel: 'Mittel', scope: 'Viele Items', pace: '≈ 20–100 Items/h',
+    id: 'bucket', name: 'Bucket System', alias: 'Magic Estimation', also: true, level: 2, levelLabel: 'Mittel', scope: 'Viele Items', pace: '≈ 20–100 Items/h',
     tagline: 'Viele Items in kurzer Zeit. Still sortieren, nur über Strittiges reden.',
     about: 'Karten wandern in Eimer: größer, kleiner, gleich? Erst legen wir gemeinsam Anker – das Team sagt wohin, die Moderation legt. Dann bekommt jede:r Karten mit dem eigenen Namen und sortiert sie still ein. Beim Gegenprüfen darf jede:r jede Karte verschieben. Was hin- und herwandert, bekommt ein ⚑ und wird besprochen.',
     rules: ['Wir vergleichen: größer, kleiner oder gleich?', 'Anker: Ihr sagt, wohin – die Moderation legt.', 'Dann legt jede:r still die Karten mit dem eigenen Namen.', 'Danach darf jede:r jede Karte verschieben – still.', 'Was hin- und herwandert, bekommt ein ⚑ und wird besprochen.'],
@@ -546,6 +581,7 @@ export const METHODS = {
 
   wsjf: {
     id: 'wsjf', name: 'WSJF', alias: 'Weighted Shortest Job First', level: 3, levelLabel: 'Anspruchsvoll', scope: 'Epics & Features', pace: '≈ 45–90 min',
+    dims: WSJF_DIMS, score: { name: 'WSJF', sum: 'Cost of Delay', rank: 'WSJF-Rang', by: 'nach WSJF', done: 'mit WSJF' },
     tagline: 'Was bringt pro Aufwand am meisten – und was kostet uns Warten?',
     about: 'Cost of Delay geteilt durch Jobgröße. Cost of Delay heißt: Was kostet uns Warten? Er ist die Summe aus Nutzen, Zeitkritikalität sowie Risikoabbau & Chancen. Diese drei und die Jobgröße schätzen wir Spalte für Spalte, relativ zueinander. Den Rest rechnet Pinnwandel.',
     rules: ['Eine Spalte nach der anderen – nicht Item für Item.', 'Relativ schätzen: In jeder Spalte liegt mindestens ein Item auf der kleinsten Stufe.', 'Erst legt jede:r still, was er oder sie gut kennt. Den Rest und alles mit ⚑ besprechen wir gemeinsam.', 'Verschieben geht jederzeit, wenn wir uns einig sind.', `Cost of Delay = ${COD_SUM}.`, 'WSJF = Cost of Delay ÷ Jobgröße. Höchster Wert zuerst.'],
@@ -562,6 +598,28 @@ export const METHODS = {
         'Vor der Abstimmung: Trägt jedes beteiligte Team, was über dem Strich steht?', 'Offene Fragen: wer klärt was bis wann?'] }),
     ],
     art: ART.wsjf,
+  },
+
+  // Nutzen gegen Aufwand. Geschätzt wird Spalte für Spalte wie bei WSJF, damit beide Urteile unabhängig bleiben.
+  // Die Matrix ist nur Ansicht (view), gelegt wird dort nichts.
+  matrix: {
+    id: 'matrix', name: 'Aufwand-Nutzen-Matrix', alias: 'Value vs. Effort', also: true, level: 2, levelLabel: 'Mittel', scope: 'Epics & Features', pace: '≈ 20–40 min', fresh: true,
+    dims: MATRIX_DIMS, dimScale: 'simple',
+    dimInfo: 'Fünf Stufen für beide Achsen. Beim Aufwand ist XL die Grenze: füllt euren ganzen Zeitraum, z. B. PI oder Quartal. Nennt ihn zu Beginn.',
+    score: { name: 'Nutzen ÷ Aufwand', rank: 'Matrix-Rang', by: 'nach Nutzen ÷ Aufwand', done: 'in der Matrix' },
+    tagline: 'Was lohnt sich zuerst? Zwei Fragen, ein Bild.',
+    about: 'Erst schätzen wir den Nutzen, dann den Aufwand, jeweils relativ zueinander. Danach zeigt die Matrix, was wo liegt: oben links die schnellen Erfolge, unten rechts die Zeitfresser. Pinnwandel schlägt daraus eine Reihenfolge vor.',
+    rules: ['Eine Frage nach der anderen: erst Nutzen, dann Aufwand.', 'Nutzen heißt: Was geht verloren, wenn wir es nicht tun?', 'Relativ schätzen: In jeder Spalte liegt mindestens ein Item auf der kleinsten Stufe.', 'Erst legt jede:r still, was er oder sie gut kennt. Den Rest und alles mit ⚑ besprechen wir gemeinsam.', 'Die Matrix ist ein Vorschlag. Entscheiden tun wir.'],
+    modTips: ['Gut, wenn WSJF zu lang und eine reine Größe zu wenig ist.', 'Product Owner und Leute, die bauen, gehören beide an den Tisch.', 'Klärt zu Beginn, woran ihr den Nutzen festmacht: Umsatz, Zufriedenheit, Risiko?', 'Abhängigkeiten zeigt die Matrix nicht. Fragt danach.', 'Zählen Fristen und Risiken einzeln? Dann passt WSJF besser.'],
+    steps: [
+      RULES({ cue: ['Ziel nennen: Was gehen wir zuerst an?', 'Klären: Woran machen wir den Nutzen fest?', 'Regeln vorlesen. Zeigen: Karte anklicken für Details, Notizen und ⚑.'] }),
+      DIM('val', 10), DIM('eff', 8),
+      { key: 'rank', type: 'rank', view: 'matrix', title: 'Matrix', min: 6,
+        hint: 'Oben links lohnt sich zuerst. Passt das Bild?',
+        cue: ['Die Ecken durchgehen: Was überrascht?', 'Kleines steht vor einem großen Vorhaben? Die Rechnung belohnt wenig Aufwand. Umsortieren geht im Abschluss.', 'Werte nachjustieren nur mit Begründung.', 'Wartet etwas auf Vorarbeit? Das zeigt die Matrix nicht.'] },
+      CLOSE({ cue: ['Zusammenfassen: Was machen wir zuerst, was lassen wir?', 'Reihenfolge ziehen. Große Vorhaben bewusst einplanen.', 'Strich setzen: Was nehmen wir uns vor?', 'Offene Fragen: wer klärt was bis wann?'] }),
+    ],
+    art: ART.matrix,
   },
 
   dor: {
@@ -649,12 +707,12 @@ export const METHODS = {
 };
 
 // Ausrichten: erst der Wert-Check (Lohnt es sich?), dann die Übergabe (Wer macht es?).
-export const METHOD_ORDER = ['poker', 'bucket', 'wsjf', 'dor', 'value', 'handover'];
+export const METHOD_ORDER = ['poker', 'bucket', 'matrix', 'wsjf', 'dor', 'value', 'handover'];
 /** Methoden einer Rubrik (est | decide), in der Reihenfolge der Karten. */
 export const methodsOf = (kind) => METHOD_ORDER.filter((id) => methodKind(id) === kind);
 /** Startmethode einer Rubrik. Für Retro-Räume bleibt Planning Poker voreingestellt. */
 export const firstMethod = (kind) => methodsOf(kind)[0] || METHOD_ORDER[0];
-export const methodLabel = (m) => (m?.alias && m.id === 'bucket' ? `${m.name} · ${m.alias}` : m?.name || '');
+export const methodLabel = (m) => (m?.also ? `${m.name} · ${m.alias}` : m?.name || '');
 
 /** Für die Abschluss-Bewertung beim Schätzen: Confidence Vote („Fist of Five“). */
 export const CONFIDENCE = [
@@ -665,4 +723,4 @@ export const CONFIDENCE = [
   [5, 'Felsenfest'],
 ];
 
-export const ICON_OF = { poker: 'cards', bucket: 'bucket', wsjf: 'scale', dor: 'clipboard', handover: 'hand', value: 'eye' };
+export const ICON_OF = { poker: 'cards', bucket: 'bucket', matrix: 'matrix', wsjf: 'scale', dor: 'clipboard', handover: 'hand', value: 'eye' };

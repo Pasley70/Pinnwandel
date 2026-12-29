@@ -1619,6 +1619,39 @@ select.pick:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4
 .rk-table tr.top .ws-bar i { background: var(--accent); }
 .rk-table .empty { text-align: center; color: var(--ink-3); padding: 24px; }
 
+/* Matrix über der Rangfolge: Nutzen nach oben, Aufwand nach rechts. Reine Ansicht. */
+.rk-matrix { container: mx / inline-size; padding: 18px; }
+.mx { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+.mx-ends { grid-column: 2; display: flex; justify-content: space-between; gap: 8px; padding-left: 30px; }
+.mx-c { padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; }
+.mx-y { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.mx-x { grid-column: 2; padding-left: 30px; text-align: center; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.mx-grid { display: grid; grid-template-columns: 26px repeat(var(--n), minmax(0, 1fr)); gap: 4px; }
+.mx-t { display: grid; place-items: center; font-size: 12.5px; font-weight: 700; color: var(--ink-3); }
+.mx-f { min-height: 76px; padding: 6px; display: flex; flex-direction: column; gap: 5px; border-radius: 10px; background: var(--surface-2); }
+.mx-f.full { flex-flow: row wrap; align-content: flex-start; }
+.mx-f.quick { background: var(--mint); } .mx-f.big { background: var(--sand); } .mx-f.fill { background: var(--sky); } .mx-f.drain { background: var(--rose); }
+.mx-c.quick { background: var(--mint-note); color: var(--mint-ink); } .mx-c.big { background: var(--sand-note); color: var(--sand-ink); }
+.mx-c.fill { background: var(--sky-note); color: var(--sky-ink); } .mx-c.drain { background: var(--rose-note); color: var(--rose-ink); }
+.mx-i { display: flex; align-items: flex-start; gap: 7px; min-width: 0; text-align: left; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.mx-i b { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; font: 750 12px var(--display); }
+.mx-i.top b { background: var(--accent); }
+.mx-i span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-top: 3px; overflow-wrap: anywhere; }
+.mx-i:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.mx-f.full .mx-i span { display: none; }
+.mx-miss { margin-top: 10px; font-size: 14px; color: var(--ink-3); }
+@container mx (max-width: 720px) { /* Wenig Breite: nur die Zahlen, Titel stehen in der Tabelle */
+  .mx-i span { display: none; }
+  .mx-f { min-height: 54px; padding: 4px; flex-flow: row wrap; align-content: flex-start; gap: 4px; }
+}
+@container mx (max-width: 420px) { .mx-c { padding: 3px 8px; font-size: 12px; white-space: nowrap; } }
+@media (max-width: 720px) { /* Zwei Spalten passen aufs Handy, ohne seitlich zu scrollen */
+  .rk-matrix:not([hidden]) ~ .rk-panel .rk-item { min-width: 0; hyphens: auto; overflow-wrap: break-word; }
+  .rk-matrix:not([hidden]) ~ .rk-panel :is(.ws-bar, .ikey) { display: none; }
+  .rk-matrix:not([hidden]) ~ .rk-panel td.ws { min-width: 0; }
+}
+@media (max-width: 480px) { .rk-matrix:not([hidden]) ~ .rk-panel .ws { display: none; } } /* Platz für die Titel, der Rang reicht */
+
 /* Abschluss beim Schätzen */
 .ef-sum:empty { display: none; }
 .ef-mats { display: flex; flex-wrap: wrap; gap: 6px; }

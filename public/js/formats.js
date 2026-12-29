@@ -70,6 +70,7 @@ export const ICONS = {
   cards: '<rect x="3.5" y="6.5" width="10" height="14" rx="2" transform="rotate(-10 8.5 13.5)"/><rect x="10.5" y="4" width="10" height="14" rx="2"/>',
   bucket: '<path d="M4.5 8.5h15l-1.8 11a1.5 1.5 0 0 1-1.5 1.3H7.8a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M4 8.5c0-2.5 3.6-4.5 8-4.5s8 2 8 4.5"/>',
   scale: '<path d="M12 4v16M7 20h10"/><path d="M5 7h14"/><path d="M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>',
+  matrix: '<path d="M4 3.5V20h16.5"/><rect x="7.5" y="5" width="5" height="5" rx="1.2"/><rect x="14.5" y="12" width="5" height="5" rx="1.2"/>',
   clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 4.5V3.5h6v1"/><path d="m8.5 11 1.6 1.6 3-3.2M8.5 16.5h7"/>',
   upload: '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
   file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',

@@ -327,7 +327,7 @@ export function prepScreen(el, ctx) {
       html = `<div class="card msolo">
         <div class="ms-art">${m.art}</div>
         <div class="ms-body"><span class="eyebrow">${levelDots(m)} · ${esc(m.scope)} · ${esc(m.pace)}</span>
-          <h2>${esc(m.name)}${m.alias && m.id === 'bucket' ? ` <small>· ${esc(m.alias)}</small>` : ''}</h2>
+          <h2>${esc(m.name)}${m.also ? ` <small>· ${esc(m.alias)}</small>` : ''}</h2>
           <p>${esc(m.about)}</p>
           <ol class="rules-list">${m.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>
           ${m.cards ? `<h5 class="lv-h">Die Karten</h5>${levelsHtml(m.id)}` : ''}</div></div>`;
@@ -353,7 +353,7 @@ export function prepScreen(el, ctx) {
     const e = v.est, m = e.method;
     const sc = scaleOf(e);
     const graded = !!METHODS[m].cards; // Übergabe, Wert-Check: Stufen mit Namen statt Skala
-    const folds = ['poker', 'bucket'].includes(m) || graded; // WSJF und Reife-Check haben nur eine Einstellung
+    const folds = ['poker', 'bucket'].includes(m) || graded; // WSJF, Matrix und Reife-Check haben höchstens eine Einstellung
     const cards = m === 'poker' || graded; // Karten auf der Hand: Aufdecken, Timebox, Pause
     const toggle = folds ? `<button class="btn sm" data-setopen aria-expanded="${setOpen}">${setOpen ? 'Einklappen' : 'Anpassen'}</button>` : `<span class="muted">${esc(METHODS[m].name)}</span>`;
     box.classList.toggle('folded', folds && !setOpen);
@@ -377,8 +377,8 @@ export function prepScreen(el, ctx) {
       <div class="set-row"><span class="set-l">${esc(METHODS[m].cardsLabel)}</span><span class="mini-deck lv">${METHODS[m].cards.map((l) => `<i title="${esc(l.long)}${nextOf(m, l.v) ? ` → ${esc(nextOf(m, l.v).name)}` : ''}">${l.v}<small>${esc(l.name)}</small></i>`).join('')}</span></div>
       <div class="set-row"><span class="set-l">Sonderkarten</span>${extraChips()}</div>` : '';
     const ws = wsjfScale(e);
-    const wsjfRows = m === 'wsjf' ? `
-      <div class="set-row"><span class="set-l">Skala</span>${seg(WSJF_SCALE_ORDER.map((id) => [id, WSJF_SCALES[id].name]), ws.id, 'wscale')}${wsjfPreview(e)}</div>` : '';
+    const dimRows = METHODS[m].dims ? `
+      <div class="set-row"><span class="set-l">Skala</span>${METHODS[m].dimScale ? '' : seg(WSJF_SCALE_ORDER.map((id) => [id, WSJF_SCALES[id].name]), ws.id, 'wscale')}${wsjfPreview(e)}</div>` : '';
     const pokerRows = cards ? `
       <div class="set-row"><span class="set-l">Aufdecken</span>${seg([['1', 'Mit Namen'], ['0', 'Anonym']], e.named ? '1' : '0', 'named')}
         <span class="set-h">${e.named ? 'Ausreißer sind sichtbar und erklären.' : 'Nur die Werte. Wer will, erklärt.'}</span></div>` : '';
@@ -386,9 +386,9 @@ export function prepScreen(el, ctx) {
       <div class="set-row"><span class="set-l">Timebox</span>${seg([2, 3, 5, 8].map((n) => [n, `${n} min`]), e.timebox, 'timebox')}<span class="set-h">pro Item</span></div>` : '';
     const modRow = folds ? `
       <div class="set-row"><span class="set-l">Moderation</span><label class="set-check"><input type="checkbox" data-modvotes ${e.modVotes ? 'checked' : ''}> ${graded ? 'stuft mit ein' : 'schätzt mit'} <span class="set-h">– nur, wenn du selbst mitbaust</span></label></div>` : '';
-    const info = m === 'wsjf' ? `<p class="set-info">${icon('scale')} ${esc(ws.info)}</p>`
+    const info = METHODS[m].dims ? `<p class="set-info">${icon('scale')} ${esc(METHODS[m].dimInfo || ws.info)}</p>`
       : m === 'dor' ? `<p class="set-info">${icon('clipboard')} Geprüft wird gegen <b>${esc(e.dor.name)}</b> (${esc(e.dor.source || '')}). <button class="link" data-dor>Ansehen oder ersetzen</button></p>` : '';
-    const html = `<div class="panel-head"><h2>Einstellungen</h2>${toggle}</div>${m === 'wsjf' ? wsjfRows + info : info}${scaleRows}${levelRows}${pokerRows}${tbRows}${modRow}`;
+    const html = `<div class="panel-head"><h2>Einstellungen</h2>${toggle}</div>${dimRows}${info}${scaleRows}${levelRows}${pokerRows}${tbRows}${modRow}`;
     if (sig.set !== html) { sig.set = html; box.innerHTML = html; box.querySelector('.rg-slot')?.append(strip.el); }
     if (!sc.fixed) strip.update(sc.values, rangeOf(e));
   }

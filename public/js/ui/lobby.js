@@ -168,7 +168,7 @@ export function methodCards(ids, { on, off = () => false, team = false, soon = [
     return `<div class="mc" style="--i:${i}"><button class="fcard mcard${sel ? ' chosen' : ''}${no ? ' off' : ''}" data-method="${id}" aria-pressed="${sel}" ${no ? 'disabled title="Nicht im Proberaum"' : ''}>
       <span class="fc-top">${top}</span>
       <span class="fc-art">${m.art}</span>
-      <span class="fc-name">${cardName(m.name)}${m.beta || m.fresh ? ` <span class="fc-new">${m.beta ? 'Beta' : 'Neu'}</span>` : ''}${m.alias && id === 'bucket' ? `<small>oder ${esc(m.alias)}</small>` : ''}</span>
+      <span class="fc-name">${cardName(m.name)}${m.beta || m.fresh ? ` <span class="fc-new">${m.beta ? 'Beta' : 'Neu'}</span>` : ''}${m.also ? `<small>oder ${esc(m.alias)}</small>` : ''}</span>
       <span class="fc-tag">${esc(m.tagline)}</span>
       ${sel ? `<span class="fc-badge">${icon('check')} Gewählt</span>` : ''}
     </button>${id ? howButton(id) : ''}</div>`;

@@ -9,7 +9,7 @@
 import { Host } from './host.js';
 import { LocalSession } from './session.js';
 import { FORMATS, NOTE_W, NOTE_H, activeZone } from './formats.js';
-import { pokerStats, scaleValues, deckOf, fitScale, wsjfScale, wsjfRanking, resultOrder } from './estimate.js';
+import { pokerStats, scaleValues, deckOf, fitScale, wsjfScale, rankingOf, resultOrder } from './estimate.js';
 import { flowOf } from './flows.js';
 import { freeSpot, guessH } from './layout.js';
 import { parseCsv, analyze, toItems } from './importer.js';
@@ -438,13 +438,13 @@ const WSJF = {
     }
     const pay = byKey(s, PAY), login = byKey(s, LOGIN);
     if (step.type === 'rank') {
-      const rows = wsjfRanking(items);
+      const rows = rankingOf(items, 'wsjf');
       if (rows.some((x) => x.score === null)) return 'Es fehlen noch Werte. Trag sie in der Tabelle nach oder geh einen Schritt zurück.';
       const rank = (it) => rows.find((x) => x.it === it)?.rank;
       if (pay && login && rank(pay) < rank(login)) return `${TEAM[MIRA]}: „Die Online-Zahlung braucht unseren Login. Der steht erst auf Platz ${rank(login)}.“ Die Werte bleiben, die Reihenfolge ändert ihr im Abschluss.`;
       return 'Höchster Wert zuerst. Passt das zum Bauchgefühl? Weiter zum Abschluss.';
     }
-    const order = resultOrder(items, e.rank, true), at = (it) => order.indexOf(it);
+    const order = resultOrder(items, e.rank, 'wsjf'), at = (it) => order.indexOf(it);
     if (pay && login && at(pay) < at(login)) return `Zieh „${login.title}“ über „${pay.title}“. Erst dann kann Team A anfangen.`;
     if (e.cut === null) return 'Die Reihenfolge passt. Setz den Strich: Was tragen alle beteiligten Teams mit?';
     const merge = byKey(s, MERGE), einv = byKey(s, EINV);

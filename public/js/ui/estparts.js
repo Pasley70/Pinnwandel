@@ -6,7 +6,7 @@ import { icon } from '../formats.js';
 import { esc, field } from '../util.js';
 import { byline } from './common.js';
 import { maturity, critsFor } from '../dor.js';
-import { typeTone, wsjfOf, wsjfScale, wsjfLabel, METHODS, methodFor, EXTRAS, GUARDS, ONEWAY_MAX, guardCount, briefCount, briefOf, nextOf, CHECK_FROM } from '../estimate.js';
+import { typeTone, scoreOf, wsjfScale, wsjfLabel, METHODS, methodFor, EXTRAS, GUARDS, ONEWAY_MAX, guardCount, briefCount, briefOf, nextOf, CHECK_FROM } from '../estimate.js';
 
 export const itemsOf = (v) => v?.est?.items || [];
 export const itemById = (v, id) => itemsOf(v).find((i) => i.id === id) || null;
@@ -50,7 +50,7 @@ export function estStatus(v, st) {
       if (st.dim !== 'est') return `${placed}/${n} gelegt${placed && !items.some((i) => val(i) === '1') ? ` · noch kein${wsjfScale(e).labels ? '' : 'e'} ${wsjfLabel(e, '1')}!` : ''}${hot ? ` · ${hot} mit ⚑` : ''}`;
       return `${placed}/${n} gelegt${hot ? ` · ${hot} mit ⚑` : ''}`;
     }
-    case 'rank': return `${items.filter((i) => wsjfOf(i.wsjf).score !== null).length}/${n} vollständig`;
+    case 'rank': return `${items.filter((i) => scoreOf(v.formatId, i.wsjf).score !== null).length}/${n} vollständig`;
     case 'close': return `${v.roti.count}/${parts} haben bewertet`;
     default: return '';
   }
@@ -64,7 +64,7 @@ export function estReady(v, st) {
   if (!items.length) return false;
   switch (st.type) {
     case 'poker': return items.every((i) => i.state !== 'open');
-    case 'rank': return items.every((i) => wsjfOf(i.wsjf).score !== null);
+    case 'rank': return items.every((i) => scoreOf(v.formatId, i.wsjf).score !== null);
     case 'bucket': {
       const val = (i) => (st.dim === 'est' ? i.est : i.wsjf[st.dim]);
       if (st.mode === 'anchor') return items.some((i) => val(i) !== null);

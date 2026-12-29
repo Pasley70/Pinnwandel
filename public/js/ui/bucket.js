@@ -1,10 +1,10 @@
-// Bucket-System / Magic Estimation – und die vier WSJF-Spalten: Karten wandern in Eimer.
+// Bucket-System / Magic Estimation – und die Spalten von WSJF und Matrix: Karten wandern in Eimer.
 // Ziehen mit Maus oder Finger, oder Karte fokussieren und mit ← → schieben. Klick öffnet das Detail.
 // Beim Einsortieren steht auf jeder Karte, wer sie legt. Wer eine Karte nicht schieben darf, erfährt warum.
 
 import { icon } from '../formats.js';
 import { esc, avatar } from '../util.js';
-import { METHODS, bucketsOf, numOf, sumOf, dimOf, WSJF_DIMS, isNumericScale } from '../estimate.js';
+import { METHODS, bucketsOf, numOf, sumOf, dimOf, isNumericScale } from '../estimate.js';
 import { itemPanel, itemById, keyTag, typeName, matBadge, short } from './estparts.js';
 import { typeTone } from '../estimate.js';
 import { toast, personOf as findPerson } from './common.js';
@@ -291,7 +291,7 @@ export function bucketScreen(el, ctx) {
       const m = METHODS[v.formatId];
       step = m.steps[v.stepIdx];
       const d = dimOf(step.dim);
-      q('.bk-step').textContent = `${v.stepIdx + 1}/${m.steps.length} · ${m.name}${d ? ` · Spalte ${WSJF_DIMS.indexOf(d) + 1}/${WSJF_DIMS.length} · ${d.cod ? 'zählt zum' : 'teilt den'} Cost of Delay` : ''}`;
+      q('.bk-step').textContent = `${v.stepIdx + 1}/${m.steps.length} · ${m.name}${d ? ` · Spalte ${m.dims.indexOf(d) + 1}/${m.dims.length} · ${d.role}` : ''}`;
       q('.bk-title h1').textContent = d ? d.name : step.title;
       // Moderation bekommt eigene Worte, wenn sie anders handelt (Anker legen, festlegen) – außer sie hat selbst Karten.
       const own = step.mode === 'own' && v.est.items.some((i) => i.mine);

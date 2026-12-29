@@ -5,7 +5,7 @@
 // Wert-Check: zusätzlich „Wetten zum Nachschauen“ – Signal und Termin je Item, gedacht fürs nächste Review.
 // Die CSV bekommt Steckbrief bzw. Wette als eigene Spalten.
 
-import { METHODS, methodFor, fitScale, scaleLabel, wsjfScale, wsjfLabel, wsjfRanking, sumOf, isNumericScale, CONFIDENCE, resultOrder, sliceStats, sliceText, LEVELS, EXTRAS, ONEWAY_MAX, GUARDS, BRIEF, BET, cardOf, nextOf, briefOf, estText, guardCount, guardOk, needsCheck } from './estimate.js';
+import { METHODS, methodFor, fitScale, scaleLabel, wsjfScale, wsjfLabel, rankingOf, sumOf, isNumericScale, CONFIDENCE, resultOrder, sliceStats, sliceText, LEVELS, EXTRAS, ONEWAY_MAX, GUARDS, BRIEF, BET, cardOf, nextOf, briefOf, estText, guardCount, guardOk, needsCheck } from './estimate.js';
 import { maturity } from './dor.js';
 import { APP_NAME } from './config.js';
 import { ppl, signer } from './util.js';
@@ -19,9 +19,9 @@ const FOOT = () => `Erstellt mit ${APP_NAME}. Peer-to-Peer, nichts auf einem Ser
 
 function digest(v) {
   const e = v.est, m = methodFor(e, METHODS[v.formatId] ? v.formatId : e.method);
-  const isW = m?.id === 'wsjf', isD = m?.id === 'dor', isH = m?.id === 'handover', isV = m?.id === 'value', graded = !!m?.cards;
-  const rank = isW ? new Map(wsjfRanking(e.items).map((r) => [r.it.id, r])) : null;
-  const order = resultOrder(e.items, e.rank, isW);
+  const dims = m?.dims || null, isW = !!dims, isD = m?.id === 'dor', isH = m?.id === 'handover', isV = m?.id === 'value', graded = !!m?.cards;
+  const rank = isW ? new Map(rankingOf(e.items, m.id).map((r) => [r.it.id, r])) : null;
+  const order = resultOrder(e.items, e.rank, m?.id);
   // Einfache Skala: „L (5)“ zum Lesen. Die CSV behält reine Zahlen, damit Excel rechnen kann.
   const shown = (x) => (x === null || x === undefined ? '' : wsjfLabel(e, x) === x ? x : `${wsjfLabel(e, x)} (${x})`);
   const cut = e.cut === null || e.cut === undefined ? null : Math.min(e.cut, order.length);
@@ -36,17 +36,25 @@ function digest(v) {
       brief: { ...(it.brief || {}) }, noCheck: graded && needsCheck(it, m.id),
       state: (it.state === 'notready' && m?.notReady ? m.notReady : STATE[it.state]) || '', jira: it.sp || '', itemState: it.state,
       mat: mt.level === 'unchecked' ? 'ungeprüft' : `${mt.label} (${mt.pct} %)`, missing: mt.missing, notes: it.notes.map((n) => n.text + (signer(n) ? ` (${signer(n)})` : '')), plain: it.notes.map((n) => n.text),
-      wsjf: w ? { ...it.wsjf, cod: w.cod, score: w.score, rank: w.rank, show: Object.fromEntries(['bv', 'tc', 'rr', 'size'].map((k) => [k, shown(it.wsjf[k])])) } : null,
+      wsjf: w ? { ...it.wsjf, top: w.top, score: w.score, rank: w.rank, show: Object.fromEntries(dims.map((d) => [d.id, shown(it.wsjf[d.id])])) } : null,
     };
   });
   const part = (title, a, b) => {
     const t = sliceText(sliceStats(order.slice(a, b), e, m?.id));
     return { title, stats: [t.main, ...t.warns].join(' · '), rows: rows.slice(a, b) };
   };
+  // Spalten der Tabelle bei WSJF und Matrix. raw = reine Zahl für die CSV.
+  const dimCol = (x) => ({ h: x.name, show: (r) => r.wsjf.show[x.id], raw: (r) => r.wsjf[x.id] ?? '' });
+  const cols = !dims ? null : [
+    ...dims.filter((x) => x.top).map(dimCol),
+    ...(m.score.sum ? [{ h: m.score.sum, show: (r) => num(r.wsjf.top) }] : []),
+    ...dims.filter((x) => !x.top).map(dimCol),
+    { h: m.score.name, show: (r) => num(r.wsjf.score), strong: true },
+  ];
   const parts = cut === null ? [{ title: null, stats: '', rows }]
     : [part('Über dem Strich', 0, cut), part('Unter dem Strich', cut, order.length)].filter((p) => p.rows.length);
   return {
-    title: v.title, isW, isD, isH, isV, rows, parts, cut, manual: !!e.rank?.length, estHead: graded ? 'Stufe' : m?.estHead || 'Schätzung', brief: briefOf(m?.id),
+    title: v.title, isW, cols, rankHead: m?.score?.rank, grid: m?.steps.some((s) => s.view === 'matrix') ? gridOf(rows, e, dims) : null, isD, isH, isV, rows, parts, cut, manual: !!e.rank?.length, estHead: graded ? 'Stufe' : m?.estHead || 'Schätzung', brief: briefOf(m?.id),
     date: new Date(v.createdAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
     method: m?.name || '–',
     scale: isW ? wsjfScale(e).label : isD ? e.dor.name : scaleLabel(e),
@@ -55,6 +63,15 @@ function digest(v) {
     tally: !isW && !isD && fitScale(e) ? part('', 0, order.length).stats : null, // #NoEstimates: gezählt statt summiert
     conf: v.roti.count ? { avg: v.roti.avg.toFixed(1).replace('.', ','), count: v.roti.count, label: CONFIDENCE[Math.round(v.roti.avg) - 1]?.[1] || '' } : null,
     dor: e.dor.name,
+  };
+}
+
+/** Matrix als Tabelle: Zeilen = Nutzen (oben am meisten), Spalten = Aufwand, in den Feldern die Nummern aus der Ergebnis-Liste. */
+function gridOf(rows, e, dims) {
+  const vals = wsjfScale(e).values, up = dims.find((x) => x.top), right = dims.find((x) => !x.top);
+  return {
+    head: [`${up.name} ↑ / ${right.name} →`, ...vals.map((x) => wsjfLabel(e, x))],
+    rows: [...vals].reverse().map((y) => [wsjfLabel(e, y), ...vals.map((x) => rows.filter((r) => r.wsjf[up.id] === y && r.wsjf[right.id] === x).map((r) => r.pos).join(', '))]),
   };
 }
 
@@ -69,13 +86,14 @@ export function estMarkdown(v) {
   for (const p of d.parts) {
     out += p.title ? `\n### ${p.title}\n\n${p.stats}\n\n` : '\n';
     if (d.isW) {
-      out += '| # | Key | Titel | Nutzen | Zeitkritikalität | Risikoabbau & Chancen | Cost of Delay | Jobgröße | WSJF | WSJF-Rang |\n|---|---|---|---|---|---|---|---|---|---|\n';
-      for (const r of p.rows) out += `| ${r.pos} | ${md(r.key)} | ${md(r.title)} | ${r.wsjf.show.bv} | ${r.wsjf.show.tc} | ${r.wsjf.show.rr} | ${num(r.wsjf.cod)} | ${r.wsjf.show.size} | ${num(r.wsjf.score)} | ${r.wsjf.rank ?? ''} |\n`;
+      out += `| # | Key | Titel | ${d.cols.map((x) => x.h).join(' | ')} | ${d.rankHead} |\n|---|---|---|${'---|'.repeat(d.cols.length + 1)}\n`;
+      for (const r of p.rows) out += `| ${r.pos} | ${md(r.key)} | ${md(r.title)} | ${d.cols.map((x) => x.show(r)).join(' | ')} | ${r.wsjf.rank ?? ''} |\n`;
     } else {
       out += `| # | Key | Titel | ${d.isD ? 'Status' : d.estHead} | Reife | Notizen |\n|---|---|---|---|---|---|\n`;
       for (const r of p.rows) out += `| ${r.pos} | ${md(r.key)} | ${md(r.title)} | ${md(d.isD ? r.state : r.est || r.state)} | ${md(r.mat)} | ${r.notes.length} |\n`;
     }
   }
+  if (d.grid) out += `\n### Matrix\n\nDie Zahlen sind die Nummern aus dem Ergebnis.\n\n| ${d.grid.head.join(' | ')} |\n${'|---'.repeat(d.grid.head.length)}|\n${d.grid.rows.map((r) => `| **${r[0]}** | ${r.slice(1).join(' | ')} |\n`).join('')}`;
   if (d.sum !== null) out += `\nSumme gesamt: **${num(d.sum)}**\n`;
   if (d.tally) out += `\nGesamt: **${d.tally}**\n`;
   if (d.isV) out += betsMarkdown(d);
@@ -119,8 +137,8 @@ export function estHtml(v) {
   for (const p of d.parts) {
     if (p.title) o.push(`<h3>${esc(p.title)}</h3>`, `<p><strong>${esc(p.stats)}</strong></p>`);
     if (d.isW) {
-      o.push('<table><thead><tr><th>#</th><th>Key</th><th>Titel</th><th>Nutzen</th><th>Zeitkritikalität</th><th>Risikoabbau &amp; Chancen</th><th>Cost of Delay</th><th>Jobgröße</th><th>WSJF</th><th>WSJF-Rang</th></tr></thead><tbody>');
-      for (const r of p.rows) o.push(`<tr><td>${r.pos}</td><td>${esc(r.key)}</td><td>${esc(r.title)}</td><td>${r.wsjf.show.bv}</td><td>${r.wsjf.show.tc}</td><td>${r.wsjf.show.rr}</td><td>${num(r.wsjf.cod)}</td><td>${r.wsjf.show.size}</td><td><strong>${num(r.wsjf.score)}</strong></td><td>${r.wsjf.rank ?? ''}</td></tr>`);
+      o.push(`<table><thead><tr><th>#</th><th>Key</th><th>Titel</th>${d.cols.map((x) => `<th>${esc(x.h)}</th>`).join('')}<th>${esc(d.rankHead)}</th></tr></thead><tbody>`);
+      for (const r of p.rows) o.push(`<tr><td>${r.pos}</td><td>${esc(r.key)}</td><td>${esc(r.title)}</td>${d.cols.map((x) => (x.strong ? `<td><strong>${x.show(r)}</strong></td>` : `<td>${x.show(r)}</td>`)).join('')}<td>${r.wsjf.rank ?? ''}</td></tr>`);
     } else {
       o.push(`<table><thead><tr><th>#</th><th>Key</th><th>Titel</th><th>${d.isD ? 'Status' : d.estHead}</th><th>Reife</th><th>Fehlt laut DoR</th><th>Notizen</th></tr></thead><tbody>`);
       for (const r of p.rows) {
@@ -129,6 +147,7 @@ export function estHtml(v) {
     }
     o.push('</tbody></table>');
   }
+  if (d.grid) o.push('<h3>Matrix</h3><p>Die Zahlen sind die Nummern aus dem Ergebnis.</p>', `<table><thead><tr>${d.grid.head.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${d.grid.rows.map((r) => `<tr><th>${esc(r[0])}</th>${r.slice(1).map((x) => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
   if (d.sum !== null) o.push(`<p>Summe gesamt: <strong>${num(d.sum)}</strong></p>`);
   if (d.tally) o.push(`<p>Gesamt: <strong>${esc(d.tally)}</strong></p>`);
   if (d.isV && bets(d).length) {
@@ -182,11 +201,11 @@ export function estCsv(v) {
   const d = digest(v);
   const c = (x) => { const s = String(x ?? ''); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const cut = d.cut !== null;
-  const headCols = ['Rang', ...(cut ? ['Über dem Strich'] : []), 'Key', 'Titel', 'Typ', ...(d.isW ? ['WSJF-Rang', 'Nutzen', 'Zeitkritikalität', 'Risikoabbau & Chancen', 'Cost of Delay', 'Jobgröße', 'WSJF'] : [d.estHead, ...(d.isV ? ['Nächster Schritt'] : []), 'Status']), ...(d.brief ? d.brief.fields.map((b) => b.name) : []), 'Jira-Schätzung', 'Reife', 'Fehlt laut DoR', 'Notizen'];
+  const headCols = ['Rang', ...(cut ? ['Über dem Strich'] : []), 'Key', 'Titel', 'Typ', ...(d.isW ? [d.rankHead, ...d.cols.map((x) => x.h)] : [d.estHead, ...(d.isV ? ['Nächster Schritt'] : []), 'Status']), ...(d.brief ? d.brief.fields.map((b) => b.name) : []), 'Jira-Schätzung', 'Reife', 'Fehlt laut DoR', 'Notizen'];
   const lines = [headCols.map(c).join(';')];
   for (const r of d.rows) {
     const w = r.wsjf;
-    lines.push([r.pos, ...(cut ? [r.above ? 'ja' : 'nein'] : []), r.key, r.title, r.type, ...(d.isW ? [w.rank ?? '', w.bv ?? '', w.tc ?? '', w.rr ?? '', num(w.cod), w.size ?? '', num(w.score)] : [r.est, ...(d.isV ? [r.next?.name || ''] : []), r.state]), ...(d.brief ? d.brief.fields.map((b) => line(r.brief[b.k])) : []), r.jira, r.mat, r.missing.join(' / '), r.notes.map(line).join(' / ')].map(c).join(';'));
+    lines.push([r.pos, ...(cut ? [r.above ? 'ja' : 'nein'] : []), r.key, r.title, r.type, ...(d.isW ? [w.rank ?? '', ...d.cols.map((x) => (x.raw || x.show)(r))] : [r.est, ...(d.isV ? [r.next?.name || ''] : []), r.state]), ...(d.brief ? d.brief.fields.map((b) => line(r.brief[b.k])) : []), r.jira, r.mat, r.missing.join(' / '), r.notes.map(line).join(' / ')].map(c).join(';'));
   }
   return '﻿' + lines.join('\r\n') + '\r\n';
 }
@@ -235,7 +254,7 @@ export function handoverMarkdown(v) {
   if (open.length) out += `\n## Noch nicht eingestuft\n\nHier nichts allein anfangen.\n\n${open.map((r) => `- ${head(r)} (${r.state || 'offen'})\n`).join('')}`;
   if (later.length) out += `\n## Später (unter dem Strich)\n\nDas nimmt sich das Team jetzt noch nicht vor.\n\n${later.map((r) => `- ${head(r)}${r.lv ? ` (Stufe ${r.lv.v} · ${r.lv.name})` : ''}\n`).join('')}`;
   out += '\n## Nachjustieren\n\nFürs Team, in der Retro nach ein paar Wochen: Wo haben wir zu viel abgegeben, wo zu wenig? Was mussten wir zweimal erklären? Jede Antwort wird eine Zeile in den Leitplanken.\n';
-  const order = resultOrder(e.items, e.rank, false);
+  const order = resultOrder(e.items, e.rank, 'handover');
   const st = sliceText(sliceStats(order.slice(0, d.cut ?? order.length), e, 'handover'));
   out += `\n---\n_${d.cut === null ? 'Insgesamt' : 'Über dem Strich'}: ${[st.main, ...st.warns].join(' · ')}._\n`;
   return out;

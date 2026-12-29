@@ -5,6 +5,13 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Aufwand-Nutzen-Matrix (Value vs. Effort):** Eine Methode in „Planen“ zwischen Bucket System und WSJF. Das Team schätzt erst den Nutzen, dann
+  den Aufwand. Danach zeigt die Matrix, was sich zuerst lohnt, mit Rang, Tabelle und Strich. Im Export steht sie als Tabelle.
+
+### Geändert
+- Intern: Spalten und Formel stehen jetzt an der Methode (`dims`, `score`) statt als WSJF-Sonderfall im Code. Für WSJF ändert sich nichts.
+
 ## [0.20.1] – 2026-12-28
 
 Beim stillen Schreiben sieht die Moderation dasselbe wie das Team.

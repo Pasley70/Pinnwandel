@@ -12,7 +12,7 @@ Ein neuer Raum startet mit **Reflektieren**, also als Retro. In der Lobby wählt
 |---|---|---|
 | **Entdecken** | Probleme verstehen, Lösungen entwickeln | Double Diamond (Beta) · *Discovery Sprint, AI Hackathon folgen* |
 | **Ausrichten** | Wert erkennen, Entscheidungen treffen | Wert-Check · Agenten-Übergabe |
-| **Planen** | Aufwand schätzen, Arbeit priorisieren | Planning Poker · Bucket System · WSJF · Reife-Check · *User Story Mapping folgt* |
+| **Planen** | Aufwand schätzen, Arbeit priorisieren | Planning Poker · Bucket System · Aufwand-Nutzen-Matrix · WSJF · Reife-Check · *User Story Mapping folgt* |
 | **Reflektieren** | Zurückschauen und besser werden | Start, Stop, Continue · Was, warum, und jetzt? · TRIZ |
 
 Die Auswahl steht unter dem Raumnamen, nur für die Moderation. Was noch folgt, ist gestrichelt und nicht wählbar (`soon` an der Rubrik).
@@ -103,7 +103,7 @@ danach noch ein größerer Teil folgt. Sie dauert 10 bis 15 Minuten und steckt i
   (Items × Timebox) wird „Zeit für eine Pause“ in der Regie hell, wenn noch mindestens 20 Minuten übrig sind. Bei 3 Minuten pro
   Item ist das ab 24 Items so. Dann steht die Dauer samt Pause schon in der Vorbereitung. „Pause einlegen“ geht immer.
   Danach läuft der Timer weiter, wo er stand.
-- **Ohne Pause:** Start, Stop, Continue (44 min), Bucket System (40), WSJF (53), Was, warum, und jetzt? (55) und TRIZ (65).
+- **Ohne Pause:** Start, Stop, Continue (44 min), Aufwand-Nutzen-Matrix (31), Bucket System (40), WSJF (53), Was, warum, und jetzt? (55) und TRIZ (65).
   Nach 45 Minuten bliebe dort nur der Schluss, oder die Pause fiele mitten in einen Schritt.
 
 Räume, die vor dieser Version begonnen haben, bleiben im selben Schritt. Die Regeln stehen in `js/breaks.js`.
@@ -267,14 +267,15 @@ In der Ansicht einer KI gibt es `window.pinnwandel` (`js/agent.js`). Menschen un
 
 ## Planen
 
-Vier Methoden. Post-its spielen hier kaum eine Rolle – dafür gibt es eigene Module:
-Kartentisch (Poker), Eimer-Board (Bucket/WSJF), Rangliste (WSJF) und Reife-Checkliste (DoR).
+Fünf Methoden. Post-its spielen hier kaum eine Rolle – dafür gibt es eigene Module:
+Kartentisch (Poker), Eimer-Board (Bucket/Matrix/WSJF), Rangliste (Matrix/WSJF) und Reife-Checkliste (DoR).
 Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für die Rubrik [Ausrichten](#ausrichten).
 
 | | Methode | Für | Tempo | Schritte |
 |---|---|---|---|---|
 | ●○○ | **Planning Poker** | Stories | ≈ 3 min pro Item | Regeln · Schätzen (pro Item) · Abschluss |
 | ●●○ | **Bucket System** (oder Magic Estimation) | viele Items | ≈ 20–100 Items/h | Regeln · Anker · Einsortieren · Gegenprüfen · Klären · Abschluss |
+| ●●○ | **Aufwand-Nutzen-Matrix** (Value vs. Effort) | Epics, Features | ≈ 20–40 min | Regeln · Nutzen · Aufwand · Matrix · Abschluss |
 | ●●● | **WSJF** (Weighted Shortest Job First) | Epics, Features, Enabler | ≈ 45–90 min | Regeln · Nutzen · Zeitkritikalität · Risikoabbau & Chancen · Jobgröße · Rangfolge · Abschluss |
 | ●○○ | **Reife-Check** (Definition of Ready) | Stories & Epics | ≈ 3 min pro Item | Regeln · Prüfen (pro Item) · Abschluss |
 
@@ -297,6 +298,21 @@ Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für 
   ⚑ = zu besprechen, Notiz-Symbol mit Zahl = Notizen, ⚓ = Anker. Auf der Bühne öffnet ein Knopf
   direkt die Notizen. Wer eine Karte nicht schieben darf, erfährt beim Versuch, warum
   (z. B. „Die Moderation legt die Anker“).
+- **Aufwand-Nutzen-Matrix (Value vs. Effort):** Zwei Spalten im Eimer-Board, eine nach der anderen. Danach zeigt ein Bild, was wo liegt.
+  Sie passt, wenn eine reine Größe zu wenig und WSJF zu lang ist.
+  - **Nutzen:** „Was geht verloren, wenn wir es nicht tun?“ Dringlichkeit steckt damit schon im Nutzen. Das ist Cost of Delay
+    in einem Satz.
+  - **Aufwand:** relativ zueinander, wie die Jobgröße bei WSJF.
+  - **Skala:** fest, XS bis XL. Gerechnet wird mit 1, 2, 3, 5, 8. In jeder Spalte liegt mindestens ein Item auf XS.
+    Bei nur drei Stufen lägen zu viele Items gleichauf.
+  - **Rang = Nutzen ÷ Aufwand**, bei Gleichstand mehr Nutzen zuerst. Die Zahl im Bild ist der Rang. Fehlt ein Wert, steht das
+    Item nur in der Tabelle darunter.
+  - **Ecken:** Schnelle Erfolge, Große Vorhaben, Füllarbeit, Zeitfresser. Sie sind nur Beschriftung. Deshalb kann
+    Füllarbeit (2 ÷ 1 = 2) vor einem großen Vorhaben (8 ÷ 5 = 1,6) stehen. Die Regie weist darauf hin, umsortieren geht im
+    Abschluss.
+  - **Nur Ansicht:** Im Bild legt und zieht niemand etwas. Nachjustieren kann die Moderation in der Tabelle, Bild und Rang
+    rechnen mit. Ein Klick auf ein Item öffnet die Details. Auf dem Handy stehen im Bild nur die Zahlen.
+  - Abhängigkeiten zeigt die Matrix nicht.
 - **WSJF:** Das Eimer-Board als Erweiterung des Bucket Systems – eine Spalte pro Runde
   (Nutzen, Zeitkritikalität, Risikoabbau & Chancen, Jobgröße). Zwei Skalen stehen zur Wahl:
   - **Klassisch:** SAFe-Skala 1, 2, 3, 5, 8, 13, 20.
@@ -330,12 +346,12 @@ Vorbereitung, Items, DoR, Regeln, Ergebnis-Liste und Export gelten genauso für 
   alle mittragen. Wer für welches Team spricht, klärt die Runde zu Beginn. Im Namen ist Platz für Rolle und Team, wer
   mag (höchstens 40 Zeichen). Die Schreibweise ist frei, Pinnwandel leitet daraus nichts ab.
   Dasselbe gilt für Titel: „[Team A] …“ bleibt stehen, wie es aus Jira kommt.
-- **Besprechen mit ⚑** (Bucket System und WSJF): Karte anklicken, „Besprechen“. Das geht beim Legen und Gegenprüfen.
+- **Besprechen mit ⚑** (Bucket System, Matrix und WSJF): Karte anklicken, „Besprechen“. Das geht beim Legen und Gegenprüfen.
   - Mehrere können dieselbe Karte markieren. Die Namen stehen im Detail und als Hinweis am ⚑, ab zwei Personen mit Anzahl.
   - Jede:r nimmt nur die eigene Fahne zurück („Hat sich erledigt“).
   - Wer markiert hat, begründet. Das Ergebnis kommt als Notiz ans Item. Dann drückt die Moderation „Besprochen“,
     und alle Fahnen dieser Karte sind weg.
-  - Bei WSJF bleibt eine offene Fahne in der nächsten Spalte stehen. Im Detail steht dann, aus welcher Spalte sie kommt.
+  - Bei Matrix und WSJF bleibt eine offene Fahne in der nächsten Spalte stehen. Im Detail steht dann, aus welcher Spalte sie kommt.
   - Beim Beenden werden die Namen an den Fahnen gelöscht.
 
   | Im Item-Detail | Wofür |
@@ -387,7 +403,7 @@ Die Leiste mit dem Startknopf bleibt unten stehen.
 | Skala (WSJF) | Klassisch (SAFe 1–20) oder Einfach (T-Shirt XS–XL) |
 | Moderation schätzt mit | aus (Standard) / an – nur, wer selbst mitbaut |
 
-WSJF hat eigene Skalen (siehe oben), der Reife-Check nutzt die DoR. Übergabe und Wert-Check haben feste Stufen statt
+WSJF hat eigene Skalen (siehe oben), die Matrix eine feste, der Reife-Check nutzt die DoR. Übergabe und Wert-Check haben feste Stufen statt
 einer Skala; einstellbar sind Sonderkarten (?, ☕ und ⚠ bzw. ✕), Aufdecken, Timebox und „Moderation stuft mit ein“. Die
 Leitplanken der Übergabe hakt die Moderation erst im Schritt „Regeln“ ab, gemeinsam mit dem Team.
 
@@ -452,10 +468,10 @@ Stehen kurz im Regeln-Schritt jeder Methode, die Moderation bekommt zusätzlich 
 
 **Durchführung**
 1. Erst verstehen, dann schätzen. Fragen vor der ersten Runde.
-2. Geheim wählen, gemeinsam aufdecken (Poker) – still sortieren (Bucket/WSJF).
+2. Geheim wählen, gemeinsam aufdecken (Poker) – still sortieren (Bucket/Matrix/WSJF).
 3. Ausreißer erklären zuerst, die Leisen zuerst. Nie den Durchschnitt nehmen.
 4. Timebox pro Item. Nach 3 Runden: höheren Wert nehmen oder zurückstellen.
-5. WSJF: eine Spalte nach der anderen, das kleinste Item bekommt die kleinste Stufe.
+5. Matrix und WSJF: eine Spalte nach der anderen, das kleinste Item bekommt die kleinste Stufe.
 6. „?“ und „∞“ sind Ergebnisse: klären bzw. schneiden.
 
 **Abschluss**
@@ -469,10 +485,11 @@ Stehen kurz im Regeln-Schritt jeder Methode, die Moderation bekommt zusätzlich 
 
 Auf der Abschluss-Seite ist das Ergebnis eine Liste – bei allen Methoden.
 
-- **Reihenfolge:** Startet wie importiert (Backlog-Reihenfolge), bei WSJF nach WSJF-Wert.
+- **Reihenfolge:** Startet wie importiert (Backlog-Reihenfolge), bei WSJF nach WSJF-Wert,
+  bei der Matrix nach Nutzen ÷ Aufwand.
   Die Moderation zieht Zeilen an ihren Platz (Maus: ganze Zeile, Touch: am Griff ⠿,
-  Tastatur: Griff fokussieren, ↑/↓). „Original-Reihenfolge“ bzw. „Nach WSJF“ setzt zurück.
-  Bei WSJF steht neben dem Wert der WSJF-Rang, wenn die eigene Reihenfolge davon abweicht.
+  Tastatur: Griff fokussieren, ↑/↓). „Original-Reihenfolge“ bzw. „Nach WSJF“ oder „Nach Nutzen ÷ Aufwand“ setzt zurück.
+  Bei WSJF und Matrix steht neben dem Wert der errechnete Rang, wenn die eigene Reihenfolge davon abweicht.
 - **Strich:** „Strich ziehen“ legt eine Linie in die Liste. Sie verhält sich wie ein Eintrag:
   Zieht man ein Item darüber, gehört es dazu (wie der Sprint-Bereich im Jira-Backlog).
   Am Strich steht, was darüber liegt, und klein, was darunter liegt:
@@ -483,6 +500,7 @@ Auf der Abschluss-Seite ist das Ergebnis eine Liste – bei allen Methoden.
   | Poker, Bucket (T-Shirt) | nur Anzahl |
   | Poker (#NoEstimates) | Anzahl · wie viele passen – keine Summe |
   | WSJF | Anzahl · Σ Jobgröße (relativ, nur innerhalb dieser Runde vergleichbar) |
+  | Aufwand-Nutzen-Matrix | Anzahl · Σ Aufwand (relativ, nur innerhalb dieser Runde vergleichbar) |
   | Reife-Check | Anzahl · davon bereit |
   | Übergabe | Anzahl · davon an Agenten (Stufe 1–4) – keine Summe |
   | Wert-Check | Anzahl · davon belegt (Stufe 2–4) – keine Summe |
@@ -499,7 +517,8 @@ Auf der Abschluss-Seite ist das Ergebnis eine Liste – bei allen Methoden.
 
 Wie bei der Retro – Confluence (Tabelle), Markdown, HTML-Datei – plus **CSV für Excel**
 (Semikolon, UTF-8 mit BOM). Inhalt: Rang, ggf. Strich, Schätzung bzw. WSJF-Werte und WSJF-Rang, Status,
-Jira-Schätzung, Reife, fehlende DoR-Kriterien, Notizen, Summe und Confidence.
+Jira-Schätzung, Reife, fehlende DoR-Kriterien, Notizen, Summe und Confidence. Bei der Matrix kommen Nutzen, Aufwand und Rang
+dazu, in Confluence, Markdown und HTML auch das Bild als Tabelle mit den Nummern aus dem Ergebnis.
 
 ---
 
@@ -919,7 +938,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/sample.js         Beispiel-Export im Jira-Format, für Download und „WSJF üben“
   js/net.js            PeerJS + „Nur in diesem Browser“, Etappen und Fristen beim Verbinden, STUN/TURN
   js/formats.js        Formate für das Board (Retro, Double Diamond), Felder, Icons, Illustrationen
-  js/estimate.js       Schätz-Methoden, Skalen, Poker-Auswertung, WSJF
+  js/estimate.js       Schätz-Methoden, Skalen, Poker-Auswertung, Spalten und Rangfolge (WSJF, Matrix)
   js/breaks.js         Pausen: Schritt, Plan pro Item, alte Räume umrechnen
   js/flows.js          Rubriken (KINDS), Formate und Methoden unter einem Dach
   js/dor.js            DoR lesen (MD/TXT/JSON), Reifegrad berechnen, Vorlage für Agenten
@@ -935,8 +954,9 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/ui/prep.js        Schätzen: Vorbereitung (Methode, Einstellungen, Import, DoR)
   js/ui/range.js       Bereich einer Skala wählen (klicken oder ziehen)
   js/ui/poker.js       Planning Poker, Reife-Check, Übergabe und Wert-Check
-  js/ui/bucket.js      Eimer-Board (Bucket System, WSJF-Spalten)
-  js/ui/rank.js        WSJF-Rangliste
+  js/ui/bucket.js      Eimer-Board (Bucket System, Spalten von Matrix und WSJF)
+  js/ui/rank.js        Rangliste für WSJF und Matrix, Spalten aus `dims` der Methode
+  js/ui/matrix.js      Matrix als Bild über der Rangliste (`view: 'matrix'` am Schritt)
   js/ui/erules.js      Regeln vor dem Schätzen
   js/ui/eclose.js      Abschluss mit Confidence Vote und Export
   js/ui/estparts.js    Gemeinsame Teile: Item-Detail, Reife, Notizen, Steckbrief, Leitplanken, Dialoge
@@ -1049,26 +1069,9 @@ Kleine Vorarbeiten, die sich auch allein lohnen:
 
 Vorgemerkt (Methoden):
 
-- **Matrix: Wert gegen Aufwand** (Arbeitstitel, 6–9 PT). Eine zweite Achse neben der reinen Größe, um Epics und
-  Features in 20–40 min zu ordnen. Sie füllt die Lücke zwischen Bucket (nur Größe) und WSJF (vier Spalten,
-  45–90 min). Bewusst keine Eisenhower-Matrix: „Wichtig“ und „dringend“ liegen beide auf der Wert-Seite, die Größe
-  fehlt. Die Wertfrage lautet „Was geht verloren, wenn wir es nicht tun?“. Das ist Cost of Delay in einem Satz.
-  - Eigene Methode in „Planen“ neben WSJF. Keine WSJF-Variante: Zwei Spalten statt vier ändern den Aufbau. Auch
-    keine Option von Bucket: Ein Raum läuft mit einer Methode, und ihre Schritte stehen fest in der Definition.
-  - Geschätzt wird wie bei WSJF Spalte für Spalte im Eimer-Board, erst Wert, dann Aufwand. Getrennte Spalten halten
-    die beiden Urteile unabhängig. Der letzte Schritt zeigt statt der Rangliste ein Gitter aus den Stufen.
-  - Die Matrix ist nur Ansicht. Dort legt und zieht niemand etwas. Nachjustieren kann nur die Moderation, im Item wie
-    in der WSJF-Rangfolge. Mobil: Punkte mit Rangnummer, die Liste darunter.
-  - Rang = Wert ÷ Aufwand, bei Gleichstand mehr Wert zuerst. Bei Stufen wie 1, 2, 3, 5, 8 liegen Items mit gleichem
-    Quotienten auf einer Diagonale. Die Quadranten sind nur Beschriftung, kein Sortierschlüssel.
-  - Story Points und Wert bleiben getrennt. Bringt der Import Story Points mit, entfällt die Spalte Aufwand. So
-    ergänzt die Matrix eine frühere Größenschätzung, etwa aus Bucket oder Poker.
-  - Vorher nötig: Spalten und Formel von WSJF als Felder der Methode (`dims`, `score`), statt `id === 'wsjf'` an rund
-    zehn Stellen. Der Durchlauf für WSJF steht.
-  - Name offen. Nicht mit „Wert“ beginnen, sonst Verwechslung mit dem Wert-Check.
-
-  Nur mit Anlass aus der Nutzung.
-
+- **Aufwand-Nutzen-Matrix: Story Points statt Aufwand schätzen.** Bringt der Import Story Points mit, könnte die Spalte Aufwand
+  entfallen. Bewusst noch nicht gebaut: Die Schritte einer Methode stehen fest, und Werte wie 13 passen nicht auf fünf
+  Stufen. Nur mit Anlass aus der Nutzung.
 - **User Story Mapping** (nach Jeff Patton, in „Planen“ schon als „folgt“ zu sehen). Oben steht der Prozess aus Sicht
   der Nutzer:innen, Schritt für Schritt: das Rückgrat („Backbone“). Seine Spalten legt das Team selbst fest. Darunter
   hängen die Stories, das Wichtigste oben. So werden Zusammenhänge, Abhängigkeiten und Lücken sichtbar.

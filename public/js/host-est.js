@@ -6,7 +6,7 @@
 // Lag beim Übernehmen ein „⚠“ auf dem Tisch, merkt sich das Item: Einbahnstraße (oneway). Die Moderation hakt
 // Leitplanken ab (guard, gilt für alle Items); Steckbrief bzw. Wette je Item (brief) füllen alle; briefBy merkt je Feld, wer zuletzt schrieb.
 
-import { METHODS, SCALES, scaleFits, scaleOf, DEFAULT_CFG, deckOf, bucketsOf, WSJF_SCALE_ORDER, wsjfScale, EPIC_TYPES, GUARDS, EXTRAS, EXTRA_KEYS, cardOf, cardsOf, briefOf, methodKind, firstMethod } from './estimate.js';
+import { METHODS, SCALES, scaleFits, scaleOf, DEFAULT_CFG, deckOf, bucketsOf, WSJF_SCALE_ORDER, wsjfScale, EPIC_TYPES, GUARDS, EXTRAS, EXTRA_KEYS, cardOf, cardsOf, briefOf, methodKind, firstMethod, dimsOf, noDims } from './estimate.js';
 import { estKind } from './flows.js';
 import { sanitizeDor, critsFor } from './dor.js';
 import { uid, clamp } from './util.js';
@@ -37,7 +37,7 @@ function makeItem(x, order) {
     desc: text(x.desc, 3000), ac: text(x.ac, 2000), sp: line(x.sp, 10), status: line(x.status, 30), prio: line(x.prio, 20), parent: line(x.parent, 120),
     kind: x.kind === 'epic' || x.kind === 'story' ? x.kind : EPIC_TYPES.test(type) ? 'epic' : 'story',
     order, est: null, state: 'open', rounds: 0, owner: null, moves: 0, hot: false, flags: [], anchor: false, oneway: false,
-    wsjf: { bv: null, tc: null, rr: null, size: null }, dor: {}, notes: [],
+    wsjf: noDims(), dor: {}, notes: [],
     briefBy: {},
     brief: {}, // Steckbrief (Übergabe) oder Wette (Wert-Check), Felder laut briefOf(Methode)
   };
@@ -226,7 +226,7 @@ export function applyEst(h, pid, m) {
       break;
     case 'e:watch': if (!mod) { me.watch = !!m.v; if (me.watch) delete e.votes[pid]; } break;
 
-    /* ----- Bucket-System & WSJF ----- */
+    /* ----- Bucket-System, WSJF & Matrix ----- */
     case 'e:place': {
       if (!run || step.type !== 'bucket' || !it) break;
       const dim = step.dim;
@@ -260,7 +260,7 @@ export function applyEst(h, pid, m) {
       break;
     case 'e:deal': if (mod && run && step.type === 'bucket' && step.mode === 'own') deal(s, !!m.all); break;
     case 'e:wsjf': {
-      if (!mod || !run || step.type !== 'rank' || !it || !['bv', 'tc', 'rr', 'size'].includes(m.dim)) break;
+      if (!mod || !run || step.type !== 'rank' || !it || !dimsOf(e.method)?.some((d) => d.id === m.dim)) break;
       if (m.v === null || wsjfScale(e).values.includes(m.v)) it.wsjf[m.dim] = m.v;
       break;
     }
@@ -343,7 +343,7 @@ export function projectEst(s, viewer, isMod, signed) {
       id: it.id, key: it.key, title: it.title, type: it.type, kind: it.kind, sp: it.sp, status: it.status, prio: it.prio, parent: it.parent,
       order: it.order, est: it.est, state: it.state, rounds: it.rounds, moves: it.moves, hot: it.hot, flags: (it.flags || []).map((f) => ({ ...f })), anchor: it.anchor, oneway: !!it.oneway,
       mine: it.owner === viewer, owned: !!it.owner, owner: it.owner, // Bucket: wer die Karte legt (Name steht auf der Karte)
-      wsjf: { ...it.wsjf }, dor: { ...it.dor }, brief: { ...(it.brief || {}) },
+      wsjf: { ...noDims(), ...it.wsjf }, dor: { ...it.dor }, brief: { ...(it.brief || {}) },
       briefBy: Object.fromEntries(Object.entries(it.briefBy || {}).map(([k, p]) => [k, { mine: p === viewer, ...signed(s, p) }])),
       notes: it.notes.map((n) => ({ id: n.id, text: n.text, mine: n.by === viewer, ...signed(s, n.by) })),
       ...(full ? { desc: it.desc, ac: it.ac, full: true } : { hasDesc: !!it.desc, hasAc: !!it.ac }),
