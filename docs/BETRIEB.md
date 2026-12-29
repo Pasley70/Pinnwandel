@@ -317,7 +317,8 @@ Empfohlene Einstellungen für ein öffentliches Repo auf GitHub:
 - **Nur `public/` ausliefern.** Der Webspace-Ordner enthält nie `config/`, `tools/` oder `.git`.
 - **HTTPS** ist Pflicht (WebRTC, Zwischenablage). `public/.htaccess` leitet HTTP auf HTTPS um.
 - **Content-Security-Policy** steht als `<meta>` in `public/index.html`, läuft damit auf jedem Hoster:
-  Skripte nur vom eigenen Server (plus die zwei CDNs als PeerJS-Ersatz), keine Inline-Skripte, keine Plugins.
+  Skripte nur vom eigenen Server, keine Inline-Skripte, keine Plugins, keine eingebetteten Seiten.
+  Bitte kein CDN eintragen: Es liefert jedes Paket aus, auch das eines Angreifers.
   Verbindungen sind für `https:`/`wss:` offen, weil Vermittlung und TURN-Zugangsdaten je Umgebung woanders liegen.
   Wer es enger will und die Adressen kennt: `connect-src` in `index.html` auf diese Hosts begrenzen.
 - **Header aus `public/.htaccess`** (Apache): `frame-ancestors 'none'`/`X-Frame-Options` (nicht einbettbar),
@@ -356,10 +357,9 @@ und werden nicht zentral gespeichert. Der Raum liegt nur im Browser der Moderati
 | PeerJS-Cloud `0.peerjs.com` (Vermittlung) | Raum anlegen, beitreten | IP, Raum-Code, Anzeigename beim Beitreten; beim Plan B auch die TURN-Liste |
 | STUN (Google, Cloudflare) | beim Verbinden | IP |
 | TURN-Anbieter (z. B. Metered), falls eingetragen | nur Gäste ohne direkten Weg und deren Moderation | IP, Zeitpunkt, Datenmenge – keine Inhalte. Metered speichert das nach eigenen Angaben 30 Tage |
-| unpkg.com / jsDelivr | nur falls `js/vendor/peerjs.min.js` fehlt | IP |
 
 Achtung: Die Vermittlung sieht beim Beitreten auch den **Anzeigenamen** (er reist in den Verbindungsdaten mit).
-Mit eigenem PeerJS-Server (`peerServer`), eigenem STUN/TURN (coturn) und ohne CDN läuft alles auf eigener Infrastruktur.
+Mit eigenem PeerJS-Server (`peerServer`), und eigenem STUN/TURN (coturn) läuft alles auf eigener Infrastruktur.
 
 **Nutzung zählen** geht ohne Analyse-Dienst aus den Server-Logs: Abrufe von `/` sind ungefähr die Besuche, Abrufe von
 `js/vendor/peerjs.min.js` ungefähr die angelegten und betretenen Räume (Neuladen und Verbindungstest zählen mit).
@@ -417,5 +417,5 @@ hostet, trägt dort seine eigenen ein.
 ## Abhängigkeiten aktualisieren
 
 Einzige Bibliothek: PeerJS in `public/js/vendor/` (siehe README dort). Neue Version holen, mit jsDelivr
-vergleichen, Prüfsumme und Version in `public/js/vendor/README.md` und `public/js/config.js` anpassen,
+vergleichen, Prüfsumme und Version in `public/js/vendor/README.md` anpassen,
 Lizenztexte in `public/js/vendor/LICENSES.txt` prüfen, `python3 tools/check.py`, auf `test` ausprobieren.

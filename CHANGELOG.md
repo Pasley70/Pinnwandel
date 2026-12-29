@@ -5,6 +5,26 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+Vier Sicherheitslücken sind geschlossen. Wer Pinnwandel selbst betreibt, sollte diesen Stand bald ausspielen.
+
+### Sicherheit
+- **Fremde Räume:** Ein manipulierter Raum konnte im Browser seiner Gäste Code ausführen und dort gespeicherte Räume lesen.
+  Kennungen aus dem Netz werden jetzt geprüft und maskiert, bevor sie auf der Seite landen.
+- **Unsichtbare Gäste:** Mit einer besonderen Kennung kam jemand mit Raum-Code hinein, ohne in der Leute-Liste zu stehen. Das geht nicht mehr.
+- **Moderation:** Ein Gast konnte mit einer besonderen Zettel-Kennung den Browser der Moderation durcheinanderbringen. Solche Kennungen fallen jetzt weg.
+- **Stilles Schreiben:** Aus dem anonymen Signal ließ sich ausrechnen, wer gerade an welchem verdeckten Zettel tippt. Der Deckname ist jetzt gewürfelt.
+
+### Behoben
+- **Verbindungslücken:** Was jemand während einer Lücke schreibt, geht nicht mehr verloren. Es wird nach dem Wiederverbinden nachgeschickt
+  und zählt nur einmal, auch wenn die Moderation zwischendurch neu lädt.
+- **Zu spät:** Ist die Runde inzwischen weiter und passt ein Text nicht mehr, steht er beim Gast zum Kopieren da. Eine Karte oder ein Punkt
+  aus der Lücke zählt nur dort, wo er gemeint war.
+- **Neu laden als Gast:** Neue Zettel konnten danach kurz verschwinden, weil sie zu früh als bestätigt galten.
+- **Speichern:** Kam ständig etwas Neues, wurde der Raum nicht gesichert. Jetzt fehlen nach einem Absturz höchstens zwei Sekunden.
+
+### Geändert
+- PeerJS kommt nur noch vom eigenen Server. unpkg.com und jsDelivr sind als Ersatzquelle raus, die Sicherheitsrichtlinie erlaubt keine fremden Skripte mehr.
+
 ## [0.22.1] – 2026-12-29
 
 Die Zeichen im Double Diamond zeigen jetzt beide Diamanten.

@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <!-- Sicherheitsrichtlinie: Skripte nur vom eigenen Server (PeerJS-Ersatz von unpkg/jsDelivr), keine Inline-Skripte.
+  <!-- Sicherheitsrichtlinie: Skripte nur vom eigenen Server, keine Inline-Skripte, keine eingebetteten Seiten.
+       Bitte keine fremden Quellen in script-src: Ein CDN liefert jedes Paket aus, auch das eines Angreifers.
        connect-src offen für https/wss, weil Vermittlung und TURN-Zugangsdaten je Umgebung woanders liegen (config.json).
        Weitere Header (frame-ancestors, HSTS …) setzt public/.htaccess bzw. der Webserver, siehe docs/BETRIEB.md. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: wss:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; frame-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: wss:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Pinnwandel</title>
   <meta name="description" content="Retros, Schätzungen und Entscheidungen für 5–15 Leute. Double Diamond, User Story Mapping, Planning Poker, Bucket System, WSJF, Reife-Check, Wert-Check, Übergabe an Agenten. Direkt im Browser, Peer-to-Peer, ohne Cloud-Speicher.">
   <meta name="theme-color" content="#F6F4EF">

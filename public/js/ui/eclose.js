@@ -236,7 +236,7 @@ export function ecloseScreen(el, ctx) {
     return {
       key: it.id, cls: `ef-row${below ? ' below' : ''}${edit ? ' can' : ''}`,
       html: `${edit ? grip(it.id, it.key || it.title) : ''}<span class="t-rank">${i + 1}</span>
-        <button class="ef-open" data-open="${it.id}" title="${esc(it.title)}">${mid === 'dor' ? '' : matBadge(it, e.dor, true)}${mixed ? typeBadge(it) : ''}${keyTag(it)}<span class="ef-t">${esc(it.title)}</span>${n ? `<span class="chip sm ef-n" title="${n} ${n === 1 ? 'Notiz' : 'Notizen'}">${icon('note')} ${n}</span>` : ''}${it.state === 'notready' && !stateShown ? `<span class="chip sm warn">${esc(stateLabel('notready', v.formatId))}</span>` : ''}</button>
+        <button class="ef-open" data-open="${esc(it.id)}" title="${esc(it.title)}">${mid === 'dor' ? '' : matBadge(it, e.dor, true)}${mixed ? typeBadge(it) : ''}${keyTag(it)}<span class="ef-t">${esc(it.title)}</span>${n ? `<span class="chip sm ef-n" title="${n} ${n === 1 ? 'Notiz' : 'Notizen'}">${icon('note')} ${n}</span>` : ''}${it.state === 'notready' && !stateShown ? `<span class="chip sm warn">${esc(stateLabel('notready', v.formatId))}</span>` : ''}</button>
         ${right}`,
     };
   }

@@ -209,6 +209,7 @@ function leave() {
 
 window.addEventListener('beforeunload', (e) => {
   if (current?.host && !current.practice && (current.host.state.phase === 'retro' || current.host.unsaved)) { e.preventDefault(); e.returnValue = ''; } // läuft gerade
+  else if (current?.session.unsent?.().length) { e.preventDefault(); e.returnValue = ''; } // Gast: Text ist noch nicht angekommen
 });
 window.addEventListener('pagehide', () => current?.host?.suspend());
 

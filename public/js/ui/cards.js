@@ -20,7 +20,7 @@ export function cardMeta(n, loose) {
   const t = typeOf(n), st = statusText(n);
   return [
     t && `<span class="cm-t">${icon(t.icon)}${esc(t.name)}</span>`,
-    st && `<span class="cm-s ${n.status || 'open'}">${st}</span>`,
+    st && `<span class="cm-s ${esc(n.status || 'open')}">${st}</span>`,
     n.source && `<span class="cm-i" title="Quelle: ${esc(n.source)}">${icon('book')}</span>`,
     n.refs?.length && `<span class="cm-i" title="${count(n.refs.length, 'Bezug', 'Bezüge')}">${icon('link')}${n.refs.length}</span>`,
     loose && n.text && '<span class="cm-l">ohne Bezug</span>',
@@ -68,7 +68,7 @@ export function cardDialog(ctx) {
     put('link', url ? `<a href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${esc(plain(url.text, 60))} öffnen</a>` : '');
     const refs = (n.refs || []).map((r) => v.notes.find((x) => x.id === r)).filter((x) => x && !x.ghost);
     const back = v.notes.filter((x) => !x.ghost && x.refs?.includes(n.id));
-    const row = (x, del) => `<li><span>${typeOf(x) ? `<b>${esc(typeOf(x).name)}</b> ` : ''}${esc(plain(x.text))}</span>${del ? `<button type="button" class="icon-btn" data-unref="${x.id}" aria-label="Bezug entfernen">${icon('x')}</button>` : ''}</li>`;
+    const row = (x, del) => `<li><span>${typeOf(x) ? `<b>${esc(typeOf(x).name)}</b> ` : ''}${esc(plain(x.text))}</span>${del ? `<button type="button" class="icon-btn" data-unref="${esc(x.id)}" aria-label="Bezug entfernen">${icon('x')}</button>` : ''}</li>`;
     // Verknüpft wird auf dem Board, durch Ziehen. Hier lässt sich ein Bezug nur nachlesen und lösen. Im ersten Feld gibt es nichts Früheres.
     put('refs', !refs.length && !back.length && zoneIdx(f, n.zone) < 1 ? '' : `<h4>Bezieht sich auf</h4>${refs.length ? `<ul class="cd-refs">${refs.map((x) => row(x, can)).join('')}</ul>` : ''}
       ${refs.length ? '' : `<small>Noch auf nichts.${can ? ' Zieh auf dem Board am Loch einer Karte weiter links, bis auf diesen Zettel.' : ''}</small>`}
@@ -153,7 +153,7 @@ export function orderDialog(ctx, { place, openZones }) {
       q('[data-copy-order]').disabled = !ready;
     }
     function list(v) {
-      const html = byZone(v, readable(v), (label, ns) => `<h5>${esc(label)}</h5>${ns.map((n) => `<label><input type="checkbox" data-pick="${n.id}" ${picked.has(n.id) ? 'checked' : ''}><span>${typeOf(n) ? `<b>${esc(typeOf(n).name)}</b> ` : ''}${esc(plain(n.text, 110))}</span></label>`).join('')}`) || '<p class="muted">Noch keine Zettel.</p>';
+      const html = byZone(v, readable(v), (label, ns) => `<h5>${esc(label)}</h5>${ns.map((n) => `<label><input type="checkbox" data-pick="${esc(n.id)}" ${picked.has(n.id) ? 'checked' : ''}><span>${typeOf(n) ? `<b>${esc(typeOf(n).name)}</b> ` : ''}${esc(plain(n.text, 110))}</span></label>`).join('')}`) || '<p class="muted">Noch keine Zettel.</p>';
       if (html !== listSig) { listSig = html; q('[data-list]').innerHTML = html; }
     }
     function orders(v) {

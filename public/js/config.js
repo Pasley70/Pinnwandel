@@ -28,13 +28,9 @@ export const NS = 'pinnwandel';
 export const ID_PREFIX = `${NS}-v1-`;
 
 // Die PeerJS-Bibliothek wird nur geladen, wenn sie gebraucht wird (nicht bei „Nur in diesem Browser“ und im Proberaum).
-// Zuerst die mitgelieferte Kopie (js/vendor, unabhängig von gesperrten CDNs), dann die CDNs als Ersatz.
+// Nur die mitgelieferte Kopie, keine fremde Ersatzquelle: Die Sicherheitsrichtlinie in index.html erlaubt nur eigene Skripte.
 // Pfad relativ zu index.html.
-export const PEERJS_URLS = [
-  'js/vendor/peerjs.min.js',
-  'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
-  'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
-];
+export const PEERJS_URL = 'js/vendor/peerjs.min.js';
 
 const DEFAULT_STUN = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
 

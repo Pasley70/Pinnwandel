@@ -172,7 +172,7 @@ export function prepScreen(el, ctx) {
       <div class="imp-head"><span>${icon('file')} <b>${esc(imp.name)}</b> · ${all.length} ${all.length === 1 ? 'Zeile' : 'Zeilen'} mit Titel</span>
         <button class="btn ghost sm" data-imp-cancel>Abbrechen</button></div>
       <details class="imp-map"${imp.map.title < 0 ? ' open' : ''}><summary>Spalten-Zuordnung ${FIELDS.filter((f) => imp.map[f.id] >= 0).length}/${FIELDS.length} erkannt</summary>
-        <div class="imp-grid">${FIELDS.map((f) => `<label><span>${esc(f.label)}${f.need ? ' *' : ''}</span><select data-map="${f.id}">${opt(imp.map[f.id])}</select></label>`).join('')}</div></details>
+        <div class="imp-grid">${FIELDS.map((f) => `<label><span>${esc(f.label)}${f.need ? ' *' : ''}</span><select data-map="${esc(f.id)}">${opt(imp.map[f.id])}</select></label>`).join('')}</div></details>
       ${Object.keys(types).length > 1 ? `<div class="imp-types"><span class="muted">Typen:</span>${Object.entries(types).map(([t, n]) => `<button class="tchip${imp.off.has(t === 'Ohne Typ' ? '' : t) ? '' : ' on'}" data-imp-type="${esc(t === 'Ohne Typ' ? '' : t)}">${esc(t)} <b>${n}</b></button>`).join('')}</div>` : ''}
       <div class="imp-rows"><table><thead><tr><th><input type="checkbox" data-imp-all ${rows.every((r) => !imp.skip.has(r.i)) ? 'checked' : ''} aria-label="Alle"></th><th>Key</th><th>Titel</th><th>Typ</th><th>SP</th></tr></thead>
         <tbody>${rows.slice(0, 300).map((r) => `<tr><td><input type="checkbox" data-imp-row="${r.i}" ${imp.skip.has(r.i) ? '' : 'checked'}></td><td class="mono">${esc(r.x.key)}</td><td>${esc(short(r.x.title, 120))}${r.x.desc ? ` <span class="muted" title="Beschreibung vorhanden">${icon('note')}</span>` : ''}</td><td>${esc(r.x.type)}</td><td>${esc(r.x.sp)}</td></tr>`).join('')}</tbody></table>
@@ -422,9 +422,9 @@ export function prepScreen(el, ctx) {
     const list = e.items.map((it, i) => `
       <li class="pr-it">
         <span class="pr-n">${i + 1}</span>
-        <button class="pr-open" data-open="${it.id}"><span class="pr-k">${typeBadge(it)}${keyTag(it)}</span><span class="pr-t">${esc(it.title)}</span></button>
+        <button class="pr-open" data-open="${esc(it.id)}"><span class="pr-k">${typeBadge(it)}${keyTag(it)}</span><span class="pr-t">${esc(it.title)}</span></button>
         <span class="pr-meta">${it.sp ? `<span class="chip sm" title="Story Points laut Jira">Jira · ${esc(it.sp)}</span>` : ''}${it.notes.length ? `<span class="chip sm">${icon('note')} ${it.notes.length}</span>` : ''}${matBadge(it, e.dor, true)}</span>
-        ${v.isMod ? `<span class="pr-tools"><button data-up="${it.id}" title="Nach oben" aria-label="Nach oben" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button><button data-down="${it.id}" title="Nach unten" aria-label="Nach unten" ${i === e.items.length - 1 ? 'disabled' : ''}>${icon('down')}</button><button data-del="${it.id}" title="Entfernen" aria-label="Entfernen">${icon('x')}</button></span>` : ''}
+        ${v.isMod ? `<span class="pr-tools"><button data-up="${esc(it.id)}" title="Nach oben" aria-label="Nach oben" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button><button data-down="${esc(it.id)}" title="Nach unten" aria-label="Nach unten" ${i === e.items.length - 1 ? 'disabled' : ''}>${icon('down')}</button><button data-del="${esc(it.id)}" title="Entfernen" aria-label="Entfernen">${icon('x')}</button></span>` : ''}
       </li>`).join('');
     if (sig.list !== list) { sig.list = list; q('.pr-list').innerHTML = list; }
     const foot = q('.pr-foot');

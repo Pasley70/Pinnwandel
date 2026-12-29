@@ -11,8 +11,7 @@ hier im Ordner – sie gehen mit auf den Server, wie es MIT und BSD verlangen.
 SHA-256 von `peerjs.min.js`:
 `ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5`
 
-Liegt hier, damit Pinnwandel auch dort läuft, wo ein Firmen-Proxy die CDNs sperrt.
-Die CDN-Adressen in `js/config.js` bleiben als Ersatz eingetragen.
+Liegt hier, damit Pinnwandel keine fremden Skripte laden muss. Eine Ersatzquelle gibt es nicht.
 
 Aktualisieren: neue Version von `https://unpkg.com/peerjs@<version>/dist/peerjs.min.js` holen,
-mit jsDelivr vergleichen (gleiche Prüfsumme), hier ablegen, Version in `js/config.js` und hier anpassen.
+mit jsDelivr vergleichen (gleiche Prüfsumme), hier ablegen, Version hier anpassen.

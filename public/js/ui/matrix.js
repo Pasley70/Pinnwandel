@@ -19,7 +19,7 @@ export function matrixHtml(rows, cfg, mid) {
     const k = corner(side(y), side(x));
     return `<div class="mx-f${k ? ` ${k}` : ''}${here.length >= FULL ? ' full' : ''}">${here.map((r) => {
       const name = `${r.it.key ? `${r.it.key} ` : ''}${r.it.title}`;
-      return `<button class="mx-i${r.rank <= 3 ? ' top' : ''}" data-open="${r.it.id}" title="${esc(name)}" aria-label="Rang ${r.rank}: ${esc(name)}, ${esc(up.name)} ${esc(wsjfLabel(cfg, vals[y]))}, ${esc(right.name)} ${esc(wsjfLabel(cfg, v))}"><b>${r.rank}</b><span>${esc(r.it.title)}</span></button>`;
+      return `<button class="mx-i${r.rank <= 3 ? ' top' : ''}" data-open="${esc(r.it.id)}" title="${esc(name)}" aria-label="Rang ${r.rank}: ${esc(name)}, ${esc(up.name)} ${esc(wsjfLabel(cfg, vals[y]))}, ${esc(right.name)} ${esc(wsjfLabel(cfg, v))}"><b>${r.rank}</b><span>${esc(r.it.title)}</span></button>`;
     }).join('')}</div>`;
   }).join('')}`).join('');
   return `<div class="mx" style="--n:${n}">

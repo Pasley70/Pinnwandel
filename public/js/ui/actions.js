@@ -104,7 +104,7 @@ export function actionsScreen(el, ctx) {
           <div class="t-texts${texts.length > 1 ? ' stack' : ''}">${texts.map((x) => `<p>${esc(x.text)}${byline(x) ? ` <span class="by">${byline(x)}</span>` : ''}</p>`).join('')}</div>
           <span class="t-meta">${z ? `<span class="ztag tone-${z.tone}">${esc(z.label)}</span>` : ''}${texts.length > 1 ? `<span class="t-stack">${icon('stack')} ${texts.length}</span>` : ''}${n.dots > 0 ? `<span class="t-dots">● ${n.dots}</span>` : ''}${k ? `<span class="t-linked">${icon('check')} ${k} ${k > 1 ? words.many : words.one}</span>` : ''}</span>
         </div>
-        <button class="t-derive" data-derive="${n.id}" title="${words.one} daraus ableiten">${step.type === 'actions' ? 'Ableiten' : ''} ${icon('arrow')}</button>
+        <button class="t-derive" data-derive="${esc(n.id)}" title="${words.one} daraus ableiten">${step.type === 'actions' ? 'Ableiten' : ''} ${icon('arrow')}</button>
       </li>`;
     }).join('') : '<li class="empty">Keine Zettel im Spiel. Dann direkt rechts los.</li>';
     if (html !== sig.topics) { sig.topics = html; q('.topic-list').innerHTML = html; }
@@ -118,7 +118,7 @@ export function actionsScreen(el, ctx) {
     const words = actWords(formatOf(v));
     const html = v.actions.length ? v.actions.map((a) => {
       const r = groupOf(a.ref);
-      return `<li class="act${a.mine ? ' mine' : ''}" data-act="${a.id}">
+      return `<li class="act${a.mine ? ' mine' : ''}" data-act="${esc(a.id)}">
         <span class="a-box">${icon('check')}</span>
         <div class="a-body">
           <p>${esc(a.text)}</p>
@@ -129,7 +129,7 @@ export function actionsScreen(el, ctx) {
             ${r ? `<span class="a-ref">↳ ${esc(short(stackText(r.items), 60))}</span>` : ''}
           </span>
         </div>
-        ${a.mine || v.isMod ? `<button class="a-del" data-del="${a.id}" title="Entfernen" aria-label="${words.one} entfernen">${icon('x')}</button>` : ''}
+        ${a.mine || v.isMod ? `<button class="a-del" data-del="${esc(a.id)}" title="Entfernen" aria-label="${words.one} entfernen">${icon('x')}</button>` : ''}
       </li>`;
     }).join('') : `<li class="empty">Noch keine ${words.yet || words.many}. Fang klein an.</li>`;
     if (html !== sig.acts) { sig.acts = html; q('.act-list').innerHTML = html; }
