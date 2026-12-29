@@ -5,7 +5,9 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
-Vier Sicherheitslücken sind geschlossen. Wer Pinnwandel selbst betreibt, sollte diesen Stand bald ausspielen.
+## [0.22.2] – 2026-12-29
+
+Vier Sicherheitslücken sind geschlossen, und bei Verbindungslücken geht nichts Geschriebenes mehr verloren. Wer Pinnwandel selbst betreibt, sollte diesen Stand bald ausspielen.
 
 ### Sicherheit
 - **Fremde Räume:** Ein manipulierter Raum konnte im Browser seiner Gäste Code ausführen und dort gespeicherte Räume lesen.
@@ -444,7 +446,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.22.1...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.22.2...HEAD
+[0.22.2]: https://github.com/Pasley70/Pinnwandel/compare/v0.22.1...v0.22.2
 [0.22.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.20.1...v0.21.0
