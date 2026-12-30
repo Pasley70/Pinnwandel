@@ -5,6 +5,10 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+## [0.26.0] – 2026-12-30
+
+Wer Pinnwandel selbst betreibt, kann jetzt Cloudflare nutzen: für den Umweg-Server, für das Hosting oder für beides.
+
 ### Neu
 - **TURN über Cloudflare:** Der Umweg-Server lässt sich jetzt je Umgebung wählen: keiner, Metered oder Cloudflare. Bei Cloudflare
   holt ein kleiner Worker Zugangsdaten, die nach 8 Stunden ablaufen. Der Schlüssel kommt nie in den Browser.
@@ -497,7 +501,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.25.1...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.25.1...v0.26.0
 [0.25.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.25.0...v0.25.1
 [0.25.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.23.0...v0.24.0
