@@ -88,6 +88,7 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 | Boards nutzen die volle Breite, die Regie darf darüberliegen. | Sie lässt sich einklappen und andocken. |
 | Die Bühne zeigt den Zettel als Karte, das Board zoomt nicht. | Beim Besprechen zählt der Überblick: Muster sehen, stapeln. |
 | TURN nur als Plan B: erst direkt, dann über das Relais. | Weniger Daten über Dritte. |
+| Ob TURN und welcher Anbieter (keiner, Metered, Cloudflare), entscheidet die Konfiguration je Umgebung. Der Cloudflare-Schlüssel liegt nur im Worker, nie in `config.json`. | Wer selbst betreibt, wählt selbst. Mit dem Schlüssel könnte jede:r unbegrenzt Zugangsdaten erzeugen. |
 | Was im Browser gespeichert wird, steht in der Datenschutzerklärung. | Neues dort ergänzen oder nur im Arbeitsspeicher halten. |
 | Doku beschreibt das Selbst-Betreiben allgemein. | Keine Pfade, Hoster oder Ziele einer bestimmten Installation. |
 | Keine KI und kein Tracking im Produkt. | Wo kein Modell mitliest und nichts gezählt wird, darf man laut denken. |
@@ -95,7 +96,8 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 
 ## Wie es gebaut ist
 
-- Statische Dateien in `public/`, ES-Module, kein Build-Schritt, keine Pakete.
+- Statische Dateien in `public/`, ES-Module, kein Build-Schritt, keine Pakete. Einziger Code auf einem Server ist der
+  optionale Worker in `cloudflare/`. Sicherheits-Header stehen in `public/.htaccess` und `cloudflare/_headers`, immer beide ändern.
 - Peer-to-Peer über WebRTC. Der Browser der Moderation hält den Zustand und schickt jeder Person nur, was sie sehen
   darf (`project` in `host.js`, `projectEst` in `host-est.js`).
 - Methoden und Formate sind Daten: `METHODS` in `public/js/estimate.js`, `FORMATS` in `public/js/formats.js`.

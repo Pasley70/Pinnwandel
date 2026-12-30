@@ -884,7 +884,7 @@ unten hilft beim Übergeben, solange ihr besprecht. Pinnwandel verschickt nichts
 - Signalisierung über den öffentlichen PeerJS-Server `0.peerjs.com`. Er vermittelt nur den Verbindungsaufbau.
   Inhalte laufen direkt, per WebRTC verschlüsselt (DTLS).
 - STUN: Google und Cloudflare. TURN ist **optional** und wird je Umgebung in `config/<umgebung>.json`
-  eingetragen (z. B. Metered, siehe [BETRIEB.md](BETRIEB.md#turn-optional)). Ohne TURN läuft alles wie
+  eingetragen (Metered oder Cloudflare, siehe [BETRIEB.md](BETRIEB.md#turn-optional)). Ohne TURN läuft alles wie
   gewohnt, nur Gäste hinter strengen Firewalls kommen dann nicht in den Raum.
 - **TURN nur als Plan B:** Erst wird es direkt versucht, nur mit STUN. Klappt das nicht, holt der Gast
   die TURN-Zugangsdaten (fest eingetragen oder über `turnCredentialsUrl`) und wählt über den Umweg neu. Die TURN-Liste schickt er der
@@ -949,8 +949,8 @@ die anderen drei. Die Ladeanzeige blieb einfach stehen.
    - **Eigener coturn** auf einem Firmen- oder Cloud-Server. Volle Kontrolle, IT kann ihn freigeben.
    - **Metered Open Relay:** kostenlos bis 20 GB im Monat, Ports 80/443 inkl. TLS, Konto mit API-Schlüssel.
      Passt zu `turnCredentialsUrl` (der Schlüssel liefert immer dieselben Zugangsdaten, keine wechselnden).
-   - **Cloudflare TURN:** TLS auf 443, Freikontingent im Rahmen von Cloudflare Realtime. Zugangsdaten
-     werden per API erzeugt – braucht einen kleinen Worker, der sie über `turnCredentialsUrl` ausgibt.
+   - **Cloudflare TURN:** TLS auf 443, 1.000 GB im Monat frei. Der Worker in `cloudflare/worker.js` erzeugt
+     kurzlebige Zugangsdaten und gibt sie über `turnCredentialsUrl` aus. Der Schlüssel bleibt dort.
    Pinnwandel braucht wenig: Es fließen nur kleine Textnachrichten, kein Video. Und nur Gäste ohne
    direkten Weg laufen darüber (Plan B, siehe „Netz“).
 2. ~~PeerJS selbst ausliefern~~ – erledigt: `public/js/vendor/peerjs.min.js` (1.5.4, Prüfsumme in
@@ -1073,7 +1073,7 @@ Hosting, Umgebungen, TURN, Ausspielen, Sicherheits-Header und Datenschutz für e
 - Kein Rückspielen nach Jira (gewollt).
 - **TURN ist optional.** Ohne TURN, oder wenn das Kontingent des Anbieters aufgebraucht ist, scheitern
   Gäste in strengen Firmennetzen – Pinnwandel sagt dann, woran es liegt. Netze, die nur freigegebene
-  Adressen durchlassen, brauchen eine Freigabe für den TURN-Server (bei Metered `standard.relay.metered.ca`).
+  Adressen durchlassen, brauchen eine Freigabe für den TURN-Server (bei Metered `standard.relay.metered.ca`, bei Cloudflare `turn.cloudflare.com`).
 - Echtes Netz (PeerJS) bisher mit mehreren Tabs auf einem Rechner getestet, nicht über getrennte Netze.
   Ein blockiertes Netz wurde nachgestellt (nur TURN erlaubt, keiner eingetragen). Plan B wurde mit
   einem nachgestellten Umweg geprüft (Ablauf, Fristen, Anzeige). Der Metered-Server antwortet im

@@ -54,6 +54,7 @@ SECRET_PATTERNS = [
     (re.compile(r"""["']?credential["']?\s*:\s*["'](?![A-Z0-9-]*PASSWORT|geheim|\.\.\.)([^"']{6,})["']"""), "TURN-Passwort (credential)"),
     (re.compile(r"""apiKey=(?!DEIN)[A-Za-z0-9_-]{12,}"""), "API-Schlüssel in einer Adresse"),
     (re.compile(r"""["']?username["']?\s*:\s*["'][0-9a-f]{20,}["']"""), "TURN-Benutzer (Metered-Format)"),
+    (re.compile(r"""TURN_KEY_(?:ID|SECRET)["']?\s*[:=]\s*["']?[A-Za-z0-9_-]{20,}"""), "Cloudflare-TURN-Schlüssel (gehört in wrangler secret put)"),
     (re.compile(r"""-----BEGIN [A-Z ]*PRIVATE KEY-----"""), "privater Schlüssel"),
 ]
 SKIP_SECRET = {"tools/check.py"}
@@ -137,7 +138,24 @@ with tempfile.TemporaryDirectory() as tmp:
     except (SystemExit, OSError, ValueError) as e:
         errors.append(f"tools/build.py: {e}")
 
-# 3d. Git-Hooks nicht aus einem Ordner des Repos laden (sonst wird jede neue Hook-Datei von selbst aktiv)
+# 3d. Cloudflare: Konfiguration lässt sich erzeugen, die Sicherheits-Header sind dieselben wie in .htaccess
+import cloudflare  # noqa: E402
+cf = cloudflare.wrangler_config("check", "beispiel", "https://test.example.org", pathlib.Path("x"))
+if cf["workers_dev"] or cf["routes"] != [{"pattern": "test.example.org", "custom_domain": True}]:
+    errors.append("tools/cloudflare.py: eigene Domain wird nicht verbunden")
+if "routes" in cloudflare.wrangler_config("check", "beispiel", "https://beispiel.konto.workers.dev", pathlib.Path("x")):
+    errors.append("tools/cloudflare.py: workers.dev darf keine eigene Domain verbinden")
+apache = dict(re.findall(r'Header always set ([\w-]+) "([^"]*)"', (PUBLIC / ".htaccess").read_text(encoding="utf-8")))
+cf_headers = dict(re.findall(r"^  ([\w-]+): (.+)$", (ROOT / "cloudflare" / "_headers").read_text(encoding="utf-8").split("/config.json")[0], re.M))
+if apache != cf_headers:
+    errors.append("Sicherheits-Header in public/.htaccess und cloudflare/_headers unterscheiden sich: "
+                  + ", ".join(sorted(k for k in {*apache, *cf_headers} if apache.get(k) != cf_headers.get(k))))
+try:
+    json.loads((ROOT / "cloudflare" / "wrangler-turn.example.json").read_text(encoding="utf-8"))
+except ValueError as e:
+    errors.append(f"cloudflare/wrangler-turn.example.json: kein gültiges JSON ({e})")
+
+# 3e. Git-Hooks nicht aus einem Ordner des Repos laden (sonst wird jede neue Hook-Datei von selbst aktiv)
 try:
     hp = subprocess.run(["git", "config", "--get", "core.hooksPath"], cwd=ROOT, capture_output=True, text=True, timeout=5).stdout.strip()
 except Exception:
@@ -150,7 +168,7 @@ node = shutil.which("node")
 before_syntax = len(errors)
 if node:
     with tempfile.TemporaryDirectory() as tmp:
-        for p in js_files:
+        for p in [*js_files, ROOT / "cloudflare" / "worker.js"]:
             t = pathlib.Path(tmp) / (rel(p).replace("/", "__") + ".mjs")  # .mjs: immer als ES-Modul prüfen
             t.write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
             r = subprocess.run([node, "--check", str(t)], capture_output=True, text=True)

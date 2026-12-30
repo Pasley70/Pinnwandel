@@ -61,6 +61,7 @@ def render(template, cfg, env=""):
         "email": _email(str(op["email"]).strip()) if str(op.get("email", "")).strip() else gap("email"),
         "phone": val("phone"),
         "hoster": val("hoster"),
+        "hosterDetails": html.escape(str(op.get("hosterDetails", "")).strip()),
         "logRetention": val("logRetention") if str(op.get("logRetention", "")).strip() else "so lange, wie es der Hoster festlegt (in der Regel wenige Tage bis Wochen)",
         "turnProvider": val("turnProvider"),
         "turnDetails": html.escape(str(op.get("turnDetails", "")).strip()),
@@ -69,6 +70,7 @@ def render(template, cfg, env=""):
     }
     cond = {
         "turn": _turn(cfg),
+        "hosterdetails": bool(str(op.get("hosterDetails", "")).strip()),
         "turndetails": bool(str(op.get("turnDetails", "")).strip()),
         "peercloud": not peer.get("host"),
         "stundefault": not cfg.get("stunServers"),

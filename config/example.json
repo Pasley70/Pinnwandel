@@ -9,7 +9,8 @@
   "_stunServers": "Leer lassen = Google und Cloudflare.",
   "stunServers": [],
 
-  "_turnServers": "Optional, nur Plan B für blockierte Netze. Feste Zugangsdaten, z. B. Metered (Dashboard → TURN Credentials). Sie sind im Browser lesbar: beim Anbieter ein festes Limit setzen.",
+  "_turn": "Der Umweg-Server (TURN) ist optional. Du entscheidest hier: 1. keiner – beides leer lassen. 2. Metered – turnServers ausfüllen. 3. Cloudflare – turnCredentialsUrl auf api/turn setzen.",
+  "_turnServers": "Nur Plan B für blockierte Netze. Feste Zugangsdaten, z. B. Metered (Dashboard → TURN Credentials). Sie sind im Browser lesbar: beim Anbieter ein festes Limit setzen.",
   "turnServers": [],
   "_turnServers_beispiel": [
     {
@@ -24,10 +25,10 @@
     }
   ],
 
-  "_turnCredentialsUrl": "Optional statt oder zusätzlich zu turnServers: Adresse, die TURN-Zugangsdaten liefert. Beispiel Metered: https://DEINE-APP.metered.live/api/v1/turn/credentials?apiKey=DEIN-API-KEY (liefert immer dieselben, schützt also nicht besser als turnServers). Nie den secretKey eintragen.",
+  "_turnCredentialsUrl": "Statt oder zusätzlich zu turnServers: Adresse, die TURN-Zugangsdaten liefert. Cloudflare: api/turn, wenn die Seite selbst dort liegt, sonst https://pinnwandel-turn.DEIN-KONTO.workers.dev/api/turn (cloudflare/worker.js, der Schlüssel bleibt dort). Metered: https://DEINE-APP.metered.live/api/v1/turn/credentials?apiKey=DEIN-API-KEY (liefert immer dieselben, schützt also nicht besser als turnServers). Nie den secretKey eintragen.",
   "turnCredentialsUrl": "",
 
-  "_operator": "Betreiber-Angaben für Impressum und Datenschutzerklärung (public/impressum.html, public/datenschutz.html). Pflicht für eine öffentliche Instanz: name, street, city, email, hoster – und turnProvider, wenn TURN eingetragen ist. Dazu empfohlen: turnDetails (Sitz, Speicherdauer und Verarbeitungsorte des TURN-Anbieters). Ohne die Pflichtangaben verweigert tools/deploy.sh das Ausspielen nach prod. Wird nicht in config.json ausgeliefert.",
+  "_operator": "Betreiber-Angaben für Impressum und Datenschutzerklärung (public/impressum.html, public/datenschutz.html). Pflicht für eine öffentliche Instanz: name, street, city, email, hoster – und turnProvider, wenn TURN eingetragen ist. Dazu empfohlen: turnDetails (Sitz, Speicherdauer und Verarbeitungsorte des TURN-Anbieters) und hosterDetails (dasselbe für den Hoster, wenn er Daten außerhalb der EU verarbeitet). Ohne die Pflichtangaben verweigert tools/deploy.sh das Ausspielen nach prod. Wird nicht in config.json ausgeliefert.",
   "operator": {
     "name": "",
     "street": "",
@@ -36,6 +37,7 @@
     "email": "",
     "phone": "",
     "hoster": "",
+    "hosterDetails": "",
     "logRetention": "",
     "turnProvider": "",
     "turnDetails": "",

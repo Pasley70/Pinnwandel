@@ -87,6 +87,7 @@ export async function turnServers() {
     const timer = setTimeout(() => ctl.abort(), 5000);
     const r = await fetch(ICE_URL, { signal: ctl.signal, cache: 'no-store' });
     clearTimeout(timer);
+    if (!r.ok) throw new Error(`Status ${r.status}`); // nicht merken, der nächste Versuch fragt neu
     const j = await r.json();
     const got = only(Array.isArray(j) ? j : j?.iceServers || [], true);
     iceCache = { at: Date.now(), list: got };

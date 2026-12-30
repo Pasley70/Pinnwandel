@@ -10,6 +10,8 @@
 # --- Arbeitsdateien ---
 /dist/
 /.deploy/
+# Zwischenspeicher von wrangler (Cloudflare): enthält Konto und E-Mail-Adresse
+.wrangler/
 *.log
 *.tmp
 *.bak

@@ -34,7 +34,7 @@
   <p>{{name}}<br>{{street}}<br>{{city}}<br>{{country}}<br>E-Mail: {{email}}</p>
 
   <h2>2. Aufruf der Website</h2>
-  <p>Die Seite liegt bei {{hoster}}. Beim Aufruf speichert der Server, wie jeder Webserver, ein Protokoll:
+  <p>Die Seite liegt bei {{hoster}}.<!--if:hosterdetails--> {{hosterDetails}}<!--/if:hosterdetails--> Beim Aufruf speichert der Server, wie jeder Webserver, ein Protokoll:
     IP-Adresse, Datum und Uhrzeit, abgerufene Adresse samt Zusatz (bei Einladungs-Links also auch den Raum-Code),
     die Seite, von der du kommst, Browser und Betriebssystem, Statuscode und Datenmenge.</p>
   <p>Zweck: die Seite ausliefern, Fehler finden, Angriffe abwehren und Abrufe zählen. Beim Zählen entstehen nur Summen,

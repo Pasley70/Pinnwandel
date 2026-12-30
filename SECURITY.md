@@ -22,5 +22,6 @@ spielt Korrekturen mit `tools/deploy.sh` selbst aus.
   Ihr Browser hält aber den ganzen Raum: Wer dort die Entwicklerwerkzeuge öffnet, kann sie finden.
 - **Die KI-Rolle lässt sich nicht beweisen.** Bei einem KI-Link weiß der Raum nur, wer ihn erzeugt hat. Schickt jemand einen Agenten, der sich nicht zu erkennen gibt, bekommt er einen
   normalen Platz. Die Moderation kann ihn kennzeichnen oder entfernen. Eine KI liest ab dem Beitritt mit, auch den Chat.
-- **TURN-Zugangsdaten sind im Browser lesbar.** Das ist bei TURN unvermeidbar; deshalb mit festem Limit beim Anbieter.
+- **TURN-Zugangsdaten sind im Browser lesbar.** Das ist bei TURN unvermeidbar. Bei Metered deshalb mit festem Limit.
+  Über Cloudflare laufen sie nach 8 Stunden ab, der Schlüssel selbst bleibt im Worker.
 - Details: [Handbuch → Grenzen](docs/HANDBUCH.md#grenzen).
