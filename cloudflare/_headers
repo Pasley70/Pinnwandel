@@ -1,0 +1,14 @@
+# Header für die statischen Dateien bei Cloudflare. Gegenstück zu public/.htaccess – Änderungen bitte in beiden.
+# tools/deploy.sh legt die Datei beim Ausspielen dazu. Cache-Control setzt Cloudflare selbst passend
+# (max-age=0, must-revalidate): Ein neuer Stand gilt sofort.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=15552000
+
+/config.json
+  Cache-Control: no-store

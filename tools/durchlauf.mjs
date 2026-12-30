@@ -2344,6 +2344,59 @@ async function tastatur() {
 
 /* ---------- Versionsabgleich: Moderation und Gast mit verschiedenen Ständen ---------- */
 
+// Der Worker für Cloudflare (cloudflare/worker.js): Wer bekommt TURN-Zugangsdaten, und was steht darin?
+async function turnWorker() {
+  const kopie = join(tmp, 'worker.mjs'), altFetch = globalThis.fetch;
+  cpSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'cloudflare', 'worker.js'), kopie);
+  const modul = await import(pathToFileURL(kopie).href), worker = modul.default, TTL = 8 * 3600;
+  const env = { TURN_KEY_ID: 'kennung', TURN_KEY_SECRET: 'nur-im-test', TURN_LABEL: 'test', ALLOWED_ORIGINS: 'https://example.org/, https://b.example' };
+  const anfragen = [];
+  let antwort = () => new Response(JSON.stringify({ iceServers: [
+    { urls: ['stun:stun.cloudflare.com:3478'] },
+    { urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turn:turn.cloudflare.com:53?transport=udp', 'turns:turn.cloudflare.com:443?transport=tcp'], username: 'u', credential: 'c' },
+  ] }), { status: 201 });
+  const frag = (headers = {}, e = env, method = 'GET', pfad = '/api/turn') => worker.fetch(new Request(`https://app.example${pfad}`, { method, headers }), e);
+  const altError = console.error;
+  globalThis.fetch = async (url, opt) => { anfragen.push({ url: String(url), opt }); return antwort(); };
+  try {
+    await schritt('Exportiert nur den Handler, sonst startet Cloudflare ihn nicht', async () => {
+      gleich(Object.keys(modul), ['default'], 'Exporte');
+      return 'nur default';
+    });
+    await schritt('Eigene Seite: nur TURN, ohne STUN und ohne Port 53, nie gespeichert', async () => {
+      const r = await frag({ 'Sec-Fetch-Site': 'same-origin' }), text = await r.text();
+      gleich([r.status, r.headers.get('Cache-Control')], [200, 'no-store'], 'Antwort');
+      gleich(JSON.parse(text), { iceServers: [{ urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turns:turn.cloudflare.com:443?transport=tcp'], username: 'u', credential: 'c' }] }, 'Zugangsdaten');
+      gleich(JSON.parse(anfragen[0].opt.body), { ttl: TTL, customIdentifier: 'test' }, 'Anfrage an Cloudflare');
+      ok(anfragen[0].url.endsWith('/turn/keys/kennung/credentials/generate-ice-servers'), `falsche Adresse: ${anfragen[0].url}`);
+      ok(!text.includes(env.TURN_KEY_SECRET), 'Der Schlüssel steht in der Antwort');
+      return `gültig ${TTL / 3600} Stunden`;
+    });
+    await schritt('Fremde Seiten bekommen nichts, eingetragene schon', async () => {
+      anfragen.length = 0;
+      const status = [];
+      for (const k of [{ Origin: 'https://fremd.example' }, { 'Sec-Fetch-Site': 'cross-site' }, { 'Sec-Fetch-Site': 'none' }]) status.push((await frag(k)).status);
+      gleich([status, anfragen.length], [[403, 403, 403], 0], 'fremde Seiten');
+      const r = await frag({ Origin: 'https://example.org', 'Sec-Fetch-Site': 'cross-site' });
+      gleich([r.status, r.headers.get('Access-Control-Allow-Origin')], [200, 'https://example.org'], 'eingetragene Seite');
+      return 'nach Origin und Sec-Fetch-Site';
+    });
+    await schritt('Ohne Schlüssel, zu oft, falsche Methode, Störung bei Cloudflare', async () => {
+      console.error = () => {};
+      const status = [(await frag({}, {})).status, (await frag({}, { ...env, TURN_LIMIT: { limit: async () => ({ success: false }) } })).status, (await frag({}, env, 'POST')).status];
+      antwort = () => new Response('kaputt', { status: 500 });
+      status.push((await frag()).status);
+      gleich(status, [503, 429, 405, 502], 'Statuscodes');
+      return status.join(', ');
+    });
+    await schritt('Alles andere sind Dateien, aber nicht unter /api/', async () => {
+      const e = { ASSETS: { fetch: async () => new Response('datei') } };
+      gleich([await (await frag({}, e, 'GET', '/index.html')).text(), (await frag({}, e, 'GET', '/api/x')).status, (await frag({}, {}, 'GET', '/')).status], ['datei', 404, 404], 'Wege');
+      return 'Dateien ausgeliefert';
+    });
+  } finally { globalThis.fetch = altFetch; console.error = altError; }
+}
+
 async function staende() {
   const leitungen = new Map(), altFetch = globalThis.fetch;
   let server = 'v2', nr = 0; // Stand auf dem Server, null = keine config.json
@@ -2571,6 +2624,7 @@ const LAEUFE = [
   ['Verbindung · Kleine Updates', () => updates()],
   ['Board · Tastatur', () => tastatur()],
   ['Verbindung · Versionsabgleich', () => staende()],
+  ['Verbindung · TURN über Cloudflare', () => turnWorker()],
   ['Sicherheit · Nachrichten aus fremden Browsern', () => sicherheit()], // zuletzt: prüft auch, was in den Läufen davor verschickt wurde
 ];
 const start = performance.now(), spiel0 = clock.now;

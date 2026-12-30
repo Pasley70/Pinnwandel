@@ -5,6 +5,16 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Neu
+- **TURN über Cloudflare:** Der Umweg-Server lässt sich jetzt je Umgebung wählen: keiner, Metered oder Cloudflare. Bei Cloudflare
+  holt ein kleiner Worker Zugangsdaten, die nach 8 Stunden ablaufen. Der Schlüssel kommt nie in den Browser.
+- **Hosting bei Cloudflare:** `tools/deploy.sh` spielt auch zu Cloudflare Workers aus (`cloudflare:<worker-name>` in `config/deploy.env`).
+  Der Weg auf einen Webspace bleibt, wie er war.
+- Neue freiwillige Angabe `hosterDetails` für die Datenschutzerklärung, wenn der Hoster Daten außerhalb der EU verarbeitet.
+
+### Behoben
+- Antwortet die Adresse für TURN-Zugangsdaten mit einem Fehler, fragt die App beim nächsten Versuch neu. Bisher galt „kein TURN“ zehn Minuten lang.
+
 ## [0.25.1] – 2026-12-29
 
 Nur unter der Haube: Das CSS ist aufgeräumt.

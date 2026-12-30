@@ -73,19 +73,20 @@ Nötig ist nur Python 3 für den Dev-Server. Jeder andere statische Webserver au
 - **Statische Dateien, kein Build:** HTML, CSS und JavaScript-Module in `public/`. Keine Pakete, kein Node, kein Docker.
 - **Peer-to-Peer über WebRTC** ([PeerJS](https://peerjs.com), mitgeliefert). Der Moderations-Browser hält den Zustand
   und schickt jeder Person nur, was sie sehen darf. Was nicht ankommt, kann niemand in den DevTools finden.
-- **Optionaler TURN-Server** (z. B. Metered) als Plan B für strenge Firmennetze. Ohne läuft alles, nur eben ohne diesen Umweg.
+- **Optionaler TURN-Server** (Metered oder Cloudflare, per Konfiguration) als Plan B für strenge Firmennetze. Ohne läuft alles, nur eben ohne diesen Umweg.
 - **Konfiguration je Umgebung** in `config/<umgebung>.json`, Vorlage in [`config/example.json`](config/example.json).
   Zugangsdaten bleiben außerhalb des Repos. Eigene Seiten (z. B. „Über uns“) kommen beim Ausspielen aus `config/public/` dazu.
 
 ```
 public/      die App – dieser Ordner kommt auf den Webserver
 config/      Umgebungen (dev, test, prod) und eigene Seiten – im Repo nur Vorlagen
+cloudflare/  Worker für TURN und Hosting bei Cloudflare – optional
 tools/       build.py · deploy.sh · check.py · devserver.py – optional, jede Pipeline geht
 docs/        Handbuch und Betrieb
 ```
 
 Details: [Handbuch](docs/HANDBUCH.md) (Bedienung, Architektur, Netz) und [Selbst betreiben](docs/BETRIEB.md)
-(Konfiguration, TURN, Ausspielen auf den eigenen Webspace, Sicherheit, Datenschutz).
+(Konfiguration, TURN, Ausspielen auf den eigenen Webspace oder zu Cloudflare, Sicherheit, Datenschutz).
 
 ## Datenschutz in einem Satz
 

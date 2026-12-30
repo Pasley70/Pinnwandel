@@ -14,6 +14,7 @@ Zum Entwickeln und Ausspielen reichen `python3`, `git`, `rsync` und `ssh`. Auf e
 |---|---|---|---|
 | `public/` | Die App: HTML, CSS, JS, `dor.md`, `.htaccess`, Vorlagen für Impressum und Datenschutz | **ja** | ja |
 | `config/` | Umgebungen, Ausspiel-Ziele, eigene Seiten (`config/public/`) | `config.json` (wird erzeugt) und `config/public/` | nur die Vorlagen |
+| `cloudflare/` | Worker für Cloudflare: TURN-Zugangsdaten und Hosting, siehe [TURN](#turn-optional) und [Bei Cloudflare hosten](#bei-cloudflare-hosten) | nur bei Cloudflare | ja |
 | `tools/` | Bauen, Ausspielen, Dev-Server, Prüfungen, Git-Hook – alles optional, siehe [Eigene Pipeline](#eigene-pipeline-statt-deploysh) | nein | ja |
 | `docs/` | Handbuch, Betrieb | nein | ja |
 | `.github/` | Automatische Prüfung bei jedem Push | nein | ja |
@@ -108,6 +109,18 @@ TURN ist nur **Plan B** für Gäste, deren Netz keine direkte Verbindung zuläss
 Ohne TURN funktioniert Pinnwandel genauso – nur diese Gäste kommen nicht in den Raum, und die App sagt
 ihnen und der Moderation, woran es liegt. Ob TURN eingetragen ist, zeigt der Verbindungstest auf der Startseite.
 
+Du entscheidest je Umgebung in `config/<umgebung>.json`:
+
+| | Kein TURN | Metered | Cloudflare |
+|---|---|---|---|
+| Eintrag | beides leer | `turnServers` | `turnCredentialsUrl` |
+| Zugangsdaten | – | fest, im Browser lesbar | neu bei jedem Bedarf, nach 8 Stunden ungültig |
+| Braucht | nichts | Konto | Konto und den mitgelieferten Worker |
+| Frei im Monat | – | je nach Tarif | 1.000 GB, danach 0,05 $ je GB (Stand Dezember 2026) |
+| Festes Limit | – | ja, im Dashboard einstellbar | in der Doku steht keines |
+
+Beide zusammen gehen auch, dann probiert der Browser beide.
+
 **Metered** (bewährt, Gratis-Kontingent):
 
 1. Konto auf [metered.ca](https://www.metered.ca/), App anlegen, **festes Limit ohne Überziehung** setzen.
@@ -134,14 +147,51 @@ ihnen und der Moderation, woran es liegt. Ob TURN eingetragen ist, zeigt der Ver
    ([Anleitung von Metered](https://www.metered.ca/docs/turnserver-guides/rotating-turn-credentials/)) und gibt
    sie über `turnCredentialsUrl` aus. Der `secretKey` gilt für das ganze Konto und darf nie in den Browser.
 
-**Wichtig:** TURN-Zugangsdaten bzw. der API-Schlüssel stehen zwangsläufig im Browser (in `config.json`) –
+**Cloudflare** (der Schlüssel bleibt auf dem Server):
+
+Der Worker in `cloudflare/worker.js` holt die Zugangsdaten und gibt sie unter `/api/turn` aus. Ob die Seite selbst
+bei Cloudflare liegt, ist egal.
+
+1. Im [Dashboard](https://dash.cloudflare.com/) unter **Realtime → TURN Server** einen Schlüssel anlegen, je Umgebung
+   einen eigenen. Kennung („Turn Token ID“, wird `TURN_KEY_ID`) und Geheimnis („API Token“, wird `TURN_KEY_SECRET`) gleich in den
+   Passwort-Manager: Das Geheimnis erscheint nur einmal.
+2. Den Worker ausspielen:
+   - **Die Seite liegt bei Cloudflare:** Er ist schon dabei, siehe [Bei Cloudflare hosten](#bei-cloudflare-hosten).
+     Eintrag: `"turnCredentialsUrl": "api/turn"`.
+   - **Die Seite liegt woanders:** Vorlage kopieren, darin `ALLOWED_ORIGINS` auf die Adresse deiner Seite setzen, ausspielen.
+
+     ```bash
+     cp cloudflare/wrangler-turn.example.json config/wrangler-turn.json
+     ```
+
+     ```bash
+     npx wrangler@4.177.0 deploy --config config/wrangler-turn.json
+     ```
+
+     Eintrag: `"turnCredentialsUrl": "https://pinnwandel-turn.DEIN-KONTO.workers.dev/api/turn"`.
+3. Kennung und Geheimnis beim Worker hinterlegen. Der Befehl fragt nach dem Wert, er landet in keiner Datei:
+
+   ```bash
+   npx wrangler@4.177.0 secret put TURN_KEY_ID --name NAME-DES-WORKERS
+   ```
+
+   ```bash
+   npx wrangler@4.177.0 secret put TURN_KEY_SECRET --name NAME-DES-WORKERS
+   ```
+4. Die Pinnwandel-Seite neu ausspielen und den Verbindungstest auf der Startseite laufen lassen.
+
+Der Worker antwortet nur der eigenen Seite und den Adressen aus `ALLOWED_ORIGINS`, höchstens 60-mal pro Minute und
+IP-Adresse. Wer ein eigenes Skript schreibt, bekommt trotzdem Zugangsdaten: Ohne Konten lässt sich das nicht verhindern.
+Sie gelten 8 Stunden. Sieh deshalb gelegentlich auf den Verbrauch. Zum Abschalten genügt es, den Schlüssel im Dashboard
+zu löschen. Pinnwandel läuft dann ohne Umweg weiter. Der lokale Dev-Server kennt `api/turn` nicht.
+
+**Wichtig bei festen Zugangsdaten (Metered):** Sie stehen zwangsläufig im Browser (in `config.json`) –
 jede:r Besucher:in kann sie lesen. Deshalb das feste Limit beim Anbieter. Ins Git gehören sie trotzdem nicht:
 Öffentliche Repos werden automatisch nach Schlüsseln durchsucht, und je Umgebung getrennte Zugangsdaten
 lassen sich einzeln austauschen. `tools/check.py` schlägt Alarm, wenn welche in eine Datei geraten, die ins Git
 oder auf den Server gehen würde.
 
-Alternativen: eigener [coturn](https://github.com/coturn/coturn) (volle Kontrolle, TLS auf Port 443),
-Cloudflare TURN (braucht einen kleinen Worker für `turnCredentialsUrl`). Hintergrund und Befund aus dem
+Alternative: eigener [coturn](https://github.com/coturn/coturn) (volle Kontrolle, TLS auf Port 443). Hintergrund und Befund aus dem
 Firmennetz: [Handbuch, „Verbindung im Firmennetz“](HANDBUCH.md#verbindung-im-firmennetz).
 
 ---
@@ -165,12 +215,81 @@ Was passiert:
    (ohne `_`-Kommentare und Betreiber-Angaben, mit Version und Commit). Impressum und Datenschutz werden mit den
    Betreiber-Angaben gefüllt (bei `prod` nur, wenn sie vollständig sind), dazu kommt eine passende `robots.txt`.
    Zuletzt kommen [eigene Seiten](#eigene-seiten) aus `config/public/` dazu.
-4. `rsync` überträgt nur Geändertes ins Ziel und löscht dort, was es nicht mehr gibt – aber **nur**, wenn im Ziel
+4. (Webspace) `rsync` überträgt nur Geändertes ins Ziel und löscht dort, was es nicht mehr gibt – aber **nur**, wenn im Ziel
    schon die Markierung `.pinnwandel-deploy` von einem früheren Ausspielen liegt. Ein falsch eingetragener
    Ordner wird so nie leergeräumt.
 5. Kurzer Abruf von `URL/config.json`: kommt die neue Version an? Und kommt `js/app.js` als JavaScript?
 
 Schritt 3 ist `tools/build.py` und lässt sich auch allein aufrufen (siehe unten).
+
+### Bei Cloudflare hosten
+
+`deploy.sh` kann statt auf einen Webspace auch zu Cloudflare Workers ausspielen. Im Gratis-Tarif sind Abrufe der Dateien
+unbegrenzt. Nur `/api/turn` zählt zum Tageslimit von 100.000 Anfragen. Darüber gibt es Fehler, keine Rechnung.
+
+**Voraussetzungen**
+
+- Konto bei Cloudflare, mit Zwei-Faktor-Anmeldung.
+- Node ab 22.19 auf dem Rechner, der ausspielt. Das Werkzeug `wrangler` holt `npx` in fester Version.
+- Für eine eigene Domain: Sie ist in Cloudflare angelegt und ihre **Nameserver zeigen auf Cloudflare**. Registriert bleibt
+  sie, wo sie ist. Ein TXT- oder CNAME-Eintrag beim bisherigen Anbieter reicht für Workers nicht. Zum Ausprobieren geht es
+  ohne Domain, mit einer kostenlosen Adresse unter `workers.dev`.
+
+**Einrichten**
+
+1. Anmelden, einmal pro Rechner:
+
+   ```bash
+   npx wrangler@4.177.0 login
+   ```
+2. Ziele in `config/deploy.env`: Name des Workers und Adresse. Endet sie auf `.workers.dev`, braucht es keine Domain.
+
+   ```bash
+   DEPLOY_TEST="cloudflare:pinnwandel-test"
+   URL_TEST="https://pinnwandel-test.DEIN-KONTO.workers.dev"
+   ```
+3. Zeigen, was passieren würde, dann ausspielen:
+
+   ```bash
+   tools/deploy.sh test --dry-run
+   ```
+
+   ```bash
+   tools/deploy.sh test
+   ```
+4. Eigene Domain: In `URL_TEST` eintragen, neu ausspielen. Cloudflare legt Eintrag und Zertifikat selbst an. Gibt es für genau
+   diesen Namen schon A-, AAAA- oder CNAME-Einträge, fragt `wrangler`, ob es sie ersetzen soll. Läuft es in einem Skript ohne
+   Terminal, ersetzt es sie **ohne Rückfrage**. Die alten Werte also vorher notieren. MX- und TXT-Einträge sind davon nicht betroffen.
+
+**Nameserver umziehen**
+
+1. Domain in Cloudflare anlegen (Tarif Free). Den Import mit den Einträgen beim bisherigen Anbieter vergleichen, vor allem
+   MX, SPF, DKIM und DMARC. Der Import findet nicht immer alles.
+2. Alle übernommenen Einträge erst einmal auf „DNS only“ (graue Wolke). So ändert sich durch den Umzug nichts.
+3. Ist DNSSEC aktiv, beim bisherigen Anbieter ausschalten und warten, bis der DS-Eintrag weg ist.
+   Sonst ist die Domain nach dem Wechsel nicht erreichbar.
+4. Beim Registrar die beiden Nameserver von Cloudflare eintragen, in einer Zeit, in der niemand die Seite braucht.
+   Manche Anbieter schalten die alten Nameserver sofort ab, noch bevor die Vergabestelle die neuen kennt. Dann sind Seite und
+   E-Mail so lange nicht erreichbar, Minuten bis Stunden. Bis alle die neuen kennen, dauert es bis zu 48 Stunden.
+   Danach DNSSEC über Cloudflare neu einschalten.
+
+**Einstellungen für die Domain**
+
+| Was | Warum |
+|---|---|
+| Always Use HTTPS: an | Ersetzt die Umleitung aus `.htaccess` |
+| Web Analytics, Rocket Loader, Email Obfuscation: aus | Sie verändern Seiten oder zählen Besuche. Die Datenschutzerklärung verspricht das Gegenteil |
+| `www` | Eigener Eintrag und eine Redirect Rule auf die Hauptadresse |
+
+**Betrieb**
+
+- **Zurück:** `npx wrangler@4.177.0 rollback --name NAME-DES-WORKERS` stellt die vorige Version wieder her. Geheimnisse
+  bleiben, wie sie sind.
+- **Fehler suchen:** `npx wrangler@4.177.0 tail NAME-DES-WORKERS` zeigt Anfragen live. Gespeichert wird nichts:
+  Protokolle des Workers sind aus, weil sie IP-Adressen enthielten.
+- **Header:** `cloudflare/_headers` ersetzt `.htaccess`. `check.py` prüft, ob beide dieselben Sicherheits-Header setzen.
+- **Datenschutz:** `hoster` und `hosterDetails` anpassen, dazu `turnProvider` und `turnDetails`. Den
+  [Vertrag zur Auftragsverarbeitung](https://www.cloudflare.com/cloudflare-customer-dpa/) lesen und ablegen.
 
 ### Eigene Pipeline statt deploy.sh
 
@@ -195,7 +314,7 @@ Dann aber Impressum und Datenschutz selbst schreiben – die Dateien in `public/
 | `build.py` (nutzt `legal.py`) | auslieferbaren Ordner bauen | empfohlen, in jeder Pipeline |
 | `check.py` | Zugangsdaten, Importe, Syntax, Prüfsumme, Probe-Build, Durchlauf | empfohlen, in der CI |
 | `durchlauf.mjs` | spielt im Proberaum eine Retro, Planning Poker, Aufwand-Nutzen-Matrix, WSJF und User Story Mapping durch (Node ab 20, ohne Browser) | läuft in `check.py` mit |
-| `deploy.sh` | bauen und per rsync ausspielen, mit Sicherheitsnetz | optional |
+| `deploy.sh` (nutzt bei Cloudflare `cloudflare.py`) | bauen und ausspielen, per rsync oder zu Cloudflare | optional |
 | `devserver.py` | lokal entwickeln | optional |
 | `hooks/pre-commit` | `check.py` vor jedem Commit | optional |
 
@@ -356,12 +475,12 @@ und werden nicht zentral gespeichert. Der Raum liegt nur im Browser der Moderati
 | Eigener Webhoster | immer | IP, abgerufene Dateien, bei Einladungs-Links auch den Raum-Code (Server-Logs) |
 | PeerJS-Cloud `0.peerjs.com` (Vermittlung) | Raum anlegen, beitreten | IP, Raum-Code, Anzeigename beim Beitreten; beim Plan B auch die TURN-Liste |
 | STUN (Google, Cloudflare) | beim Verbinden | IP |
-| TURN-Anbieter (z. B. Metered), falls eingetragen | nur Gäste ohne direkten Weg und deren Moderation | IP, Zeitpunkt, Datenmenge – keine Inhalte. Metered speichert das nach eigenen Angaben 30 Tage |
+| TURN-Anbieter (z. B. Metered oder Cloudflare), falls eingetragen | nur Gäste ohne direkten Weg und deren Moderation | IP, Zeitpunkt, Datenmenge – keine Inhalte. Metered speichert das nach eigenen Angaben 30 Tage, Cloudflare nennt in der TURN-Doku keine Frist |
 
 Achtung: Die Vermittlung sieht beim Beitreten auch den **Anzeigenamen** (er reist in den Verbindungsdaten mit).
 Mit eigenem PeerJS-Server (`peerServer`), und eigenem STUN/TURN (coturn) läuft alles auf eigener Infrastruktur.
 
-**Nutzung zählen** geht ohne Analyse-Dienst aus den Server-Logs: Abrufe von `/` sind ungefähr die Besuche, Abrufe von
+**Nutzung zählen** geht auf einem Webspace ohne Analyse-Dienst aus den Server-Logs: Abrufe von `/` sind ungefähr die Besuche, Abrufe von
 `js/vendor/peerjs.min.js` ungefähr die angelegten und betretenen Räume (Neuladen und Verbindungstest zählen mit).
 Nur Summen aufheben, keine IP-Adressen und keine Raum-Codes – so steht es in der Datenschutzerklärung.
 
@@ -380,6 +499,7 @@ hostet, trägt dort seine eigenen ein.
   "email": "kontakt@…",
   "phone": "",
   "hoster": "Name und Anschrift des Webhosters",
+  "hosterDetails": "",
   "logRetention": "7 Tage",
   "turnProvider": "Metered (metered.ca)",
   "turnDetails": "Sitz, Speicherdauer, Verarbeitungsorte – Beispiel für Metered in config/example.json",
@@ -390,6 +510,7 @@ hostet, trägt dort seine eigenen ein.
 - Pflicht sind `name`, `street`, `city`, `email`, `hoster`, und `turnProvider`, sobald TURN eingetragen ist.
   Dazu gehört `turnDetails`: ganze Sätze zu Sitz, Speicherdauer und Verarbeitungsorten des TURN-Anbieters. Bleibt es leer,
   fehlt der Absatz. Die Angaben beim Anbieter nachlesen, sie können sich ändern.
+  `hosterDetails` ist dasselbe für den Hoster. Nötig, wenn er Daten außerhalb der EU verarbeitet, zum Beispiel Cloudflare.
   Prüfen: `python3 tools/legal.py check prod`.
 - `tools/deploy.sh prod` bricht ab, solange etwas fehlt. Bei `test` gibt es nur einen Hinweis, und die Seiten zeigen
   die Lücken rot an. Der Dev-Server füllt die Seiten genauso, beim Abruf.

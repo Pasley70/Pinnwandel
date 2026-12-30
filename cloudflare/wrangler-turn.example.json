@@ -1,0 +1,10 @@
+{
+  "name": "pinnwandel-turn",
+  "main": "../cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "ratelimits": [{ "name": "TURN_LIMIT", "namespace_id": "4101", "simple": { "limit": 60, "period": 60 } }],
+  "vars": { "ALLOWED_ORIGINS": "https://example.org", "TURN_LABEL": "prod" }
+}

@@ -16,7 +16,7 @@
 //   3. TURN (optional): leitet um, wenn direkte Verbindungen blockiert sind – typisch in Firmennetzen.
 //      Nur Plan B: Erst wird es direkt versucht; scheitert das, holt der Gast die Zugangsdaten und wählt
 //      über den Umweg neu. Feste Zugangsdaten ("turnServers") oder eine Adresse, die sie liefert
-//      ("turnCredentialsUrl", z. B. Metered). Ohne beides gibt es keinen Plan B, sonst ändert sich nichts.
+//      ("turnCredentialsUrl", z. B. Cloudflare). Ohne beides gibt es keinen Plan B, sonst ändert sich nichts.
 
 // Name des Tools, überall in der Oberfläche und im Export.
 export const APP_NAME = 'Pinnwandel';
@@ -71,8 +71,8 @@ export const ICE_SERVERS = [
 ];
 
 // Adresse, die TURN-Zugangsdaten liefert (JSON: Liste von ICE-Servern oder { iceServers: [...] }).
-// Passt z. B. zu Metered (https://<app>.metered.live/api/v1/turn/credentials?apiKey=…), einem
-// Cloudflare-Worker oder einem eigenen Dienst. Abgerufen wird erst, wenn ein Gast den Umweg braucht.
+// Passt z. B. zu Cloudflare ("api/turn", siehe cloudflare/worker.js), Metered
+// (https://<app>.metered.live/api/v1/turn/credentials?apiKey=…) oder einem eigenen Dienst. Abgerufen wird erst, wenn ein Gast den Umweg braucht.
 export const ICE_URL = typeof LOCAL.turnCredentialsUrl === 'string' ? LOCAL.turnCredentialsUrl : '';
 
 // Definition of Ready für alle: diese Datei neben index.html ablegen (Admin). Fehlt sie, gilt die eingebaute Vorlage.
