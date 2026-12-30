@@ -257,8 +257,9 @@ unbegrenzt. Nur `/api/turn` zählt zum Tageslimit von 100.000 Anfragen. Darüber
    ```bash
    tools/deploy.sh test
    ```
-4. Eigene Domain: In `URL_TEST` eintragen, die alten A-, AAAA- oder CNAME-Einträge **genau dieses Namens** in Cloudflare
-   löschen, neu ausspielen. Cloudflare legt Eintrag und Zertifikat selbst an. MX- und TXT-Einträge bleiben stehen.
+4. Eigene Domain: In `URL_TEST` eintragen, neu ausspielen. Cloudflare legt Eintrag und Zertifikat selbst an. Gibt es für genau
+   diesen Namen schon A-, AAAA- oder CNAME-Einträge, fragt `wrangler`, ob es sie ersetzen soll. Läuft es in einem Skript ohne
+   Terminal, ersetzt es sie **ohne Rückfrage**. Die alten Werte also vorher notieren. MX- und TXT-Einträge sind davon nicht betroffen.
 
 **Nameserver umziehen**
 
