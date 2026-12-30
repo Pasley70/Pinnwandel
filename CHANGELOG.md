@@ -5,6 +5,9 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Behoben
+- Anleitung für Cloudflare: Vorhandene DNS-Einträge einer Domain muss man vor dem Umstellen selbst löschen. `wrangler` ersetzt sie nicht.
+
 ## [0.26.0] – 2026-12-30
 
 Wer Pinnwandel selbst betreibt, kann jetzt Cloudflare nutzen: für den Umweg-Server, für das Hosting oder für beides.
