@@ -4,7 +4,8 @@
 import { FORMATS, TEAM_PICK, icon, levelDots } from '../formats.js';
 import { FLOWS, KINDS, KIND_ORDER, kindOf, idsOf, estKind, fixedPick } from '../flows.js';
 import { esc, avatar, copyText } from '../util.js';
-import { toast, aiTagBtn, kickBtn, agentInvite } from './common.js';
+import { toast, aiTagBtn, aiRole, aiBelow, kickBtn } from './common.js';
+import { agentInvite } from './agentui.js';
 import { howButton, openAbout } from './about.js';
 
 export function lobbyScreen(el, ctx) {
@@ -194,11 +195,11 @@ export function whoRenderer(q, tag = () => '') {
   const known = new Set();
   let sig = '';
   return (v) => {
-    const ppl = v.people.filter((p) => p.online || p.role === 'part');
+    const ppl = aiBelow(v.people.filter((p) => p.online || p.role === 'part'));
     const html = ppl.map((p) => `
-      <li class="${known.has(p.pid) ? '' : 'pop'}${p.online ? '' : ' off'}">
-        ${avatar(p)}<span class="nm">${esc(p.name)}${p.pid === v.me ? ' <em>du</em>' : ''}</span>
-        ${p.role === 'mod' ? '<span class="tag">Moderation</span>' : !p.online ? '<span class="tag">offline</span>' : p.role === 'ai' ? aiTagBtn(p.pid) : tag(p, v)}${kickBtn(v, p)}
+      <li class="${known.has(p.pid) ? '' : 'pop'}${p.online ? '' : ' off'}${p.from ? ' of' : ''}">
+        ${avatar(p)}<span class="nm">${esc(p.name)}${p.pid === v.me ? ' <em>du</em>' : ''}${p.role === 'ai' ? ` ${aiTagBtn(p.pid)}` : ''}${aiRole(p)}</span>
+        ${p.role === 'mod' ? '<span class="tag">Moderation</span>' : !p.online ? '<span class="tag">offline</span>' : p.role === 'ai' ? '' : tag(p, v)}${kickBtn(v, p)}
       </li>`).join('');
     if (html !== sig) {
       sig = html;
@@ -211,9 +212,10 @@ export function whoRenderer(q, tag = () => '') {
   };
 }
 
-/** Einladung mit Code und Link (nur Moderation). Im Proberaum steht hier stattdessen, was zu probieren ist. */
+/** Einladung mit Code und Link, darunter die eigene KI (nur Moderation). Im Proberaum steht hier stattdessen, was zu probieren ist. */
 export function inviteRenderer(q, ctx) {
-  let done = false, say = null;
+  let done = false, say = null, ai = null;
+  const aiSlot = (v) => { const now = agentInvite(v); if (ai !== now) { ai = now; q('.inv-ai').innerHTML = now; } };
   const box = q('.invite');
   box.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
@@ -222,9 +224,10 @@ export function inviteRenderer(q, ctx) {
     else if (b.hasAttribute('data-copy-code')) { if (await copyText(ctx.view().code)) toast('Code kopiert.'); }
   });
   return (v) => {
-    if (!v.isMod || done) return;
+    if (!v.isMod) return;
+    if (done) return aiSlot(v);
     if (v.practice) {
-      const now = v.practice.say + agentInvite(v, ctx.agentLink);
+      const now = v.practice.say + agentInvite(v);
       if (say === now) return;
       say = now;
       box.hidden = false;
@@ -232,7 +235,7 @@ export function inviteRenderer(q, ctx) {
         <span class="eyebrow">${icon('spark')} Probier mal</span>
         <p class="inv-say" aria-live="polite">${esc(v.practice.say)}</p>
         <p class="inv-valid">${icon('users')}<span>Dein Team ist erfunden. In echt stehen hier Code und Link zum Einladen.</span></p>
-        ${agentInvite(v, ctx.agentLink)}`;
+        ${agentInvite(v)}`;
       return;
     }
     done = true;
@@ -244,6 +247,8 @@ export function inviteRenderer(q, ctx) {
       <button class="btn primary" data-copy-link>${icon('copy')} Link kopieren</button>
       <p class="inv-link">${esc(ctx.inviteLink)}</p>
       <p class="inv-valid">${icon('clock')}<span>Gilt, solange dein Tab offen ist. Nach einer Pause geht es mit demselben Code weiter.</span></p>
-      ${ctx.isLocal ? '<p class="inv-note">Nur in diesem Browser: Der Link klappt nur in weiteren Tabs hier.</p>' : ''}`;
+      ${ctx.isLocal ? '<p class="inv-note">Nur in diesem Browser: Der Link klappt nur in weiteren Tabs hier.</p>' : ''}
+      <div class="inv-ai"></div>`;
+    aiSlot(v);
   };
 }

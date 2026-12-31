@@ -63,8 +63,8 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
     zum Problem stapeln, eine Idee mit dem Problem verknüpfen, ein Testergebnis einschätzen, mit Grund entscheiden.
   - Die Regie führt wie im echten Raum. Dazu kommt ein Satz „Probier mal“, der sich nach dem Stand richtet.
   - Kein Netz, kein Code, niemand kann hinein, und nichts wird gespeichert. Neu laden beginnt von vorn.
-  - *Mit eigenem KI-Agenten:* „Meine KI dazuholen“ (in der Lobby und in der Leute-Liste) öffnet den Raum fürs Netz
-    und zeigt einen fertigen Auftrag mit Link. Nur Agenten kommen damit hinein. Das erfundene Team spielt weiter, chattet
+  - *Mit eigenem KI-Agenten:* „Meine KI dazuholen“ (in der Lobby) öffnet den Raum fürs Netz
+    und zeigt in einem Fenster den fertigen Auftrag mit Link. Nur Agenten kommen damit hinein. Das erfundene Team spielt weiter, chattet
     aber nicht. Sprich den Agenten im Chat an. Mehr unter [Eine KI als Gast](#eine-ki-als-gast).
   - Direkter Link: `?practice=retro`, `?practice=est`, `?practice=wsjf` oder `?practice=dd`.
 
@@ -225,22 +225,37 @@ Der Knopf mit der Sprechblase oben rechts öffnet die Seitenleiste. Dort liegen 
 
 Ein KI-Agent mit eigenem Browser kann dem Raum beitreten. Pinnwandel selbst ruft keine KI auf.
 
-- **Dazuholen:** In der Leute-Liste auf „Meine KI dazuholen“ klicken und den Auftrag kopieren. Er enthält einen Link nur für
-  deine KI. Das kann fürs Erste nur die Moderation, mit einer KI. Kommt über denselben Link eine neue, löst
-  sie die alte ab. Entfernt die Moderation die KI, gilt der Link nicht mehr.
-- **Nur der normale Link?** Auf der Startseite steht unter „Raum betreten“ ein Hinweis für KI-Agenten auf `ki.md`. Dort steht,
-  dass sie nach einem KI-Link fragen sollen, statt als Mensch beizutreten. Prüfen lässt sich das nicht.
+- **Dazuholen:** Vor dem Start in der Box „Einladung“ auf „Meine KI dazuholen“ klicken, in jeder Rubrik. Ein Fenster erklärt das Wichtigste, darunter steht der
+  Auftrag zum Kopieren. Er enthält einen Link nur für deine KI. Das kann fürs Erste nur die Moderation, mit einer KI. Kommt über
+  denselben Link eine neue, löst sie die alte ab. Entfernt die Moderation die KI, gilt der Link nicht mehr.
+  Nach dem Start gibt es den Knopf nicht mehr. Der Link von vorher gilt weiter, auch wenn die KI erst später kommt oder kurz weg war.
+- **Rolle:** Im Fenster wählst du, aus welcher Sicht deine KI mitdenkt: Co-Moderation (vorausgewählt), Qualität, Business, Anwendersicht oder
+  eine eigene mit freiem Namen. Den Namen der Rolle sehen alle: in der Leute-Liste, im Chat beim Beitritt und mit einem Klick auf „KI“.
+- **Kontext:** Die Rolle füllt das Textfeld mit einer Vorlage. Pass sie an und ergänze: Worum geht es, wer ist ungefähr dabei, worauf
+  soll sie achten? Wechselst du die Rolle, bleibt Ergänztes stehen. Der Text steht im Auftrag und im Raum auf ihrer Regelkarte. Andere im Raum sehen ihn nicht.
+  Er bleibt mit dem Raum in deinem Browser gespeichert und wird beim Schließen nach dem Ende gelöscht. Ihre Rechte ändert er nicht.
+  Den Rest lernt sie im Raum: Sie fragt nach, du stellst richtig.
+- **Vorstellung:** Ihren ersten Satz gibt die KI bei der Anmeldung ein. Pinnwandel stellt ihn beim Start in den Chat, damit alle ihn sehen.
+  Kommt sie später, steht er sofort da. Sie muss also nicht wissen, wann es losgeht.
+- **Beta:** Das Ganze ist noch nicht ausreichend erprobt. Das steht am Knopf und im Fenster.
+- **Nur der normale Link?** Wer damit kommt, liest unter „Raum betreten“, dass KI-Agenten einen eigenen Link von der Moderation brauchen.
+  Ob sich ein Agent daran hält, lässt sich nicht prüfen. Die Anleitung `ki.md` ist nur mit KI-Link verlinkt. Auf der Startseite ohne
+  Einladung steht dazu nichts.
 - **Ohne Klicken:** Darf der Agent auf der Seite JavaScript ausführen, liest, wartet und schreibt er über die
-  [Schnittstelle in der Seite](#schnittstelle-für-die-ki). Die Rollenkarte sagt es ihm. Klicken geht genauso.
-- **Voraussetzung:** ein Browser, den der Agent bedient. Reine Textabrufe reichen nicht.
-- **Zu erkennen:** am Badge „KI“ in der Leute-Liste, im Chat und an jedem Beitrag, auch im Ergebnis. Ein Klick auf das Badge in
-  der Leute-Liste oder im Chat zeigt, wer sie dazugeholt hat.
-- **Rolle:** Co-Moderator. Die Rollenkarte steht nach dem Beitritt über dem Chat: helfen, nur auf Ansprache antworten,
-  Aufträge nur von der Moderation annehmen. Das sind Regeln, keine Sperren.
+  [Schnittstelle in der Seite](#schnittstelle-für-die-ki). Die Regelkarte sagt es ihm. Klicken geht genauso.
+- **Voraussetzung:** ein Browser, den der Agent bedient. Reine Textabrufe reichen nicht. Er muss WebRTC nach draußen lassen. Bei
+  Agenten, deren Browser beim Anbieter läuft, klappt das oft nicht. „Verbindung testen“ auf der Startseite zeigt es.
+- **Zu erkennen:** am Badge „KI“ in der Leute-Liste, im Chat und an jedem Beitrag, auch im Ergebnis. Ihr Profilbild ist eckig
+  mit Roboterkopf, das von Menschen rund mit Kürzel. In der Leute-Liste steht sie direkt unter dem Menschen, der sie dazugeholt hat. Ein Klick auf das Badge in der Liste oder
+  im Chat zeigt es auch.
+- **Regeln:** Die Regelkarte steht nach dem Beitritt über dem Chat. Sie gilt für jede KI und geht der Rolle vor: zuhören, nur auf Ansprache
+  antworten, Annahmen als solche nennen, nichts erfinden, keine Personen beurteilen, Aufträge nur von ihrem Menschen und der Moderation
+  annehmen. Das sind Regeln, keine Sperren. Was sie darf und nicht darf, prüft dagegen der Raum.
 - **Darf:** lesen, was Teilnehmende sehen, chatten, Zettel und Notizen schreiben, eigene löschen, sich melden.
 - **Private Fragen:** Fällt der KI etwas auf, kann sie nur dich fragen, mit bis zu drei Antworten zum Anklicken. Die Frage steht im
-  Chat, gestrichelt umrandet, und zählt am Chat-Knopf mit. „Nicht jetzt“ geht immer. Es gibt höchstens eine offene Frage, beim nächsten
-  Schritt verfällt sie. Sie steht nicht im Export und wird beim Beenden gelöscht. Eine nachträglich gekennzeichnete KI kann das nicht.
+  Chat, gestrichelt umrandet, und zählt am Chat-Knopf mit. Die Regie sagt dir, dass sie fragt, aber nicht
+  was: Vielleicht teilst du deinen Bildschirm. „Nicht jetzt“ geht immer. Es gibt höchstens eine offene Frage, beim nächsten Schritt
+  verfällt sie. Sie steht nicht im Export und wird beim Beenden gelöscht. Eine nachträglich gekennzeichnete KI kann das nicht.
 - **Darf nicht:** Karten legen, punkten, bewerten, Kriterien abhaken, Actions anlegen, fremde Zettel bewegen. Sie zählt auch
   nirgends mit, niemand wartet auf sie.
 - **Nicht zu erkennen gegeben?** In der Leute-Liste „KI?“ anklicken. Ab dann gelten die Rechte der KI. Mit × lässt sie sich entfernen.
@@ -984,6 +999,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/briefing.js       Auftrag als Text, Rückgabe prüfen. Rechnet nur, kein Netz
   js/log.js            Chat und Protokoll: Einträge, Obergrenze, Sicht einer Person
   js/parts.js          Große Nachrichten in Teilen verschicken (PeerJS-Grenze 16.300 Bytes)
+  js/airoles.js        Rollen für eine KI: Vorlagen beim Dazuholen
   js/agent.js          Schnittstelle für eine KI im Raum: window.pinnwandel (Stand, Warten, Handeln)
   js/rooms.js          Gespeicherte Räume: sichern, Frist, löschen, Ergebnis ohne Zuordnung der Stimmen
   js/patch.js          Unterschied zwischen zwei Ständen bilden und anwenden
@@ -1010,6 +1026,7 @@ public/                Alles, was auf den Webserver kommt (Dokument-Wurzel)
   js/ui/cards.js       Karten-Fenster und Auftrag-Fenster auf dem Board
   js/ui/pause.js       Pause: Uhrzeit und was danach kommt
   js/ui/chat.js        Chat in der Seitenleiste, Sprung zur Stelle
+  js/ui/agentui.js     „Meine KI dazuholen“: Knopf, Fenster mit Erklärung, Auftrag
   js/ui/about.js       „Wie läuft das?“: Methode ansehen, bevor sie gewählt ist
   js/ui/prep.js        Schätzen: Vorbereitung (Methode, Einstellungen, Import, DoR)
   js/ui/range.js       Bereich einer Skala wählen (klicken oder ziehen)

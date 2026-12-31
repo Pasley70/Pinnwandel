@@ -11,10 +11,19 @@ export const LOGO = `<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="tru
   <circle cx="16.6" cy="16.4" r="2.3" fill="var(--accent)"/>
 </svg>`;
 
+/** Noch nicht ausreichend erprobt. Steht nur dort, wo die Moderation ihre KI dazuholt. */
+export const BETA = '<span class="beta">Beta</span>';
 export const aiTag = '<span class="ai-tag">KI</span>';
-/** Dasselbe zum Anklicken, für Leute-Liste und Chat. Den Klick behandelt room.js mit aiInfoText. */
+/** Dasselbe zum Anklicken, für Leute-Liste und Chat. Von wem sie ist, sagt der Klick: Den behandelt room.js mit aiInfoText. */
 export const aiTagBtn = (pid) => `<button type="button" class="ai-tag" data-ai="${esc(pid)}" title="Woher kommt diese KI?" aria-label="KI. Woher kommt sie?">KI</button>`;
-export const aiInfoText = (p) => `${p.name} ist eine KI. ${p.by ? `Dazugeholt von ${p.by}. Kann ${p.by} privat etwas fragen.` : p.marked ? 'Die Moderation hat sie gekennzeichnet.' : 'Sie hat sich selbst so angemeldet. Wer sie schickt, ist nicht bekannt.'}`;
+/** Ihre Rolle als zweite Zeile in der Leute-Liste. */
+export const aiRole = (p) => (p.role === 'ai' && p.as ? `<small class="ai-role">Rolle: ${esc(p.as)}</small>` : '');
+/** Leute-Liste: Jede KI steht direkt unter dem Menschen, der sie dazugeholt hat. Alle anderen behalten ihren Platz. */
+export function aiBelow(people) {
+  const under = (p) => p.role === 'ai' && p.from && people.some((x) => x.pid === p.from);
+  return people.filter((p) => !under(p)).flatMap((p) => [p, ...people.filter((x) => under(x) && x.from === p.pid)]);
+}
+export const aiInfoText = (p) => `${p.name} ist eine KI. ${p.as ? `Rolle: ${p.as}. ` : ''}${p.by ? `Dazugeholt von ${p.by}. Kann von ${p.by} vorab Kontext bekommen und privat etwas fragen.` : p.marked ? 'Die Moderation hat sie gekennzeichnet.' : 'Sie hat sich selbst so angemeldet. Wer sie schickt, ist nicht bekannt.'}`;
 /** Name an einem Beitrag: „du“ oder der Name, bei einer KI mit Kennzeichen. Leer, solange er noch nicht zu sehen ist. */
 export const byline = (n) => (n.mine ? `<em>du</em>${n.ai ? ` ${aiTag}` : ''}` : n.by ? `<span>${esc(n.by)}</span>${n.ai ? ` ${aiTag}` : ''}` : '');
 
@@ -26,19 +35,6 @@ export const kickBtn = (v, p) => (!v.isMod || v.archive || p.role === 'mod' ? ''
 /** „Als KI kennzeichnen“, falls sich ein Agent nicht zu erkennen gibt. Nur die eigene Kennzeichnung lässt sich zurücknehmen. */
 export const markBtn = (v, p) => (!v.isMod || v.archive || v.practice || p.role === 'mod' || (p.role === 'ai' && !p.marked) ? ''
   : `<button class="p-mark" data-mark="${esc(p.pid)}" title="${p.marked ? `${esc(p.name)} ist doch keine KI` : `${esc(p.name)} als KI kennzeichnen`}">${p.marked ? 'Keine KI' : 'KI?'}</button>`);
-/** „Meine KI dazuholen“: erst der Knopf, dann der Auftrag mit dem eigenen KI-Link. linkOf(code, schlüssel) baut den Link. */
-export function agentInvite(v, linkOf) {
-  if (!v.aiLink || v.archive || v.phase === 'ended') return '';
-  const mine = v.people.find((p) => p.role === 'ai' && p.from === v.me && p.online);
-  if (mine) return `<div class="ag-inv"><span><b>${esc(mine.name)}</b> ist als deine KI dabei.</span></div>`;
-  if (!v.ticket) return `<div class="ag-inv"><button class="btn sm" data-agent>${icon('plus')} Meine KI dazuholen</button>
-    <small>${v.practice ? 'Öffnet diesen Proberaum fürs Netz, nur für KI-Agenten.' : 'Du bekommst einen Link nur für deine KI.'}</small></div>`;
-  return `<div class="ag-inv">
-    <b>Auftrag für deine KI</b><p>${esc(agentTask(linkOf(v.code, v.ticket)))}</p>
-    <button class="btn sm" data-agent-copy>${icon('copy')} Auftrag kopieren</button>
-    <small>Sie braucht einen Browser. ${AI_NOTE} Alle sehen, dass du sie dazugeholt hast.</small></div>`;
-}
-export const agentTask = (link) => `Öffne ${link} im Browser, tritt dem Raum bei und folge der Rollenkarte im Chat. Hör auf, sobald dort steht, dass dein Auftrag beendet ist.`;
 export const AI_NOTE = 'Was sie im Raum liest, geht an ihren Anbieter.';
 
 /** Eine Stelle kurz hervorheben, zu der jemand gesprungen ist. */

@@ -72,9 +72,9 @@ const AI_WAIT = 2 * 60000;
 
 export class NetSession extends Emitter {
   /** rid: Kennung des Raums vom letzten Mal – läuft unter dem Code inzwischen ein anderer, lehnt er ab („other“). */
-  constructor({ mode, code, name, pid, secret, rid, ki }) {
+  constructor({ mode, code, name, pid, secret, rid, ki, intro }) {
     super();
-    Object.assign(this, { mode, code, name, rid, ki, ai: !!ki });
+    Object.assign(this, { mode, code, name, rid, ki, intro, ai: !!ki });
     this.pid = pid || 'p' + uid(8);
     this.secret = secret || uid(16);
     this.sid = uid(12); // diese Zählung: Nach dem Neuladen beginnt sie von vorn, das muss der Host wissen
@@ -124,7 +124,7 @@ export class NetSession extends Emitter {
   }
 
   /** Anmeldung beim Host, beim ersten Mal und nach jeder Lücke. */
-  hello() { return { t: 'join', pid: this.pid, secret: this.secret, name: this.name, rid: this.rid, ki: this.ki, sid: this.sid, v: this.v, patch: 1 }; } // patch: versteht Unterschiede
+  hello() { return { t: 'join', pid: this.pid, secret: this.secret, name: this.name, rid: this.rid, ki: this.ki, ...(this.intro ? { intro: this.intro } : {}), sid: this.sid, v: this.v, patch: 1 }; } // patch: versteht Unterschiede
 
   onData(m) {
     m = safeMessage(m); // auch ein Raum kann Böses schicken, nicht nur ein Gast

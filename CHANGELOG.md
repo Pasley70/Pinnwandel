@@ -5,12 +5,37 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+Eine KI dazuholen ist jetzt besser erklärt, und in der Leute-Liste sieht man, zu wem sie gehört.
+
+### Neu
+- **„Meine KI dazuholen“ öffnet ein Fenster:** Es sagt, was du brauchst, was die KI darf und wer für sie da ist. Darunter steht der Auftrag zum Kopieren.
+- **Rollen für deine KI:** Co-Moderation, Qualität, Business, Anwendersicht oder eine eigene. Ein Klick füllt das Textfeld, du passt es an.
+  Die Rolle sehen alle: in der Leute-Liste, im Chat beim Beitritt und mit einem Klick auf „KI“.
+- **Kontext für deine KI:** Im selben Textfeld ergänzt du, worum es geht und worauf sie achten soll. Er steht
+  im Auftrag und bleibt mit dem Raum gespeichert. Im Raum liest ihn nur deine KI.
+- **Die KI stellt sich zum Start vor:** Den Satz gibt sie bei der Anmeldung ein. Er erscheint im Chat, sobald es losgeht.
+- **Beta:** Eine KI dazuzuholen ist noch nicht ausreichend erprobt. Das steht jetzt am Knopf und im Fenster.
+- **Eine KI ist leichter zu erkennen:** Ihr Profilbild ist eckig statt rund und zeigt einen Roboterkopf. In der Leute-Liste steht sie direkt unter dem Menschen, der sie
+  dazugeholt hat, und der Chat nennt ihn beim Beitritt.
+- **Private Fragen fallen auf:** Fragt dich deine KI etwas, steht das in der Regie, auch wenn der Chat zu ist. Die Frage selbst siehst du erst
+  im Chat, falls du deinen Bildschirm teilst.
+
 ### Geändert
+- **Eine KI lädst du vor dem Start ein:** „Meine KI dazuholen“ steht jetzt in der Box „Einladung“, unter dem Link für das Team. In der
+  Leute-Liste gibt es den Knopf nicht mehr.
 - **Neue Raum-Codes:** kurz und zufällig, zum Beispiel `K7M-R4T-XH9`, rund 3,8 Billionen Möglichkeiten statt 416.000. Beim Eintippen sind
   Groß- und Kleinschreibung und Striche egal. Das Feld für einen eigenen Code entfällt. Gespeicherte Räume behalten ihren Code.
+- **Hinweis für KI-Agenten:** Die Anleitung steht nur noch auf der Seite, die sich mit einem KI-Link öffnet. Mit dem normalen
+  Einladungs-Link steht dort nur, dass KI-Agenten einen eigenen Link brauchen.
+- **Neuer Auftrag:** Er enthält deinen Kontext und erlaubt der KI, im Raum ohne Rückfrage zu schreiben, was ihre Rolle zulässt.
+- **Regelkarte statt Rollenkarte:** Sie gilt für jede KI, egal in welcher Rolle, und geht der Rolle vor. Neu darauf: erst zuhören,
+  Annahmen als Annahmen nennen, nichts erfinden, keine Personen beurteilen, keine Rollen raten, beim
+  Zusammenfassen alle offenen Themen durchsehen.
 
 ### Behoben
 - Klammern im Namen landen nicht mehr im Kürzel: „Kim (Team A)“ wird zu „KT“.
+- Im Chat brechen „du“ und die Uhrzeit bei langen Namen nicht mehr um.
+- Kurze Meldungen liegen bei offenem Chat nicht mehr auf den Antworten und der Eingabe.
 - Anleitung für Cloudflare: Vorhandene DNS-Einträge einer Domain muss man vor dem Umstellen selbst löschen. `wrangler` ersetzt sie nicht.
 
 ## [0.26.0] – 2026-12-30

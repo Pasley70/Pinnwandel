@@ -17,6 +17,7 @@ import { diff, patch } from './patch.js';
 import { addLog, projectLog, CHAT_MAX } from './log.js';
 import { typeOf, cleanType, cleanStatus, cleanSource, REFS_MAX } from './cards.js';
 import { orderOf, GOAL_MAX } from './briefing.js';
+import { ROLE_MAX } from './airoles.js';
 import { saveHosted, sealRoom, newRoomId } from './rooms.js';
 
 // Weiße Initialen darauf brauchen Kontrast 4,5 (tools/check.py rechnet nach).
@@ -28,7 +29,7 @@ const FX = new Set(['cursor', 'drag', 'typing', 'react']);
 const MAX_PEOPLE = 30;
 const LATE = 5000; // so lange nach einem Schrittwechsel kommt noch an, was jemand gerade getippt hat (ms)
 // Beim Schätzen gibt es keine Zettel: nur diese allgemeinen Nachrichten (plus alles mit „e:“).
-// Eine KI (Co-Moderator) darf fragen, zusammenfassen und vorschlagen, sonst nichts: keine Karten, Punkte, Haken, Actions und keine fremden Zettel.
+// Eine KI darf fragen, zusammenfassen und vorschlagen, egal in welcher Rolle, sonst nichts: keine Karten, Punkte, Haken, Actions und keine fremden Zettel.
 const AI_OK = new Set(['chat', 'typing', 'hand', 'note:add', 'note:edit', 'note:del', 'note:card', 'e:note', 'e:unnote', 'e:peek', 'ask']);
 const MAX_AI = 3;
 // Wer bekommt einen eigenen KI-Link? Fürs Erste nur die Moderation. Für alle: 'part' ergänzen, mehr braucht es nicht.
@@ -40,6 +41,8 @@ const EST_OK = new Set(['rest', 'pick', 'chat', 'agent', 'ask', 'answer', 'kick'
 
 const num = (v) => (Number.isFinite(+v) ? Math.round(clamp(+v, -4000, 8000)) : 0);
 const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+export const INTRO_MAX = CHAT_MAX; // Vorstellung einer KI, kommt mit der Anmeldung
+export const CONTEXT_MAX = 1000; // was ein Mensch seiner KI vorab mitgibt
 export const TEXT_MAX = 280; // Zettel und Notizen
 export const STICKY_MAX = 400; // Zettel je Raum
 export const BRIEFS_MAX = 50; // Aufträge je Raum
@@ -203,9 +206,11 @@ export class Host {
       p = s.people[pid] = {
         pid, secret: String(m.secret || '').slice(0, 40), name, role,
         color: COLORS[s.colorIdx++ % COLORS.length], online: true, joinedAt: Date.now(), done: false, hand: 0,
+        ...(role === 'ai' && m.intro ? { intro: chatText(m.intro) } : {}),
+        ...(from?.aiRole ? { as: from.aiRole } : {}), // ihre Rolle, sehen alle
         ...(from ? { from: from.pid } : {}), // wer sie dazugeholt hat. Das weiß der Raum, niemand tippt es ein.
       };
-      if (role === 'ai') this.log({ k: 'ai', by: pid, name });
+      if (role === 'ai') { this.log({ k: 'ai', by: pid, name }); if (s.phase === 'retro') this.introduce(); }
     }
     for (const [cid, c] of this.conns) if (c.pid === pid && cid !== id) { this.conns.delete(cid); this.t.close(cid); }
     p.online = true;
@@ -241,6 +246,18 @@ export class Host {
       this.conns.delete(id);
       this.t.send(id, { t: 'error', code: 'kicked' });
       setTimeout(() => this.t.close(id), 300); // erst die Nachricht ankommen lassen
+    }
+  }
+
+  /**
+   * Vorstellung der KI in den Chat stellen, einmal. Vor dem Start wartet sie, damit alle sie zu Beginn sehen.
+   * Der Raum macht das selbst: Viele Agenten dürfen von sich aus nichts senden oder merken nicht, wann es losgeht.
+   */
+  introduce() {
+    for (const p of Object.values(this.state.people)) {
+      if (p.role !== 'ai' || p.out || !p.intro || p.said) continue;
+      p.said = true;
+      this.log({ k: 'chat', by: p.pid, name: p.name, text: p.intro });
     }
   }
 
@@ -515,6 +532,7 @@ export class Host {
           // Wer zum Start nicht (mehr) da ist, verschwindet aus der Liste – kommt er zurück, ist er einfach neu.
           for (const p of Object.values(s.people)) if (p.role === 'part' && !p.online && !p.out && !this.aiOf(p).length) delete s.people[p.pid];
           this.goto(0);
+          this.introduce();
         }
         break;
       case 'goto': if (mod && inRetro) this.goto(clamp(m.i | 0, 0, fmt.steps.length - 1)); break;
@@ -538,7 +556,12 @@ export class Host {
       case 'done': if (inRetro) me.done = !!m.v; break;
       case 'hand': if (!mod) me.hand = m.v ? (me.hand || Date.now()) : 0; break;
       case 'kick': { const p = mod && !s.sealed && own(s.people, m.pid); if (p && p.role !== 'mod' && !p.out) { this.kick(p); this.kickAiOf(p); delete p.ticket; if (s.people[p.from]) delete s.people[p.from].ticket; } break; } // Der KI-Link gilt danach nicht mehr
-      case 'agent': if (AI_INVITERS.has(me.role) && !s.sealed && s.phase !== 'ended') me.ticket ??= uid(12); break; // Schlüssel für den eigenen KI-Link
+      case 'agent': // Schlüssel für den eigenen KI-Link. as: Rolle der KI, sehen alle. context: was sie vorab wissen soll, sieht nur sie
+        if (!AI_INVITERS.has(me.role) || s.sealed || s.phase === 'ended') break;
+        me.ticket ??= uid(12);
+        if (typeof m.as === 'string') { me.aiRole = clean(m.as, ROLE_MAX); for (const p of this.aiOf(me)) p.as = me.aiRole; }
+        if (typeof m.context === 'string') me.context = m.context.replace(/\r/g, '').trim().slice(0, CONTEXT_MAX);
+        break;
       // Private Frage: nur von einer KI an den Menschen, der sie dazugeholt hat. Niemand sonst bekommt sie zu sehen.
       case 'ask': {
         const text = clean(m.text, ASK.text), opts = (Array.isArray(m.opts) ? m.opts : []).slice(0, ASK.opts).map((o) => clean(o, ASK.opt)).filter(Boolean);
@@ -820,13 +843,13 @@ const cardView = (s, n) => ({
 });
 
 /** Woher eine KI kommt: from/by = wer sie dazugeholt hat, marked = von der Moderation gekennzeichnet, sonst selbst angemeldet (ging bis 0.18, gespeicherte Räume kennen es noch). */
-const aiInfo = (s, p) => (p.role !== 'ai' ? {} : { ...(p.from ? { from: p.from, by: s.people[p.from]?.name || '' } : {}), ...(p.marked ? { marked: true } : {}) });
+const aiInfo = (s, p) => (p.role !== 'ai' ? {} : { ...(p.from ? { from: p.from, by: s.people[p.from]?.name || '' } : {}), ...(p.as ? { as: p.as } : {}), ...(p.marked ? { marked: true } : {}) });
 
-/** Private Frage: Die KI sieht ihre letzte samt Antwort, ihr Mensch nur die offene. Alle anderen nichts. */
+/** Nur zwischen einer KI und ihrem Menschen: sein Kontext für sie, dazu die private Frage. Die KI sieht ihre letzte samt Antwort, er nur die offene. Alle anderen nichts. */
 function askView(s, me) {
   if (me?.role === 'ai') {
     const to = !me.out && s.people[me.from]?.name;
-    return to ? { to, ask: me.ask ? { text: me.ask.text, opts: me.ask.opts, pick: me.ask.pick } : null } : null;
+    return to ? { to, ...(s.people[me.from].role === 'mod' ? { toMod: true } : {}), ...(me.as ? { as: me.as } : {}), ...(s.people[me.from].context ? { context: s.people[me.from].context } : {}), ...(me.intro ? { hello: me.said ? 'said' : 'waits' } : {}), ask: me.ask ? { text: me.ask.text, opts: me.ask.opts, pick: me.ask.pick } : null } : null;
   }
   const p = me && Object.values(s.people).find((x) => x.from === me.pid && !x.out && x.ask?.pick === null);
   return p ? { from: p.name, pid: p.pid, ask: { id: p.ask.id, text: p.ask.text, opts: p.ask.opts } } : null;
@@ -880,9 +903,9 @@ export function project(s, viewer, ack) {
     code: s.code, title: s.title, createdAt: s.createdAt, kind: s.kind, practice: s.practice ? { ...s.practice } : null,
     phase: s.phase, formatId: s.formatId, stepIdx: s.stepIdx, rest: !!s.rest,
     est: est ? projectEst(s, viewer, isMod, signed) : null,
-    me: viewer, isMod, isAi: me?.role === 'ai', aiLink: AI_INVITERS.has(me?.role), ticket: me?.ticket || null, // Schlüssel zum eigenen KI-Link, sieht sonst niemand
+    me: viewer, isMod, isAi: me?.role === 'ai', aiLink: AI_INVITERS.has(me?.role), ticket: me?.ticket || null, ...(me?.context ? { context: me.context } : {}), ...(me?.aiRole ? { aiRole: me.aiRole } : {}), // Schlüssel zum eigenen KI-Link, sieht sonst niemand
     people, names: !!s.names,
-    gone: Object.values(s.people).filter((p) => p.out).map((p) => ({ pid: p.pid, name: p.name, color: p.color, ...aiInfo(s, p) })), // entfernt: nur für Namen an Beiträgen
+    gone: Object.values(s.people).filter((p) => p.out).map((p) => ({ pid: p.pid, name: p.name, role: p.role, color: p.color, ...aiInfo(s, p) })), // entfernt: nur für Namen an Beiträgen
     revealed: s.revealed, pick: s.pick || null, ...(s.grid ? { grid: structuredClone(s.grid) } : {}),
     votes: { mine: s.votes[viewer] || null, count: parts.filter((p) => p.voted).length, of: parts.length, tally },
     timer: { ...s.timer },

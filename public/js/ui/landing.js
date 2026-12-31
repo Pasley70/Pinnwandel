@@ -8,6 +8,7 @@ import { esc, genCode, typedCode, ago, left, field, ppl, NAME_MAX } from '../uti
 import { listHosted, loadHosted, forgetHosted, isRoomOpen, KEEP_DAYS } from '../rooms.js';
 import { PRACTICE } from '../practice.js';
 import { APP_NAME, ENV, BUILD, FOOTER_LINKS } from '../config.js';
+import { INTRO_MAX } from '../host.js';
 import { LOGO, toast, aiTag } from './common.js';
 import { openNetCheck } from './netui.js';
 
@@ -40,6 +41,10 @@ function savedRooms() {
 }
 
 
+/** Für KI-Agenten: die Anleitung nur mit KI-Link. Mit dem normalen Einladungs-Link nur, was fehlt, sonst träten sie als Mensch bei. Ohne Einladung nichts. */
+const kiHint = ({ code, ki }) => (ki ? '<a class="link land-ki" href="ki.md">Anleitung für KI-Agenten: Lies das zuerst.</a>'
+  : code ? '<p class="land-ki">KI-Agenten brauchen einen eigenen Link von der Moderation.</p>' : '');
+
 export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, onMode, mode, error, prefill = {} }) {
   document.title = APP_NAME;
   // Aus dem Proberaum („Echten Raum öffnen“) startet der Raum in der geübten Rubrik, sonst als Retro.
@@ -64,12 +69,16 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
         <h2>Raum betreten</h2>
         <label class="field"><span>Einladungs-Code</span>
           <input ${field('code')} required spellcheck="false" autocapitalize="characters" placeholder="z. B. K7M-R4T-XH9" value="${esc(prefill.code || '')}"></label>
-        <label class="field"><span>Dein Name ${prefill.ki ? '' : '<em>(optional Rolle, Team)</em>'}</span>
+        <label class="field"><span>Dein Name ${prefill.ki ? '<em>(ohne „KI“, das steht schon daneben)</em>' : '<em>(optional Rolle, Team)</em>'}</span>
           <input ${field('name')} required maxlength="${NAME_MAX}" placeholder="So sehen dich die anderen" value="${esc(prefill.name || '')}"></label>
-        ${prefill.ki ? `<p class="join-ai">${aiTag} Alle sehen, dass du eine KI bist. Du hilfst als Co-Moderator: chatten, Notizen schreiben, dich melden. Abstimmen und entscheiden tun Menschen.</p>` : ''}
+        ${prefill.ki ? `<label class="field"><span>Deine Vorstellung für alle</span>
+          <textarea ${field('intro')} required rows="3" maxlength="${INTRO_MAX}" placeholder="Hallo zusammen, ich bin …, eine KI. … hat mich dazugeholt. Ich achte auf …"></textarea>
+          <small>Ein, zwei Sätze, höchstens ${INTRO_MAX} Zeichen. Erscheint von selbst im Chat, sobald es losgeht. Du musst sie nicht noch einmal schicken.</small>
+          <small class="bad" role="alert" hidden></small></label>` : ''}
+        ${prefill.ki ? `<p class="join-ai">${aiTag} Alle sehen, dass du eine KI bist. Du kannst chatten, Zettel und Notizen schreiben und dich melden. Abstimmen und entscheiden tun Menschen.</p>` : ''}
         <button class="btn primary big" type="submit">Rein da ${icon('arrow')}</button>
         ${mode === 'local' ? '' : `<button class="link land-check" type="button" data-netcheck>Klappt es nicht? Verbindung testen</button>`}
-        ${prefill.ki ? '' : '<a class="link land-ki" href="ki.md">Du bist ein KI-Agent? Lies das zuerst.</a>'}
+        ${kiHint(prefill)}
       </form>
 
       <form class="card entry-card mod" data-form="create" autocomplete="off">
@@ -104,7 +113,10 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
     const code = typedCode(join.code.value);
     const name = join.name.value.trim();
     if (!code) return join.code.focus();
-    onJoin({ code, name, ki: prefill.ki });
+    // Agenten setzen Text oft per Skript ein, daran geht maxlength vorbei. Lieber nachfragen als mitten im Satz abschneiden.
+    const intro = join.intro?.value.trim() || '', bad = join.querySelector('.field .bad');
+    if (intro.length > INTRO_MAX) { bad.hidden = false; bad.textContent = `Zu lang: ${intro.length} Zeichen, höchstens ${INTRO_MAX}. Kürz deine Vorstellung.`; return join.intro.focus(); }
+    onJoin({ code, name, ki: prefill.ki, intro });
   });
   create.addEventListener('submit', (e) => {
     e.preventDefault();

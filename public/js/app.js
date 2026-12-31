@@ -121,21 +121,21 @@ async function startHost({ code, title, name, kind }, restore = null) {
 // Mensch und KI teilen sich keine Zugangsdaten, auch nicht im selben Browser: Manche Agenten bedienen den Browser ihres Menschen.
 const meKey = (code, ki) => (ki ? `${code}:ki` : code);
 
-/** ki: Schlüssel aus dem KI-Link, leer bei Menschen. auto: nach Neuladen von selbst – dann nur in denselben Raum, nicht in einen neuen mit gleichem Code. */
-async function join({ code, name, ki = '', auto = false }, retried = false) {
+/** ki: Schlüssel aus dem KI-Link, leer bei Menschen. intro: Vorstellung der KI. auto: nach Neuladen von selbst – dann nur in denselben Raum, nicht in einen neuen mit gleichem Code. */
+async function join({ code, name, ki = '', intro = '', auto = false }, retried = false) {
   code = normCode(code);
   const key = meKey(code, ki);
   const saved = loadMe(mode, key);
   if (!name && !saved?.name) { landing({ prefill: { code, ki }, error: NAME_ERR }); return; }
   const nm = name || saved.name;
-  const session = new NetSession({ mode, code, name: nm, pid: saved?.pid, secret: saved?.secret, rid: saved?.rid, ki });
+  const session = new NetSession({ mode, code, name: nm, pid: saved?.pid, secret: saved?.secret, rid: saved?.rid, ki, intro });
   const ctl = new AbortController();
   let gone = false;
   const back = () => { gone = true; ctl.abort(); session.close(); scr.destroy(); landing({ prefill: { code, name: nm, ki } }); };
   // Etappen sichtbar: Bibliothek → Vermittlung → Raum → Direktverbindung → Platz nehmen.
   const scr = connectScreen(root, {
     title: `Verbinde mit ${code} …`, sub: 'Brieftauben werden gesattelt.', steps: JOIN_STEPS(mode === 'local'),
-    on: { cancel: back, back, retry: () => { scr.destroy(); join({ code, name: nm, ki }); } },
+    on: { cancel: back, back, retry: () => { scr.destroy(); join({ code, name: nm, ki, intro }); } },
   });
   try {
     await session.connect({ onPhase: (k) => scr.phase(k), signal: ctl.signal });
@@ -149,7 +149,7 @@ async function join({ code, name, ki = '', auto = false }, retried = false) {
     }
     if (e.message === 'kicked' && auto) { scr.destroy(); clearMe(mode, key); landing({ error: ki ? KICKED_AI : KICKED }); return; }
     // Code selbst eingegeben, aber die Zugangsdaten stammen aus einem früheren Raum: als neue Person hinein.
-    if (['auth', 'other', 'kicked'].includes(e.message) && !retried) { scr.destroy(); clearMe(mode, key); join({ code, name: nm, ki }, true); return; }
+    if (['auth', 'other', 'kicked'].includes(e.message) && !retried) { scr.destroy(); clearMe(mode, key); join({ code, name: nm, ki, intro }, true); return; }
     if (e.message === 'agents') { scr.destroy(); landing({ prefill: { code, name: nm }, error: 'Das ist ein Proberaum. Von außen kommen hier nur KI-Agenten hinein.' }); return; }
     if (e.message === 'ticket') { scr.destroy(); landing({ prefill: { code, name: nm, ki }, error: NO_TICKET }); return; }
     if (e.message === 'away') { scr.destroy(); landing({ prefill: { code, name: nm, ki }, error: 'Der Mensch, der dich schickt, ist gerade nicht im Raum. Versuch es, sobald er wieder da ist.' }); return; }

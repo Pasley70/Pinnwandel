@@ -55,6 +55,7 @@ export const ICONS = {
   chevr: '<path d="m9 6 6 6-6 6"/>',
   fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  bot: '<rect x="4.5" y="8.5" width="15" height="11" rx="3"/><path d="M12 8.5V5.2"/><circle cx="12" cy="4" r="1.2"/><path d="M9.3 13v1.8M14.7 13v1.8M2 12.8v2.8M22 12.8v2.8"/>',
   hand: '<path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5v-6a1.5 1.5 0 0 1 3 0V11"/><path d="M14 6.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.6a7 7 0 0 1-5.6-2.8L4.5 15a1.6 1.6 0 0 1 2.5-2l1 1.2"/>',
   chat: '<path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/><path d="M8 9.5h8M8 12.5h5"/>',
   note: '<path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6"/>',

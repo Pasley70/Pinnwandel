@@ -10,7 +10,8 @@ import { gridStatus, gridReady } from '../grid.js';
 import { isLoose } from '../cards.js';
 import { esc, avatar, fmtTime, copyText } from '../util.js';
 import { REACTIONS } from '../host.js';
-import { toast, floatReaction, LOGO, aiTagBtn, aiInfoText, personOf, kickBtn, markBtn, agentInvite, agentTask, AI_NOTE } from './common.js';
+import { toast, floatReaction, LOGO, aiTagBtn, aiRole, aiInfoText, aiBelow, personOf, kickBtn, markBtn, AI_NOTE } from './common.js';
+import { agentInvite, agentDialog } from './agentui.js';
 import { lobbyScreen } from './lobby.js';
 import { boardScreen } from './board.js';
 import { actionsScreen } from './actions.js';
@@ -79,7 +80,7 @@ export class RoomUI {
     this.errs = {}; // Teil -> zuletzt gemeldeter Anzeige-Fehler
     this.lastRx = 0;
 
-    // <main> umfasst den ganzen Raum: Chat und Rollenkarte gehören zum Inhalt. Wer nur den Haupttext liest (Agenten), sieht sie so auch.
+    // <main> umfasst den ganzen Raum: Chat und Regelkarte gehören zum Inhalt. Wer nur den Haupttext liest (Agenten), sieht sie so auch.
     root.innerHTML = `
     <main class="room">
       <header class="topbar">
@@ -154,6 +155,7 @@ export class RoomUI {
     clearInterval(this.tick);
     sound.stop();
     this.spot.close();
+    this.agentDlg?.close();
     this.screen?.destroy?.();
     this.root.removeEventListener('click', this.onClick);
     window.removeEventListener('keydown', this.onKey);
@@ -172,6 +174,7 @@ export class RoomUI {
     this.guard('top', () => this.renderTop(v));
     this.guard('drawer', () => this.renderDrawer(v));
     this.guard('spot', () => this.spot.update(v));
+    this.guard('agent', () => this.agentDlg?.update(v));
     this.guard('regie', () => this.renderRegie(v));
     this.guard('dock', () => this.renderDock(v));
     this.root.firstElementChild.classList.toggle('is-ai', !!v.isAi);
@@ -185,8 +188,14 @@ export class RoomUI {
     }
     // Eine KI ist da: Alle erfahren es, egal ob der Chat offen ist. Dort und in der Leute-Liste steht es dauerhaft.
     if (prev) v.people.filter((p) => p.role === 'ai' && p.pid !== v.me && prev.people.find((x) => x.pid === p.pid)?.role !== 'ai')
-      .forEach((p) => toast(`${p.name} ist als KI dabei.${p.by ? ` Dazugeholt von ${p.by}.` : ''}`));
-    if (v.isAi && !prev?.isAi) this.setSide('chat'); // dort steht ihre Rollenkarte
+      .forEach((p) => toast(`${p.name} ist als KI dabei.${p.by ? ` Dazugeholt von ${p.by}.` : ''}${p.as ? ` Rolle: ${p.as}.` : ''}`));
+    if (v.isAi && !prev?.isAi) this.setSide('chat'); // dort steht ihre Regelkarte
+    // Private Frage der eigenen KI: Läuft die Runde, steht der Hinweis in der Regie. Sonst meldet er sich kurz.
+    const ask = !v.isAi && v.whisper?.ask;
+    if (ask && ask.id !== this.askSeen) {
+      this.askSeen = ask.id;
+      if (this.side !== 'chat' && this.el.regie.hidden) toast(`${v.whisper.from} fragt dich etwas.`, '', { label: 'Ansehen', run: () => this.setSide('chat') });
+    }
     if (prev && v.isMod) {
       v.people.filter((p) => p.hand && !prev.people.find((x) => x.pid === p.pid)?.hand)
         .forEach((p) => toast(`${p.name} möchte etwas sagen.`));
@@ -442,15 +451,15 @@ export class RoomUI {
       : ['write', 'vote', 'close'].includes(step?.type));
     const doneTxt = step?.type === 'poker' ? 'gewählt' : 'fertig';
     const hands = v.people.filter((p) => p.hand && p.online).sort((a, b) => a.hand - b.hand);
-    const rows = [...v.people].sort((a, b) => (b.role === 'mod') - (a.role === 'mod') || b.online - a.online);
+    const rows = aiBelow([...v.people].sort((a, b) => (b.role === 'mod') - (a.role === 'mod') || b.online - a.online));
     const html = `
       ${hands.length ? `<section class="dr-hands"><span class="eyebrow">${icon('hand')} Wortmeldungen</span><ol>${hands.map((p) => `
         <li>${avatar(p)}<span class="nm">${esc(p.name)}</span>${v.isMod ? `<button class="btn ghost sm" data-lower="${esc(p.pid)}">Dran gewesen</button>` : ''}</li>`).join('')}</ol></section>` : ''}
       <ul class="dr-list">${rows.map((p) => `
-        <li class="${p.online ? '' : 'off'}">${avatar(p)}
-          <span class="nm">${esc(p.name)}${p.pid === v.me ? ' <em>du</em>' : ''}</span>
-          ${p.role === 'mod' ? '<span class="tag">Moderation</span>' : p.role === 'ai' ? `${aiTagBtn(p.pid)}${p.online ? '' : '<span class="tag">offline</span>'}` : !p.online ? '<span class="tag">offline</span>'
-            : p.watch && isEst(v) ? `<span class="tag">${icon('eye')} schaut zu</span>`
+        <li class="${p.online ? '' : 'off'}${p.from ? ' of' : ''}">${avatar(p)}
+          <span class="nm">${esc(p.name)}${p.pid === v.me ? ' <em>du</em>' : ''}${p.role === 'ai' ? ` ${aiTagBtn(p.pid)}` : ''}${aiRole(p)}</span>
+          ${p.role === 'mod' ? '<span class="tag">Moderation</span>' : !p.online ? '<span class="tag">offline</span>'
+            : p.role === 'ai' ? '' : p.watch && isEst(v) ? `<span class="tag">${icon('eye')} schaut zu</span>`
             : showDone && p.done ? `<span class="tag ok">${icon('check')} ${doneTxt}</span>` : showDone ? '<span class="tag">…</span>' : ''}
           ${p.hand && p.online ? `<span class="tag hand">${icon('hand')}</span>` : ''}${markBtn(v, p)}${kickBtn(v, p)}
         </li>`).join('')}</ul>
@@ -458,7 +467,7 @@ export class RoomUI {
       <p class="dr-foot">${icon('lock')} ${isEst(v)
         ? `${v.est?.named ? 'Karten bleiben verdeckt, bis alle aufdecken.' : 'Karten werden anonym aufgedeckt.'} ${v.names ? 'Notizen tragen Namen.' : 'Notizen sind anonym.'}`
         : v.names ? 'Nach dem Schreiben steht an jedem Zettel ein Name. Wer wie punktet, bleibt geheim.' : 'Zettel sind anonym. Niemand sieht, wer was geschrieben hat.'}</p>
-      ${v.phase === 'ended' || v.practice ? '' : `<button class="dr-code" data-copy title="Einladungs-Link kopieren"><span>Code</span><b>${esc(v.code)}</b>${icon('copy')}</button>`}${agentInvite(v, this.ctx.agentLink)}`;
+      ${v.phase === 'ended' || v.practice ? '' : `<button class="dr-code" data-copy title="Einladungs-Link kopieren"><span>Code</span><b>${esc(v.code)}</b>${icon('copy')}</button>`}${v.isMod ? '' : agentInvite(v)}`; // Die Moderation lädt ihre KI vor dem Start ein, in der Einladungs-Box (lobby.js)
     if (this.sig.drawer !== html) { this.sig.drawer = html; this.el.drawerBody.innerHTML = html; }
   }
 
@@ -532,9 +541,13 @@ export class RoomUI {
 
     const dock = `<button class="rg-x" data-rg="dock" title="${this.regieLow ? 'Oben andocken' : 'Unten andocken'}" aria-label="Regie ${this.regieLow ? 'oben' : 'unten'} andocken">${icon(this.regieLow ? 'dockt' : 'dockb')}</button>`;
 
+    // Nur dass sie fragt, nicht was: Die Moderation teilt oft ihren Bildschirm.
+    const ask = v.whisper?.ask ? `<button class="rg-ask" data-rg="ask">${icon('lock')}<span><b>${esc(v.whisper.from)}</b> fragt dich etwas</span>${icon('arrow')}</button>` : '';
+
     const html = this.regieMin ? `
       <div class="rg-head"><span class="rg-eye">Regie · ${i + 1}/${f.steps.length}</span><b class="rg-mini-t">${esc(st.title)}</b>
         ${dock}<button class="rg-x" data-rg="min" title="Aufklappen" aria-label="Regie aufklappen">${icon('max')}</button></div>
+      ${ask}
       ${order.length && (v.spotlight || !this.staged) ? stage : ''}
       ${due ? rest : ''}
       <div class="rg-nav">${forward}</div>`
@@ -542,6 +555,7 @@ export class RoomUI {
       <div class="rg-head"><span class="rg-eye">Regie · Schritt ${i + 1}/${f.steps.length}</span>
         ${dock}<button class="rg-x" data-rg="min" title="Einklappen" aria-label="Regie einklappen">${icon('min')}</button></div>
       <h4>${esc(st.title)}</h4>
+      ${ask}
       ${v.practice?.say ? `<p class="rg-say"><b>Probier mal</b>${esc(v.practice.say)}</p>` : ''}
       <ul class="rg-cues">${[...(st.focus ? ['Fokus: Teilnehmende sehen nur ihre eigenen Texte.'] : []), ...(st.cue || [])].map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
       ${status ? `<p class="rg-status"><i></i>${esc(status)}</p>` : ''}
@@ -577,6 +591,7 @@ export class RoomUI {
         this.regieLow = !this.regieLow;
         this.renderRegie(v);
         break;
+      case 'ask': this.setSide('chat'); break;
       case 'next': send({ t: 'goto', i: v.stepIdx + 1 }); break;
       case 'back': send({ t: 'goto', i: v.stepIdx - 1 }); break;
       case 'end':
@@ -652,7 +667,6 @@ export class RoomUI {
     if (b.hasAttribute('data-copy')) { if (await copyText(this.opts.inviteLink)) toast('Einladungs-Link kopiert.'); return; }
     if (b.hasAttribute('data-resume-room')) return this.ctx.send({ t: 'resume' });
     if (b.hasAttribute('data-agent')) return this.openForAgent(b);
-    if (b.hasAttribute('data-agent-copy')) { if (await copyText(agentTask(this.ctx.agentLink(this.v.code, this.v.ticket)))) toast('Kopiert. Gib den Satz deiner KI.'); return; }
     if (b.hasAttribute('data-real')) return this.opts.onReal?.();
     if (b.hasAttribute('data-leave')) this.opts.onLeave();
   }
@@ -663,7 +677,7 @@ export class RoomUI {
     b.disabled = true;
     try {
       if (this.v.practice && !this.v.practice.open) await this.opts.onAgent(); // Proberaum: jetzt erst ins Netz
-      this.ctx.send({ t: 'agent' });
+      this.agentDlg = agentDialog(this.v, this.ctx, () => { this.agentDlg = null; });
     } catch { toast('Der Proberaum ließ sich nicht öffnen. Prüf deine Verbindung und versuch es noch einmal.'); }
     this.opening = false;
     b.disabled = false;

@@ -1,4 +1,6 @@
-// Kleine Helfer ohne Abhängigkeiten.
+// Kleine Helfer.
+
+import { icon } from './formats.js';
 
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -79,8 +81,9 @@ export function initials(name) {
   return ((w[0]?.[0] || '?') + (w[1]?.[0] || '')).toUpperCase();
 }
 
+/** Rund mit Kürzel bei Menschen, eckig mit Roboterkopf bei einer KI. */
 export const avatar = (p, cls = '') =>
-  `<span class="av ${cls}" style="--c:${esc(p.color)}" title="${esc(p.name)}">${esc(initials(p.name))}</span>`;
+  `<span class="av ${cls}${p.role === 'ai' ? ' ai' : ''}" style="--c:${esc(p.color)}" title="${esc(p.name)}">${p.role === 'ai' ? icon('bot') : esc(initials(p.name))}</span>`;
 
 export function ago(ts) {
   const m = Math.round((Date.now() - ts) / 60000);
