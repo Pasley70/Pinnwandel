@@ -66,7 +66,7 @@ export function joinError(e) {
       title: 'Dein Browser erlaubt keine Direktverbindungen.',
       text: 'WebRTC ist abgeschaltet – durch eine Firmen-Richtlinie oder eine Erweiterung (z. B. ein Datenschutz-Add-on).',
       tips: [TIPS.browser, 'Erweiterungen für diese Seite pausieren.'] };
-    case 'taken': return { title: 'Den Code gibt es gerade schon.', text: 'Würfel einen neuen Code.', tips: [] };
+    case 'taken': return { title: 'Den Code gibt es gerade schon.', text: 'Versuch es noch einmal, dann bekommt der Raum einen neuen.', tips: [] };
     case 'open': return {
       title: 'Dieser Raum ist schon offen.',
       text: 'Vermutlich in einem anderen Tab oder Browser. Dort weitermachen – oder den anderen Tab schließen und nochmal versuchen.',

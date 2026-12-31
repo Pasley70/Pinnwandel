@@ -144,10 +144,6 @@ input:focus, textarea:focus { outline: none; border-color: var(--ink) !important
 .entry-card h2 { font-size: 26px; margin: -6px 0 4px; }
 .entry-card .btn { margin-top: 6px; justify-self: start; }
 .entry-card.mod { background: var(--surface-2); box-shadow: none; }
-.code-row { display: flex; gap: 8px; }
-.code-row input { font-family: ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .06em; font-weight: 600; }
-.code-row .icon-btn { width: 48px; height: 48px; border: 1px solid var(--line-2); background: var(--surface); }
-.code-row .icon-btn:hover { transform: rotate(-12deg); }
 .resume { display: grid; gap: 18px; }
 .resume-head { display: grid; gap: 6px; }
 .resume-head p { display: flex; gap: 8px; max-width: 78ch; font-size: 14px; color: var(--ink-2); }

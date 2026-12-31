@@ -100,16 +100,14 @@ async function startHost({ code, title, name, kind }, restore = null) {
   });
   await dorReady;
   let transport = null;
-  const tries = restore ? 8 : 1;
+  const tries = restore ? 8 : 3;
   for (let i = 0; i < tries && !transport; i++) {
     try {
       transport = await openHost(mode, code, { onPhase: (k) => scr.phase(k) });
     } catch (e) {
       if (gone) return;
-      if (e.message === 'taken' && i < tries - 1) { await sleep(2500); continue; }
-      // Neuer Raum mit vergebenem Code: zurück aufs Formular, dort ist schon ein neuer gewürfelt.
-      if (e.message === 'taken' && !restore) { scr.destroy(); landing({ error: 'Den Code gibt es gerade schon. Jetzt steht ein neuer bereit, öffne den Raum einfach noch einmal.' }); return; }
-      if (e.message === 'taken') e.message = 'open';
+      if (e.message === 'taken' && i < tries - 1) { if (restore) await sleep(2500); else code = genCode(); continue; } // neuer Raum: neuer Code
+      if (e.message === 'taken' && restore) e.message = 'open';
       scr.fail(e);
       return;
     }

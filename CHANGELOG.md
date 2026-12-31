@@ -5,7 +5,12 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
+### Geändert
+- **Neue Raum-Codes:** kurz und zufällig, zum Beispiel `K7M-R4T-XH9`, rund 3,8 Billionen Möglichkeiten statt 416.000. Beim Eintippen sind
+  Groß- und Kleinschreibung und Striche egal. Das Feld für einen eigenen Code entfällt. Gespeicherte Räume behalten ihren Code.
+
 ### Behoben
+- Klammern im Namen landen nicht mehr im Kürzel: „Kim (Team A)“ wird zu „KT“.
 - Anleitung für Cloudflare: Vorhandene DNS-Einträge einer Domain muss man vor dem Umstellen selbst löschen. `wrangler` ersetzt sie nicht.
 
 ## [0.26.0] – 2026-12-30

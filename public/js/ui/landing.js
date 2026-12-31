@@ -4,7 +4,7 @@
 
 import { icon } from '../formats.js';
 import { KINDS, kindOf, estKind } from '../flows.js';
-import { esc, genCode, normCode, ago, left, field, ppl, NAME_MAX } from '../util.js';
+import { esc, genCode, typedCode, ago, left, field, ppl, NAME_MAX } from '../util.js';
 import { listHosted, loadHosted, forgetHosted, isRoomOpen, KEEP_DAYS } from '../rooms.js';
 import { PRACTICE } from '../practice.js';
 import { APP_NAME, ENV, BUILD, FOOTER_LINKS } from '../config.js';
@@ -63,7 +63,7 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
         <span class="eyebrow">${prefill.ki ? 'Als KI teilnehmen' : 'Teilnehmen'}</span>
         <h2>Raum betreten</h2>
         <label class="field"><span>Einladungs-Code</span>
-          <input ${field('code')} required spellcheck="false" autocapitalize="characters" placeholder="z. B. OTTER-KEKS-427" value="${esc(prefill.code || '')}"></label>
+          <input ${field('code')} required spellcheck="false" autocapitalize="characters" placeholder="z. B. K7M-R4T-XH9" value="${esc(prefill.code || '')}"></label>
         <label class="field"><span>Dein Name ${prefill.ki ? '' : '<em>(optional Rolle, Team)</em>'}</span>
           <input ${field('name')} required maxlength="${NAME_MAX}" placeholder="So sehen dich die anderen" value="${esc(prefill.name || '')}"></label>
         ${prefill.ki ? `<p class="join-ai">${aiTag} Alle sehen, dass du eine KI bist. Du hilfst als Co-Moderator: chatten, Notizen schreiben, dich melden. Abstimmen und entscheiden tun Menschen.</p>` : ''}
@@ -77,9 +77,6 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
         <h2>Raum erstellen</h2>
         <label class="field"><span>Titel</span>
           <input ${field('title')} required maxlength="60" placeholder="z. B. ${prefill.kind ? KINDS[pre].ph : 'Sprint 42'}"></label>
-        <label class="field"><span>Einladungs-Code</span>
-          <span class="code-row"><input ${field('code')} maxlength="24" spellcheck="false" value="${freeCode()}">
-          <button type="button" class="icon-btn" data-reroll title="Neuen Code würfeln" aria-label="Neuen Code würfeln">${icon('dice')}</button></span></label>
         <label class="field"><span>Dein Name <em>optional</em></span>
           <input ${field('name')} maxlength="${NAME_MAX}" placeholder="Moderation"></label>
         <button class="btn big" type="submit">Raum öffnen</button>
@@ -104,20 +101,15 @@ export function renderLanding(root, { onCreate, onJoin, onResume, onPractice, on
 
   join.addEventListener('submit', (e) => {
     e.preventDefault();
-    const code = normCode(join.code.value);
+    const code = typedCode(join.code.value);
     const name = join.name.value.trim();
     if (!code) return join.code.focus();
     onJoin({ code, name, ki: prefill.ki });
   });
   create.addEventListener('submit', (e) => {
     e.preventDefault();
-    const code = normCode(create.code.value) || freeCode(); // leer gelassen: Das Feld ist meist zugeklappt, also nicht nachfragen
-    const old = loadHosted(code);
-    if (old && !confirm(`Unter ${code} ist hier noch „${old.title}“ gespeichert.\nNeuen Raum anlegen und den alten löschen?`)) { create.code.focus(); return; }
-    onCreate({ code, title: create.title.value.trim(), name: create.name.value.trim(), kind: pre });
+    onCreate({ code: freeCode(), title: create.title.value.trim(), name: create.name.value.trim(), kind: pre });
   });
-  create.code.addEventListener('blur', () => { create.code.value = normCode(create.code.value); });
-  root.querySelector('[data-reroll]').addEventListener('click', () => { create.code.value = freeCode(); });
 
   const saved = root.querySelector('.resume');
   const drawSaved = () => { saved.innerHTML = savedRooms(); saved.hidden = !saved.innerHTML; };

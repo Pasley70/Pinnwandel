@@ -76,7 +76,7 @@ nur an die Moderation. Teilnehmende brauchen keine Vorbereitung: Regeln und Hinw
 
 | Phase | Moderation | Teilnehmende |
 |---|---|---|
-| **Raum** | Titel eingeben, Link kopieren. Der Code (z. B. `OTTER-KEKS-427`) ist schon gewürfelt, der eigene Name optional | Code + Name, „Rein da“ |
+| **Raum** | Titel eingeben, Link kopieren. Den Code (z. B. `K7M-R4T-XH9`) vergibt Pinnwandel, der eigene Name ist optional | Code + Name, „Rein da“ |
 | **Lobby** | „Team wählt selbst“: sieht, wer gewählt hat, und deckt auf. Oder sie klickt ein Format an und startet ohne Abstimmung. | Wählen geheim eines von 3 Formaten. Steht das Format fest, sehen sie nur diese Karte. |
 | **Regeln** | „Los geht’s“ · sieht zusätzlich Tipps nur für die Moderation | Lesen: Worum geht’s, Spielregeln, Ablauf |
 | **Schreiben** | Sieht dasselbe wie die Teilnehmenden, dazu in der Regie, wie viele fertig sind | **Fokus**: eigene Zettel lesbar, fremde nur als Umriss. Bewegung und Tippen der anderen bleiben sichtbar. |
@@ -1049,8 +1049,9 @@ nichts: Bei ihnen liegen nur Name, Kennung und ein Schlüssel zum Wiederverbinde
 - **Anzahl:** Die Kachel zeigt, wie viele Teilnehmende dabei waren, ohne die Moderation. Ist noch niemand beigetreten,
   steht dort nichts.
 - **Löschen:** × an der Kachel. Ist der Raum gerade in einem anderen Tab offen, erst dort schließen.
-- **Einladungs-Code:** gilt, solange der Raum offen ist. Eine Liste vergebener Codes gibt es nicht: Gleichzeitig doppelte
-  lehnt die Vermittlung ab, und ist der Code hier schon gespeichert, fragt die App vor dem Überschreiben.
+- **Einladungs-Code:** gilt, solange der Raum offen ist. Pinnwandel vergibt ihn zufällig, neun Zeichen in drei Gruppen, ohne
+  leicht verwechselbare wie 0 und O. Beim Eintippen sind Groß- und Kleinschreibung und Striche egal. Eine Liste vergebener Codes gibt es
+  nicht: Lehnt die Vermittlung einen doppelten ab, nimmt Pinnwandel den nächsten.
 - **Speicher voll oder gesperrt:** Die Moderation sieht ein Banner. Dann den Tab offen lassen und das Ergebnis exportieren.
 
 ---

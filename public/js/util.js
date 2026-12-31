@@ -42,13 +42,17 @@ export function hash(str) {
   return h >>> 0;
 }
 
-const WORDS = ['OTTER', 'KEKS', 'BREZEL', 'KOMPASS', 'PINGUIN', 'WOLKE', 'KAKTUS', 'ANKER', 'MOND', 'RAKETE',
-  'LAMA', 'TOAST', 'DACKEL', 'PAPAYA', 'IGEL', 'KOMET', 'WAFFEL', 'ZEBRA', 'MANGO', 'TUKAN', 'FALKE', 'NUDEL'];
-// Zwei verschiedene Wörter und drei Ziffern: rund 416.000 Codes. Kurz genug zum Vorlesen, zu viele zum Durchprobieren.
+// Neun Zeichen in drei Gruppen, zum Beispiel „K7M-R4T-XH9“: rund 3,8 Billionen Codes. Ohne Selbstlaute, damit keine Wörter entstehen,
+// und ohne Ziffern, die man mit Buchstaben verwechselt (0/O, 1/I, 2/Z, 5/S, 8/B).
+const CODE_ALPH = 'BCDFGHJKMNPQRSTVWXYZ34679';
 const pick = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
-export function genCode() {
-  const a = pick(WORDS.length), b = (a + 1 + pick(WORDS.length - 1)) % WORDS.length;
-  return `${WORDS[a]}-${WORDS[b]}-${100 + pick(900)}`;
+const inThrees = (c) => c.match(/.{3}/g).join('-');
+export const genCode = () => inThrees(Array.from({ length: 9 }, () => CODE_ALPH[pick(CODE_ALPH.length)]).join(''));
+
+/** Von Hand eingegeben: Striche und Leerzeichen dürfen fehlen oder woanders stehen. Andere Codes (Räume von früher) bleiben, wie sie sind. */
+export function typedCode(c) {
+  const code = normCode(c), plain = code.replace(/-/g, '');
+  return plain.length === 9 && [...plain].every((x) => CODE_ALPH.includes(x)) ? inThrees(plain) : code;
 }
 
 // Codes werden Teil der Peer-ID: nur A-Z, 0-9 und Bindestrich.
@@ -71,7 +75,7 @@ export const ppl = (n) => `${n} ${n === 1 ? 'Person' : 'Teilnehmende'}`;
 export const NAME_MAX = 40;
 
 export function initials(name) {
-  const w = String(name || '?').trim().split(/\s+/);
+  const w = String(name || '').split(/\s+/).map((x) => x.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean); // „Kim (Team A)“ wird KT, nicht K(
   return ((w[0]?.[0] || '?') + (w[1]?.[0] || '')).toUpperCase();
 }
 

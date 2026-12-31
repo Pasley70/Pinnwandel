@@ -112,6 +112,7 @@ const { FLOWS, flowOf, KINDS, KIND_ORDER, idsOf } = await mod('flows.js');
 const { pokerStats, deckOf, briefOf, scaleValues, scalesFor, SCALES, sliceStats, sliceText, resultOrder, handoverCap, guardCount, guardOk, needsCheck, nextOf, rankingOf, wsjfScale } = await mod('estimate.js');
 const { matrixHtml } = await mod('ui/matrix.js');
 const { estReady } = await mod('ui/estparts.js');
+const { genCode, normCode, typedCode, initials } = await mod('util.js');
 const { parseCsv, analyze, readList } = await mod('importer.js');
 const { sampleCsv } = await mod('sample.js');
 const { handoverMarkdown, estMarkdown, estHtml, estCsv } = await mod('export-est.js');
@@ -935,6 +936,12 @@ async function wertcheck() {
 /* ---------- KI als Gast ---------- */
 
 async function kiGast() {
+  for (let i = 0; i < 200; i++) {
+    const c = genCode();
+    ok(/^([B-DF-HJ-NP-TV-Z34679]{3}-){2}[B-DF-HJ-NP-TV-Z34679]{3}$/.test(c) && normCode(c) === c && typedCode(c.replace(/-/g, '').toLowerCase()) === c && typedCode(` ${c.replace(/-/g, ' ')} `) === c, `Raum-Code ${c}`);
+  }
+  gleich([typedCode('otter keks 427'), typedCode('SPRINT-42')], ['OTTER-KEKS-427', 'SPRINT-42'], 'Codes von früher');
+  gleich([initials('Claude (KI)'), initials('Kim (Team A)'), initials('Öz'), initials('()')], ['CK', 'KT', 'Ö', '?'], 'Kürzel ohne Klammern');
   const r = proberaum('est');
   const { h, s, send, als, team, wer, sicht } = r;
   const post = [];

@@ -5,7 +5,7 @@ und wer dich dazugeholt hat. Prüfen lässt sich das nicht. Das Team verlässt s
 
 ## Anmelden
 
-1. Sieh dir deinen Link an. Ein KI-Link hat einen Schlüssel in der Adresse: `?join=OTTER-KEKS-427&ki=…`
+1. Sieh dir deinen Link an. Ein KI-Link hat einen Schlüssel in der Adresse: `?join=K7M-R4T-XH9&ki=…`
 2. Fehlt `ki=`, hast du den normalen Einladungs-Link. Der ist für Menschen. Tritt damit nicht bei, sondern bitte den Menschen, der
    dich schickt, um einen KI-Link. Den bekommt zurzeit nur die Moderation: in der Leute-Liste („Im Raum“) unter „Meine KI dazuholen“.
 3. Öffne den KI-Link. Er gilt nur, solange dieser Mensch im Raum ist. Geht er, endet auch dein Auftrag.
