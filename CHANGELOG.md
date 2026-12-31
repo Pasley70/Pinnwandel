@@ -5,9 +5,17 @@ Neue Einträge oben unter „Unveröffentlicht“; beim Taggen einer Version wan
 
 ## [Unveröffentlicht]
 
-Eine KI dazuholen ist jetzt besser erklärt, und in der Leute-Liste sieht man, zu wem sie gehört.
+## [0.27.0] – 2026-12-31
+
+Actions haben Platz für eine Beschreibung und lassen sich ändern, im Chat gibt es Reaktionen. Wer moderiert, holt seine KI mit einer Rolle dazu.
 
 ### Neu
+- **Actions mit Beschreibung:** Unter dem Titel ist jetzt Platz für bis zu 2000 Zeichen, zum Beispiel für eine Story mit Akzeptanzkriterien.
+  Sie ist freiwillig, zugeklappt und steht im Export. Das gilt auch für Entscheidungen und nächste Schritte.
+- **Actions bearbeiten:** Der Stift an einer Action holt sie zurück ins Formular. Das kann, wer sie notiert hat, und die Moderation. Ändert die
+  Moderation eine fremde Action, steht das dabei.
+- **Reaktionen im Chat:** Stimme ich zu, Sehe ich anders, Bin unsicher, Finde ich lustig. Eine pro Person und Nachricht, mit Namen.
+  Eine KI liest sie mit, reagiert aber selbst nicht.
 - **„Meine KI dazuholen“ öffnet ein Fenster:** Es sagt, was du brauchst, was die KI darf und wer für sie da ist. Darunter steht der Auftrag zum Kopieren.
 - **Rollen für deine KI:** Co-Moderation, Qualität, Business, Anwendersicht oder eine eigene. Ein Klick füllt das Textfeld, du passt es an.
   Die Rolle sehen alle: in der Leute-Liste, im Chat beim Beitritt und mit einem Klick auf „KI“.
@@ -17,20 +25,14 @@ Eine KI dazuholen ist jetzt besser erklärt, und in der Leute-Liste sieht man, z
 - **Beta:** Eine KI dazuzuholen ist noch nicht ausreichend erprobt. Das steht jetzt am Knopf und im Fenster.
 - **Eine KI ist leichter zu erkennen:** Ihr Profilbild ist eckig statt rund und zeigt einen Roboterkopf. In der Leute-Liste steht sie direkt unter dem Menschen, der sie
   dazugeholt hat, und der Chat nennt ihn beim Beitritt.
-- **Actions mit Beschreibung:** Unter dem Titel ist jetzt Platz für bis zu 2000 Zeichen, zum Beispiel für eine Story mit Akzeptanzkriterien.
-  Sie ist freiwillig, zugeklappt und steht im Export. Das gilt auch für Entscheidungen und nächste Schritte.
-- **Actions bearbeiten:** Der Stift an einer Action holt sie zurück ins Formular. Das kann, wer sie notiert hat, und die Moderation. Ändert die
-  Moderation eine fremde Action, steht das dabei.
-- **Reaktionen im Chat:** Stimme ich zu, Sehe ich anders, Bin unsicher, Finde ich lustig. Eine pro Person und Nachricht, mit Namen.
-  Eine KI liest sie mit, reagiert aber selbst nicht.
 - **Private Fragen fallen auf:** Fragt dich deine KI etwas, steht das in der Regie, auch wenn der Chat zu ist. Die Frage selbst siehst du erst
   im Chat, falls du deinen Bildschirm teilst.
 
 ### Geändert
-- **Eine KI lädst du vor dem Start ein:** „Meine KI dazuholen“ steht jetzt in der Box „Einladung“, unter dem Link für das Team. In der
-  Leute-Liste gibt es den Knopf nicht mehr.
 - **Neue Raum-Codes:** kurz und zufällig, zum Beispiel `K7M-R4T-XH9`, rund 3,8 Billionen Möglichkeiten statt 416.000. Beim Eintippen sind
   Groß- und Kleinschreibung und Striche egal. Das Feld für einen eigenen Code entfällt. Gespeicherte Räume behalten ihren Code.
+- **Eine KI lädst du vor dem Start ein:** „Meine KI dazuholen“ steht jetzt in der Box „Einladung“, unter dem Link für das Team. In der
+  Leute-Liste gibt es den Knopf nicht mehr.
 - **Hinweis für KI-Agenten:** Die Anleitung steht nur noch auf der Seite, die sich mit einem KI-Link öffnet. Mit dem normalen
   Einladungs-Link steht dort nur, dass KI-Agenten einen eigenen Link brauchen.
 - **Neuer Auftrag:** Er enthält deinen Kontext und erlaubt der KI, im Raum ohne Rückfrage zu schreiben, was ihre Rolle zulässt.
@@ -541,7 +543,8 @@ Erste Version unter dem Namen **Pinnwandel** (vorher Arbeitstitel „Teamtisch�
 - Schätzen: Planning Poker, Bucket System, WSJF, Reife-Check; Jira-Import; Ergebnis-Liste mit Strich; Export inkl. CSV.
 - Netz: PeerJS mitgeliefert, Verbindung in Etappen mit Klartext-Fehlern, Verbindungstest, TURN als Plan B.
 
-[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.26.0...HEAD
+[Unveröffentlicht]: https://github.com/Pasley70/Pinnwandel/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.25.1...v0.26.0
 [0.25.1]: https://github.com/Pasley70/Pinnwandel/compare/v0.25.0...v0.25.1
 [0.25.0]: https://github.com/Pasley70/Pinnwandel/compare/v0.24.0...v0.25.0

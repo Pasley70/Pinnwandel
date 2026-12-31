@@ -40,12 +40,12 @@ ist der Raum. Alle anderen verbinden sich direkt mit ihm. Inhalte liegen nur in 
 
 **Reflektieren**
 - Drei Retro-Formate: *Start, Stop, Continue* · *Was, warum, und jetzt?* · *TRIZ* – mit Regeln, Timer und Regie für die Moderation
-- Whiteboard mit Zetteln, Stapeln, wachsenden Feldern, Bühne, Punkten, Actions mit Wer & Bis wann
+- Whiteboard mit Zetteln, Stapeln, wachsenden Feldern, Bühne, Punkten, Actions mit Wer & Bis wann, auf Wunsch mit Beschreibung
 - **Fokus beim Schreiben:** Man sieht, *dass* andere schreiben, nicht *was*. Danach steht an
   jedem Zettel, von wem er ist.
 
 **Für alle**
-- Chat in der Seitenleiste. Er schreibt mit, was wann dran war, mit Links zur Stelle
+- Chat in der Seitenleiste. Er schreibt mit, was wann dran war, mit Links zur Stelle. Auf Nachrichten kann man reagieren
 - Ergebnis für Confluence, als Markdown, HTML oder CSV
 - Verbindungstest und Klartext-Fehlermeldungen, wenn ein Firmennetz blockiert
 - **Proberaum** für alle, die zum ersten Mal moderieren: mit erfundenem Team, in rund fünf Minuten
