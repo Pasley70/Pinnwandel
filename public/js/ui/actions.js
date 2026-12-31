@@ -5,7 +5,7 @@ import { formatOf, actWords, zoneOf, icon } from '../formats.js';
 import { stacks, stackText } from '../stacks.js';
 import { esc, field } from '../util.js';
 import { ACT_MAX } from '../host.js';
-import { choice, byline, flash, actMore, keepOpen } from './common.js';
+import { toast, choice, byline, flash, actMore, keepOpen } from './common.js';
 
 const short = (t, n) => (t.length > n ? t.slice(0, n) + '…' : t);
 
@@ -26,6 +26,7 @@ export function actionsScreen(el, ctx) {
       <section class="panel actions">
         <div class="panel-head"><h2><span class="a-word"></span> <span class="cnt"></span></h2><span class="muted">Was? Wer? Bis wann?</span></div>
         <form class="act-form" autocomplete="off">
+          <p class="act-ed" hidden></p>
           <div class="act-ref" hidden></div>
           <textarea ${field('text')} rows="2" maxlength="${ACT_MAX.text}" required></textarea>
           <details class="act-desc"><summary>Beschreibung ergänzen</summary>
@@ -33,7 +34,8 @@ export function actionsScreen(el, ctx) {
           <div class="act-row">
             <label class="mini">${icon('user')}<select class="pick" aria-label="Wer?"></select><input ${field('owner')} maxlength="40" placeholder="Name" hidden></label>
             <label class="mini">${icon('clock')}<input ${field('due')} maxlength="40" placeholder="Bis wann?"></label>
-            <button class="btn primary" type="submit">${icon('plus')} Hinzufügen</button>
+            <button class="btn primary" type="submit"></button>
+            <button class="btn ghost" type="button" data-cancel hidden>Abbrechen</button>
           </div>
         </form>
         <ul class="act-list"></ul>
@@ -49,6 +51,48 @@ export function actionsScreen(el, ctx) {
   let ref = null, showAll = false, v = null, gs = [];
   // Stapel zählen als ein Thema; Bezüge zeigen auf die Wurzel des Stapels.
   const groupOf = (id) => gs.find((g) => g.items.some((n) => n.id === id)) || null;
+
+  // Bearbeiten nutzt dasselbe Formular. Was dort schon stand, kommt danach zurück.
+  let editing = null, draft = null;
+  const read = () => ({ text: form.text.value.trim(), desc: form.desc.value.trim(), owner: owner.value, due: form.due.value.trim(), ref });
+  const fill = (a) => {
+    form.text.value = a?.text || '';
+    form.desc.value = a?.desc || '';
+    form.due.value = a?.due || '';
+    owner.reset(a?.owner || '');
+    more.open = !!a?.desc;
+    setRef(a?.ref || null);
+  };
+  const same = (a, b) => ['text', 'desc', 'owner', 'due', 'ref'].every((k) => (a[k] || '') === (b[k] || ''));
+  function setMode(a) {
+    editing = a;
+    const head = q('.act-ed');
+    head.hidden = !a;
+    head.textContent = a ? `Du bearbeitest: „${short(a.text, 60)}“` : '';
+    form.querySelector('[type=submit]').innerHTML = a ? `${icon('check')} Speichern` : `${icon('plus')} Hinzufügen`;
+    q('[data-cancel]').hidden = !a;
+    more.querySelector('summary').textContent = a?.desc ? 'Beschreibung' : 'Beschreibung ergänzen';
+    sig.acts = null;
+    if (v) renderActions();
+  }
+  function startEdit(id) {
+    const a = v.actions.find((x) => x.id === id);
+    if (!a || editing?.id === id) return;
+    if (editing && !same(read(), editing) && !confirm('Deine Änderungen sind noch nicht gespeichert. Verwerfen?')) return;
+    if (!editing) draft = read();
+    setMode(a);
+    fill(a);
+    form.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    form.text.focus({ preventScroll: true });
+  }
+  /** Zurück zum Hinzufügen. Der Fokus geht an den Stift der Action, von der man kommt. */
+  function stopEdit() {
+    const { id } = editing;
+    setMode(null);
+    fill(draft);
+    draft = null;
+    q(`[data-edit="${id}"]`)?.focus();
+  }
 
   function setRef(id) {
     ref = id;
@@ -66,20 +110,22 @@ export function actionsScreen(el, ctx) {
     if (b.dataset.derive) { setRef(b.dataset.derive); form.text.focus(); }
     else if (b.hasAttribute('data-unref')) setRef(null);
     else if (b.dataset.del) ctx.send({ t: 'act:del', id: b.dataset.del });
+    else if (b.dataset.edit) startEdit(b.dataset.edit);
+    else if (b.hasAttribute('data-cancel')) stopEdit();
     else if (b.classList.contains('more')) { showAll = !showAll; sig.topics = null; renderTopics(); }
   });
 
   const more = q('.act-desc');
-  more.addEventListener('toggle', () => { if (more.open) form.desc.focus(); });
+  more.querySelector('summary').addEventListener('click', () => setTimeout(() => { if (more.open) form.desc.focus(); }));
+  setMode(null);
+  form.addEventListener('keydown', (e) => { if (e.key === 'Escape' && editing && !e.defaultPrevented) { e.stopPropagation(); stopEdit(); } });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const text = form.text.value.trim();
-    if (!text) return form.text.focus();
-    ctx.send({ t: 'act:add', text, desc: form.desc.value.trim(), owner: owner.value, due: form.due.value.trim(), ref });
-    form.reset();
-    more.open = false;
-    owner.reset();
-    setRef(null);
+    const a = read();
+    if (!a.text) return form.text.focus();
+    if (editing) { ctx.send({ t: 'act:edit', id: editing.id, ...a }); return stopEdit(); }
+    ctx.send({ t: 'act:add', ...a });
+    fill(null);
     form.text.focus();
   });
   form.text.addEventListener('keydown', (e) => {
@@ -124,7 +170,7 @@ export function actionsScreen(el, ctx) {
     const words = actWords(formatOf(v));
     const html = v.actions.length ? v.actions.map((a) => {
       const r = groupOf(a.ref);
-      return `<li class="act${a.mine ? ' mine' : ''}" data-act="${esc(a.id)}">
+      return `<li class="act${a.mine ? ' mine' : ''}${editing?.id === a.id ? ' editing' : ''}" data-act="${esc(a.id)}">
         <span class="a-box">${icon('check')}</span>
         <div class="a-body">
           <p>${esc(a.text)}</p>
@@ -133,13 +179,19 @@ export function actionsScreen(el, ctx) {
             ${a.owner ? `<span class="chip">${icon('user')}${esc(a.owner)}</span>` : '<span class="chip warn">Wer?</span>'}
             ${a.due ? `<span class="chip">${icon('clock')}${esc(a.due)}</span>` : ''}
             ${byline(a) ? `<span class="by">notiert von ${byline(a)}</span>` : ''}
+            ${a.editBy ? `<span class="by">geändert von <span>${esc(a.editBy)}</span></span>` : ''}
             ${r ? `<span class="a-ref">↳ ${esc(short(stackText(r.items), 60))}</span>` : ''}
           </span>
         </div>
-        ${a.mine || v.isMod ? `<button class="a-del" data-del="${esc(a.id)}" title="Entfernen" aria-label="${words.one} entfernen">${icon('x')}</button>` : ''}
+        ${a.mine || v.isMod ? `<button class="a-del" data-edit="${esc(a.id)}" title="Bearbeiten" aria-label="${words.one} bearbeiten">${icon('edit')}</button><button class="a-del" data-del="${esc(a.id)}" title="Entfernen" aria-label="${words.one} entfernen">${icon('x')}</button>` : ''}
       </li>`;
     }).join('') : `<li class="empty">Noch keine ${words.yet || words.many}. Fang klein an.</li>`;
-    if (html !== sig.acts) { sig.acts = html; keepOpen(q('.act-list'), html); }
+    if (html !== sig.acts) {
+      const at = document.activeElement?.dataset.edit; // nach dem Speichern steht der Fokus auf dem Stift, dort soll er bleiben
+      sig.acts = html;
+      keepOpen(q('.act-list'), html);
+      if (at) q(`[data-edit="${at}"]`)?.focus({ preventScroll: true });
+    }
     q('.cnt').textContent = v.actions.length ? `· ${v.actions.length}` : '';
     owner.set([...v.people.filter((p) => p.role !== 'ai').map((p) => p.name), 'Alle']);
   }
@@ -156,6 +208,8 @@ export function actionsScreen(el, ctx) {
       q('.acts-sub').textContent = step.hint || '';
       form.text.placeholder = step.placeholder || 'Was genau tun wir?';
       if (ref && !groupOf(ref)) setRef(null);
+      // Inzwischen gelöscht: Der Text bleibt im Formular und lässt sich neu hinzufügen.
+      if (editing && !v.actions.some((a) => a.id === editing.id)) { draft = null; setMode(null); toast('Die Action gibt es nicht mehr. Dein Text steht noch im Formular.'); }
       renderTopics();
       renderActions();
     },

@@ -165,6 +165,6 @@ export function choice(sel, inp, { empty = '', other = 'Andere …' } = {}) {
       list = next;
       if (inp.hidden) draw(val);
     },
-    reset: () => back(''),
+    reset: (val = '') => back(val),
   };
 }

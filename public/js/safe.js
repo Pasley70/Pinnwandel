@@ -8,7 +8,7 @@
 
 /** Schlüssel mit freiem Text, samt allem, was darunter liegt (tally: Namen je Format, brief: Texte je Feld). */
 const TEXT = new Set([
-  'text', 'title', 'name', 'by', 'to', 'from', 'statusBy', 'tally', 'opts', 'say', 'label', 'hint',
+  'text', 'title', 'name', 'by', 'to', 'from', 'statusBy', 'editBy', 'tally', 'opts', 'say', 'label', 'hint',
   'intro', 'context', 'as', 'aiRole', 'owner', 'due', 'goal', 'source', 'brief', 'key', 'type', 'desc', 'ac', 'sp', 'status', 'prio', 'parent',
 ]);
 const MARKUP = /[<>"'`&;(){}\\]/;

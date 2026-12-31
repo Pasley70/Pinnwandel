@@ -83,6 +83,7 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 | Der Chat ist freiwillig. Er trägt Namen und steht nicht im Export. | Beiläufiges soll beiläufig bleiben. Was zählt, gehört in Notizen und Actions. |
 | Reaktionen im Chat tragen Namen, eine pro Person und Nachricht. Eine KI liest sie, setzt aber keine. | Ein Stimmungsbild, keine Abstimmung: Wer etwas anders sieht, bekommt Rückfragen. Geheim abgestimmt wird auf dem Board. |
 | Actions haben einen kurzen Titel und eine freiwillige Beschreibung, zugeklappt. | Die Liste bleibt überschaubar. Wer mehr braucht, etwa Akzeptanzkriterien, hat Platz. |
+| Eine Action ändert, wer sie notiert hat, oder die Moderation. Ändert die Moderation eine fremde, steht „geändert von …“ dabei. | Actions sind Absprachen der Runde. Niemand soll mit Namen an Worten stehen, die jemand anderes geschrieben hat. |
 | Das Protokoll im Chat hält Verweise statt Kopien. Stilles Schreiben und Stimmen stehen nie darin. | Gelöschtes bleibt gelöscht, Verdecktes verdeckt. |
 | Planning Poker deckt mit Namen auf, anonym ist eine Option. | Ausreißer erklären ihre Karte. |
 | Im Bucket System tragen Karten den Namen der Person, die sie legt. | Alle sehen, wen sie zu einer Karte fragen können. |

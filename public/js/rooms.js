@@ -53,7 +53,7 @@ export function sealRoom(s) {
   if (s.phase !== 'ended' || s.sealed) return s;
   const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
   for (const n of Object.values(s.notes || {})) { if (!s.names) { n.author = null; delete n.statusBy; } const d = sum(n.dots); n.dots = d ? { alle: d } : {}; }
-  if (!s.names) for (const a of s.actions || []) a.by = null;
+  if (!s.names) for (const a of s.actions || []) { a.by = null; delete a.edit; }
   if (!s.names) for (const e of s.log || []) if (e.k !== 'chat') e.by = null; // Im Chat stand der Name von Anfang an
   // Sortiert, damit auch die Reihenfolge der Bewertungen nichts verrät.
   s.roti = Object.fromEntries(Object.values(s.roti || {}).sort().map((v, i) => [`r${i}`, v]));

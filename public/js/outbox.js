@@ -8,7 +8,7 @@
 // Kommt Geschriebenes nicht mehr an, erfährt die Person es und bekommt ihren Text zurück.
 
 const FLEETING = new Set(['cursor', 'drag', 'typing', 'react']); // überholt, sobald sie ankämen
-const WRITTEN = new Set(['chat', 'chat:react', 'note:add', 'note:edit', 'note:card', 'note:del', 'act:add', 'act:del', 'grid', 'brief:add', 'e:note', 'e:unnote', 'e:brief']);
+const WRITTEN = new Set(['chat', 'chat:react', 'note:add', 'note:edit', 'note:card', 'note:del', 'act:add', 'act:edit', 'act:del', 'grid', 'brief:add', 'e:note', 'e:unnote', 'e:brief']);
 
 const flat = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
 const same = (a, b) => flat(a) === flat(b);
@@ -27,6 +27,7 @@ function arrived(s, m) {
   switch (m.t) {
     case 'note:add': case 'note:edit': return s.notes.some((n) => n.id === m.id && has(n.text));
     case 'act:add': return s.actions.some((a) => a.mine && has(a.text));
+    case 'act:edit': return s.actions.some((a) => a.id === m.id && has(a.text) && flat(a.desc) === flat(m.desc));
     case 'grid': return !s.grid || [...s.grid.cols, ...s.grid.lanes].some((x) => has(x.label));
     case 'brief:add': return s.briefs.some((b) => b.id === m.id);
     case 'e:note': return !!itemOf(s, m.id)?.notes.some((n) => n.mine && has(n.text));
@@ -71,13 +72,13 @@ export class Outbox {
     return this.#last(sent, (m) => !arrived(s, m));
   }
 
-  /** Texte aus Nachrichten: je Zettel und Feld nur die letzte Fassung, nichts Gelöschtes. */
+  /** Texte aus Nachrichten: je Zettel, Action und Feld nur die letzte Fassung, nichts Gelöschtes. */
   #last(ms, want = () => true) {
     const by = new Map();
     for (const m of ms) {
-      const note = /^note:(add|edit|del)$/.test(m.t), key = note ? `note|${m.id}` : m.t === 'e:brief' ? `${m.id}|${m.k}` : m.seq;
-      if (m.t === 'note:del' || textOf(m) || by.has(key)) by.set(key, m);
+      const note = /^note:(add|edit|del)$/.test(m.t), key = note ? `note|${m.id}` : /^act:(edit|del)$/.test(m.t) ? `act|${m.id}` : m.t === 'e:brief' ? `${m.id}|${m.k}` : m.seq;
+      if (m.t === 'note:del' || m.t === 'act:del' || textOf(m) || by.has(key)) by.set(key, m);
     }
-    return [...by.values()].filter((m) => textOf(m) && want(m)).map((m) => [textOf(m), m.t === 'act:add' ? flat(m.desc) : ''].filter(Boolean).join(' – '));
+    return [...by.values()].filter((m) => textOf(m) && want(m)).map((m) => [textOf(m), m.t.startsWith('act:') ? flat(m.desc) : ''].filter(Boolean).join(' – '));
   }
 }

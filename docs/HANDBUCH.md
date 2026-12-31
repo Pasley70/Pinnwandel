@@ -184,7 +184,11 @@ Außerdem: Hand heben (Wortmeldungen in Reihenfolge) und, sobald es losgeht, Rea
 ### Actions mit Beschreibung
 
 Der Titel einer Action fasst 200 Zeichen. „Beschreibung ergänzen“ öffnet darunter ein Feld für bis zu 2000 Zeichen, zum Beispiel für eine
-Story mit Akzeptanzkriterien. In der Liste ist sie zugeklappt, im Export steht sie ganz. Nachträglich ändern lässt sich eine Action nicht.
+Story mit Akzeptanzkriterien. In der Liste ist sie zugeklappt, im Export steht sie ganz.
+
+**Ändern:** Der Stift an der Action holt sie zurück ins Formular, mit allem: Titel, Beschreibung, Wer, Termin, Bezug. Das kann, wer sie
+notiert hat, und die Moderation, solange der Schritt läuft. Ändert die Moderation eine fremde Action, steht „geändert von …“ dabei.
+„Abbrechen“ oder `Esc` verwirft die Änderung. Was vorher im Formular stand, kommt zurück.
 
 ### Ergebnis sichern
 

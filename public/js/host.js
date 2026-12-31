@@ -708,6 +708,16 @@ export class Host {
         }
         break;
       }
+      case 'act:edit': { // wer sie notiert hat oder moderiert. Ändert jemand anderes sie, steht das dabei: Oben steht ja ein Name
+        const a = s.actions.find((x) => x.id === m.id), text = clean(m.text, ACT_MAX.text), desc = cleanText(m.desc, ACT_MAX.desc);
+        if (!a || !text || !inRetro || !(mod || (a.by === pid && step.type === 'actions'))) break;
+        const next = { text, desc, owner: clean(m.owner, 40), due: clean(m.due, 40), ref: this.root(own(s.notes, m.ref))?.id || null };
+        if (Object.keys(next).every((k) => (a[k] || '') === (next[k] || ''))) break;
+        Object.assign(a, next);
+        if (!desc) delete a.desc;
+        if (a.by === pid) delete a.edit; else a.edit = pid;
+        break;
+      }
       case 'act:del': {
         const i = s.actions.findIndex((a) => a.id === m.id);
         if (i >= 0 && (mod || s.actions[i].by === pid)) s.actions.splice(i, 1);
@@ -917,7 +927,7 @@ export function project(s, viewer, ack) {
     spotlight: step?.type === 'discuss' ? s.spotlight : null,
     dots: { budget, used: usedBy[viewer] || 0 },
     briefs: (s.briefs || []).map((b) => ({ id: b.id, kind: b.kind, goal: b.goal, at: b.at, refs: b.refs, ...(b.gone ? { gone: b.gone } : {}), mine: b.by === viewer, ...signed(s, b.by) })),
-    actions: s.actions.map((a) => ({ id: a.id, text: a.text, ...(a.desc ? { desc: a.desc } : {}), owner: a.owner, due: a.due, ref: a.ref, mine: a.by === viewer, ...signed(s, a.by) })),
+    actions: s.actions.map((a) => ({ id: a.id, text: a.text, ...(a.desc ? { desc: a.desc } : {}), owner: a.owner, due: a.due, ref: a.ref, mine: a.by === viewer, ...signed(s, a.by), ...(a.edit && signed(s, a.edit).by ? { editBy: signed(s, a.edit).by } : {}) })),
     roti: { mine: s.roti[viewer] || 0, count: rv.length, avg: rv.length ? rv.reduce((a, b) => a + b, 0) / rv.length : 0, dist },
     log: projectLog(s, viewer, signed),
     whisper: askView(s, me),

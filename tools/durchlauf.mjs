@@ -345,6 +345,17 @@ async function retro() {
       await send({ t: 'act:add', text: 'x'.repeat(250), desc: 'y'.repeat(2500) });
       gleich([s.actions[3].text.length, s.actions[3].desc.length], [200, 2000], 'Grenzen für Titel und Beschreibung');
       s.actions.splice(2);
+      const eine = s.actions[0], zwei = s.actions[1].id, sicher = eine.text, neu = { text: 'Agenda in jede Einladung', desc: 'Drei Zeilen reichen.', owner: 'Mira', due: 'Montag', ref: 'probepull' };
+      await als(wer('Mira').pid, { t: 'act:edit', id: eine.id, ...neu });
+      gleich(eine.text, sicher, 'Fremde Action, geändert von einer Teilnehmenden');
+      await send({ t: 'act:edit', id: eine.id, ...neu });
+      const nach = sicht(wer('Mira').pid).actions[0];
+      gleich([nach.text, nach.desc, nach.owner, nach.due, nach.ref, nach.by, nach.editBy], [neu.text, neu.desc, 'Mira', 'Montag', 'probereview', 'Ben', s.people[s.modPid].name], 'Geändert von der Moderation, notiert von Ben');
+      await als(wer('Ben').pid, { t: 'act:edit', id: eine.id, text: neu.text, owner: 'Ben' });
+      ok(!('desc' in eine) && !('editBy' in sicht(s.modPid).actions[0]) && eine.owner === 'Ben' && eine.ref === null, 'Ben ändert seine Action: ohne Beschreibung, ohne fremden Namen');
+      await send({ t: 'act:edit', id: eine.id, text: '  ' });
+      for (const id of ['gibtsnicht', 'constructor', null]) await send({ t: 'act:edit', id, text: 'x' });
+      gleich([s.actions.length, eine.text, s.actions[1].id], [2, neu.text, zwei], 'Leerer Titel und Unbekanntes ändern nichts');
       gleich(s.actions[1].ref, 'probereview', 'Bezug der Action (Stapel statt einzelnem Zettel)');
       sagt(s, 'Ein Schritt, ein Name, ein Termin');
       return '2 Actions';
@@ -2573,7 +2584,7 @@ async function sicherheit() {
     });
     await schritt('Fremde Kennungen in Nachrichten treffen nur Echtes', async () => {
       await send({ t: 'goto', i: FLOWS.ssc.steps.findIndex((x) => x.type === 'discuss') });
-      const arten = ['note:move', 'note:edit', 'note:card', 'note:status', 'note:unstack', 'note:del', 'note:add', 'dot', 'drag', 'typing', 'act:add', 'act:del', 'spot', 'lower', 'kick', 'mark'];
+      const arten = ['note:move', 'note:edit', 'note:card', 'note:status', 'note:unstack', 'note:del', 'note:add', 'dot', 'drag', 'typing', 'act:add', 'act:edit', 'act:del', 'spot', 'lower', 'kick', 'mark'];
       for (const id of EIGEN) for (const t of arten) {
         const m = JSON.stringify({ t, id, onto: id, ref: id, pid: id, x: 5, y: 5, z: 1, d: 1, v: true, text: 'x' });
         await netz('g2', m);

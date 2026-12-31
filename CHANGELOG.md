@@ -19,6 +19,8 @@ Eine KI dazuholen ist jetzt besser erklärt, und in der Leute-Liste sieht man, z
   dazugeholt hat, und der Chat nennt ihn beim Beitritt.
 - **Actions mit Beschreibung:** Unter dem Titel ist jetzt Platz für bis zu 2000 Zeichen, zum Beispiel für eine Story mit Akzeptanzkriterien.
   Sie ist freiwillig, zugeklappt und steht im Export. Das gilt auch für Entscheidungen und nächste Schritte.
+- **Actions bearbeiten:** Der Stift an einer Action holt sie zurück ins Formular. Das kann, wer sie notiert hat, und die Moderation. Ändert die
+  Moderation eine fremde Action, steht das dabei.
 - **Reaktionen im Chat:** Stimme ich zu, Sehe ich anders, Bin unsicher, Finde ich lustig. Eine pro Person und Nachricht, mit Namen.
   Eine KI liest sie mit, reagiert aber selbst nicht.
 - **Private Fragen fallen auf:** Fragt dich deine KI etwas, steht das in der Regie, auch wenn der Chat zu ist. Die Frage selbst siehst du erst
@@ -39,6 +41,7 @@ Eine KI dazuholen ist jetzt besser erklärt, und in der Leute-Liste sieht man, z
 ### Behoben
 - Klammern im Namen landen nicht mehr im Kürzel: „Kim (Team A)“ wird zu „KT“.
 - Im Chat brechen „du“ und die Uhrzeit bei langen Namen nicht mehr um.
+- Auf Touch-Geräten war das × zum Löschen einer Action unsichtbar.
 - Kurze Meldungen liegen bei offenem Chat nicht mehr auf den Antworten und der Eingabe.
 - Anleitung für Cloudflare: Vorhandene DNS-Einträge einer Domain muss man vor dem Umstellen selbst löschen. `wrangler` ersetzt sie nicht.
 
