@@ -4,7 +4,8 @@ import { laneName } from '../grid.js';
 import { formatOf, actWords, zoneOf, icon } from '../formats.js';
 import { stacks, stackText } from '../stacks.js';
 import { esc, field } from '../util.js';
-import { choice, byline, flash } from './common.js';
+import { ACT_MAX } from '../host.js';
+import { choice, byline, flash, actMore, keepOpen } from './common.js';
 
 const short = (t, n) => (t.length > n ? t.slice(0, n) + '…' : t);
 
@@ -26,7 +27,9 @@ export function actionsScreen(el, ctx) {
         <div class="panel-head"><h2><span class="a-word"></span> <span class="cnt"></span></h2><span class="muted">Was? Wer? Bis wann?</span></div>
         <form class="act-form" autocomplete="off">
           <div class="act-ref" hidden></div>
-          <textarea ${field('text')} rows="2" maxlength="200" required></textarea>
+          <textarea ${field('text')} rows="2" maxlength="${ACT_MAX.text}" required></textarea>
+          <details class="act-desc"><summary>Beschreibung ergänzen</summary>
+            <textarea ${field('desc')} rows="5" maxlength="${ACT_MAX.desc}" aria-label="Beschreibung, optional" placeholder="Optional. Zum Beispiel als Story mit Akzeptanzkriterien."></textarea></details>
           <div class="act-row">
             <label class="mini">${icon('user')}<select class="pick" aria-label="Wer?"></select><input ${field('owner')} maxlength="40" placeholder="Name" hidden></label>
             <label class="mini">${icon('clock')}<input ${field('due')} maxlength="40" placeholder="Bis wann?"></label>
@@ -66,12 +69,15 @@ export function actionsScreen(el, ctx) {
     else if (b.classList.contains('more')) { showAll = !showAll; sig.topics = null; renderTopics(); }
   });
 
+  const more = q('.act-desc');
+  more.addEventListener('toggle', () => { if (more.open) form.desc.focus(); });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = form.text.value.trim();
     if (!text) return form.text.focus();
-    ctx.send({ t: 'act:add', text, owner: owner.value, due: form.due.value.trim(), ref });
+    ctx.send({ t: 'act:add', text, desc: form.desc.value.trim(), owner: owner.value, due: form.due.value.trim(), ref });
     form.reset();
+    more.open = false;
     owner.reset();
     setRef(null);
     form.text.focus();
@@ -122,6 +128,7 @@ export function actionsScreen(el, ctx) {
         <span class="a-box">${icon('check')}</span>
         <div class="a-body">
           <p>${esc(a.text)}</p>
+          ${actMore(a)}
           <span class="a-meta">
             ${a.owner ? `<span class="chip">${icon('user')}${esc(a.owner)}</span>` : '<span class="chip warn">Wer?</span>'}
             ${a.due ? `<span class="chip">${icon('clock')}${esc(a.due)}</span>` : ''}
@@ -132,7 +139,7 @@ export function actionsScreen(el, ctx) {
         ${a.mine || v.isMod ? `<button class="a-del" data-del="${esc(a.id)}" title="Entfernen" aria-label="${words.one} entfernen">${icon('x')}</button>` : ''}
       </li>`;
     }).join('') : `<li class="empty">Noch keine ${words.yet || words.many}. Fang klein an.</li>`;
-    if (html !== sig.acts) { sig.acts = html; q('.act-list').innerHTML = html; }
+    if (html !== sig.acts) { sig.acts = html; keepOpen(q('.act-list'), html); }
     q('.cnt').textContent = v.actions.length ? `· ${v.actions.length}` : '';
     owner.set([...v.people.filter((p) => p.role !== 'ai').map((p) => p.name), 'Alle']);
   }

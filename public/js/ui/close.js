@@ -4,7 +4,7 @@ import { formatOf, actWords, icon } from '../formats.js';
 import { nounOf } from '../flows.js';
 import { esc, copyText, copyRich, download } from '../util.js';
 import { toMarkdown, toHtml, toHtmlFile, toCsv, fileName } from '../export.js';
-import { toast, confetti, keepNote, endedBar } from './common.js';
+import { toast, confetti, keepNote, endedBar, actMore, keepOpen } from './common.js';
 
 const ROTI = [
   [1, 'Hätte eine Mail sein können'],
@@ -93,10 +93,11 @@ export function closeScreen(el, ctx) {
         <li class="act">
           <span class="a-box">${icon('check')}</span>
           <div class="a-body"><p>${esc(a.text)}</p>
+            ${actMore(a)}
             <span class="a-meta">${a.owner ? `<span class="chip">${icon('user')}${esc(a.owner)}</span>` : ''}${a.due ? `<span class="chip">${icon('clock')}${esc(a.due)}</span>` : ''}</span>
           </div>
         </li>`).join('') : `<li class="empty">${words.none} Auch mal schön – oder ein Warnsignal?</li>`;
-      if (acts !== sig.acts) { sig.acts = acts; q('.act-list').innerHTML = acts; }
+      if (acts !== sig.acts) { sig.acts = acts; keepOpen(q('.act-list'), acts); }
 
       const r = v.roti;
       const btns = ROTI.map(([n, label]) => `

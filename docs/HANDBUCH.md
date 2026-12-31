@@ -181,6 +181,11 @@ An fremde, verdeckte Zettel kommt auch die Moderation erst im nächsten Schritt.
 
 Außerdem: Hand heben (Wortmeldungen in Reihenfolge) und, sobald es losgeht, Reaktionen (👏 😂 💡 ❤️ 🤔).
 
+### Actions mit Beschreibung
+
+Der Titel einer Action fasst 200 Zeichen. „Beschreibung ergänzen“ öffnet darunter ein Feld für bis zu 2000 Zeichen, zum Beispiel für eine
+Story mit Akzeptanzkriterien. In der Liste ist sie zugeklappt, im Export steht sie ganz. Nachträglich ändern lässt sich eine Action nicht.
+
 ### Ergebnis sichern
 
 Im Abschluss, für alle im Raum. Alles außer „Für Confluence kopieren“ liegt unter „Weitere Formate“:
@@ -191,7 +196,7 @@ Im Abschluss, für alle im Raum. Alles außer „Für Confluence kopieren“ lie
 | Markdown laden / kopieren | Für Git, Wikis mit Markdown, Notizen |
 | HTML-Datei laden | Zum Ablegen oder Weiterschicken, öffnet in jedem Browser |
 
-Inhalt: Actions mit Bezug, Top-Themen nach Punkten, alle Zettel nach Feld (Stapel als Unterliste), ROTI.
+Inhalt: Actions mit Beschreibung und Bezug, Top-Themen nach Punkten, alle Zettel nach Feld (Stapel als Unterliste), ROTI.
 An jedem Zettel steht, von wem er ist. Wer wie gepunktet oder bewertet hat, steht nirgends.
 
 ---

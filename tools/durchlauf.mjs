@@ -335,6 +335,16 @@ async function retro() {
       gleich([s.actions[0].owner, s.actions[0].ref], ['Ben', 'probeagenda'], 'Bens Action');
       await send({ t: 'act:add', text: 'Reviews noch am selben Tag', owner: 'Mira', due: 'Freitag', ref: 'probepull' });
       gleich(s.actions.length, 2, 'Actions');
+      const mehr = 'Als Team wollen wir schnell Rückmeldung.\n\n- Review am selben Tag\n- Höchstens <b>zwei</b> offen';
+      await send({ t: 'act:add', text: 'Mit Beschreibung', desc: `  ${mehr}  ` });
+      const v = sicht(wer('Mira').pid), md = toMarkdown(v), html = toHtml(v);
+      gleich(v.actions[2].desc, mehr, 'Beschreibung mit Zeilen');
+      ok(!('desc' in v.actions[1]), 'Ohne Beschreibung bleibt das Feld weg');
+      ok(md.includes('- [ ] Mit Beschreibung\n\n  Als Team wollen wir schnell Rückmeldung.\n\n  - Review am selben Tag\n'), 'Beschreibung fehlt im Markdown');
+      ok(html.includes('<strong>Mit Beschreibung</strong><br>Als Team') && html.includes('&lt;b&gt;zwei'), 'Beschreibung fehlt im HTML oder ist nicht maskiert');
+      await send({ t: 'act:add', text: 'x'.repeat(250), desc: 'y'.repeat(2500) });
+      gleich([s.actions[3].text.length, s.actions[3].desc.length], [200, 2000], 'Grenzen für Titel und Beschreibung');
+      s.actions.splice(2);
       gleich(s.actions[1].ref, 'probereview', 'Bezug der Action (Stapel statt einzelnem Zettel)');
       sagt(s, 'Ein Schritt, ein Name, ein Termin');
       return '2 Actions';

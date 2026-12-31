@@ -37,7 +37,7 @@ function digest(v) {
     date: new Date(v.createdAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
     format: f?.name || '–', words: actWords(f),
     people: v.people.filter((p) => p.role === 'part').length,
-    actions: v.actions.map((a) => ({ text: a.text, owner: a.owner, due: a.due, ref: gs.find((g) => g.ids.includes(a.ref))?.texts || null })),
+    actions: v.actions.map((a) => ({ text: a.text, desc: a.desc || '', owner: a.owner, due: a.due, ref: gs.find((g) => g.ids.includes(a.ref))?.texts || null })),
     top: gs.filter((g) => g.dots > 0).sort((a, b) => b.dots - a.dots).map((g) => ({ ...g, zoneLabel: zl(g.zone) })),
     zones, map,
     orders: (v.briefs || []).map((b) => { const n = v.notes.filter((x) => x.brief === b.id).length; return `${orderOf(b.kind)?.name || 'Auftrag'}: ${line(b.goal)}${by(b)}, ${n ? `${n} ${n === 1 ? 'Ergebnis' : 'Ergebnisse'}` : 'noch nichts zurück'}`; }),
@@ -55,6 +55,7 @@ export function toMarkdown(v) {
   if (!d.actions.length) md += `_${d.words.none}_\n`;
   for (const a of d.actions) {
     md += `- [ ] ${line(a.text)}${a.owner ? ` — **${line(a.owner)}**` : ''}${a.due ? ` · Wann: ${line(a.due)}` : ''}\n`;
+    if (a.desc) md += `\n${a.desc.split('\n').map((l) => (l.trim() ? `  ${l.trimEnd()}` : '')).join('\n')}\n\n`; // eingerückt: gehört zum Punkt darüber
     if (a.ref) md += `  - Bezug: „${txt(a.ref)}“\n`;
   }
 
@@ -107,7 +108,7 @@ export function toHtml(v) {
   else {
     out.push(`<table><thead><tr><th>${d.words.one}</th><th>Wer</th><th>Bis wann</th><th>Bezug</th></tr></thead><tbody>`);
     for (const a of d.actions) {
-      out.push(`<tr><td><strong>${escBr(a.text)}</strong></td><td>${esc(line(a.owner))}</td><td>${esc(line(a.due))}</td><td>${a.ref ? stackHtml(a.ref) : ''}</td></tr>`);
+      out.push(`<tr><td><strong>${escBr(a.text)}</strong>${a.desc ? `<br>${escBr(a.desc)}` : ''}</td><td>${esc(line(a.owner))}</td><td>${esc(line(a.due))}</td><td>${a.ref ? stackHtml(a.ref) : ''}</td></tr>`);
     }
     out.push('</tbody></table>');
   }

@@ -17,6 +17,8 @@ Eine KI dazuholen ist jetzt besser erklärt, und in der Leute-Liste sieht man, z
 - **Beta:** Eine KI dazuzuholen ist noch nicht ausreichend erprobt. Das steht jetzt am Knopf und im Fenster.
 - **Eine KI ist leichter zu erkennen:** Ihr Profilbild ist eckig statt rund und zeigt einen Roboterkopf. In der Leute-Liste steht sie direkt unter dem Menschen, der sie
   dazugeholt hat, und der Chat nennt ihn beim Beitritt.
+- **Actions mit Beschreibung:** Unter dem Titel ist jetzt Platz für bis zu 2000 Zeichen, zum Beispiel für eine Story mit Akzeptanzkriterien.
+  Sie ist freiwillig, zugeklappt und steht im Export. Das gilt auch für Entscheidungen und nächste Schritte.
 - **Private Fragen fallen auf:** Fragt dich deine KI etwas, steht das in der Regie, auch wenn der Chat zu ist. Die Frage selbst siehst du erst
   im Chat, falls du deinen Bildschirm teilst.
 

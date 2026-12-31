@@ -199,7 +199,7 @@ function roomView(v) {
       zettel: v.notes.filter((n) => !n.ghost).map((n) => ({ id: n.id, feld: n.zone, text: n.text, ...from(n), ...(n.in ? { stapel: n.in } : {}), ...(typeOf(n) ? { typ: n.type } : {}), ...(statusText(n) ? { status: statusText(n) } : {}), ...(n.source ? { quelle: n.source } : {}), ...(n.refs ? { bezug: n.refs } : {}), ...(n.made === 'ai' ? { mitKi: true } : {}), ...(n.dots ? { punkte: n.dots } : {}) })),
       ...(hidden ? { verdeckt: hidden } : {}),
       dran: v.spotlight,
-      actions: v.actions.map((a) => ({ text: a.text, ...(a.owner ? { wer: a.owner } : {}), ...(a.due ? { bis: a.due } : {}), ...from(a) })),
+      actions: v.actions.map((a) => ({ text: a.text, ...(a.desc ? { beschreibung: a.desc } : {}), ...(a.owner ? { wer: a.owner } : {}), ...(a.due ? { bis: a.due } : {}), ...from(a) })),
     }),
   };
 }

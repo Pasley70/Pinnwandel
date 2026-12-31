@@ -44,11 +44,12 @@ const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 export const INTRO_MAX = CHAT_MAX; // Vorstellung einer KI, kommt mit der Anmeldung
 export const CONTEXT_MAX = 1000; // was ein Mensch seiner KI vorab mitgibt
 export const TEXT_MAX = 280; // Zettel und Notizen
+export const ACT_MAX = { text: 200, desc: 2000 }; // Action: Titel und optionale Beschreibung
 export const STICKY_MAX = 400; // Zettel je Raum
 export const BRIEFS_MAX = 50; // Aufträge je Raum
 const NOTE_ID = /^[a-z0-9]{6,24}$/;
-const cleanText = (s) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, TEXT_MAX);
-const chatText = (s) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, CHAT_MAX);
+const cleanText = (s, n = TEXT_MAX) => String(s ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, n);
+const chatText = (s) => cleanText(s, CHAT_MAX);
 
 function fresh(code, title, modName, kind, practice) {
   const modPid = 'm' + uid(8);
@@ -697,9 +698,9 @@ export class Host {
 
       case 'act:add': {
         if (!inRetro || (!mod && step.type !== 'actions')) break;
-        const text = clean(m.text, 200);
+        const text = clean(m.text, ACT_MAX.text), desc = cleanText(m.desc, ACT_MAX.desc);
         if (text && s.actions.length < 50) {
-          s.actions.push({ id: uid(8), text, owner: clean(m.owner, 40), due: clean(m.due, 40), ref: this.root(own(s.notes, m.ref))?.id || null, by: pid, at: Date.now() });
+          s.actions.push({ id: uid(8), text, ...(desc ? { desc } : {}), owner: clean(m.owner, 40), due: clean(m.due, 40), ref: this.root(own(s.notes, m.ref))?.id || null, by: pid, at: Date.now() });
           this.log({ k: 'act', what: 'action', by: pid, ref: { action: s.actions[s.actions.length - 1].id } });
         }
         break;
@@ -913,7 +914,7 @@ export function project(s, viewer, ack) {
     spotlight: step?.type === 'discuss' ? s.spotlight : null,
     dots: { budget, used: usedBy[viewer] || 0 },
     briefs: (s.briefs || []).map((b) => ({ id: b.id, kind: b.kind, goal: b.goal, at: b.at, refs: b.refs, ...(b.gone ? { gone: b.gone } : {}), mine: b.by === viewer, ...signed(s, b.by) })),
-    actions: s.actions.map((a) => ({ id: a.id, text: a.text, owner: a.owner, due: a.due, ref: a.ref, mine: a.by === viewer, ...signed(s, a.by) })),
+    actions: s.actions.map((a) => ({ id: a.id, text: a.text, ...(a.desc ? { desc: a.desc } : {}), owner: a.owner, due: a.due, ref: a.ref, mine: a.by === viewer, ...signed(s, a.by) })),
     roti: { mine: s.roti[viewer] || 0, count: rv.length, avg: rv.length ? rv.reduce((a, b) => a + b, 0) / rv.length : 0, dist },
     log: projectLog(s, viewer, signed),
     whisper: askView(s, me),

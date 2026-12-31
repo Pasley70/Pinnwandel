@@ -8,7 +8,7 @@ import { briefOf, cardOf, scaleName, EXTRAS } from '../estimate.js';
 import { esc, avatar, field } from '../util.js';
 import { CHAT_MAX } from '../log.js';
 import { ASK } from '../host.js';
-import { byline, personOf, aiTagBtn, AI_NOTE } from './common.js';
+import { byline, personOf, actMore, aiTagBtn, AI_NOTE } from './common.js';
 import { itemPanel, itemById, modal, short, stateLabel } from './estparts.js';
 
 const GROUP = 5 * 60000; // so lange gehören Nachrichten einer Person zusammen
@@ -212,7 +212,7 @@ export function spotDialog(ctx) {
   };
   function plain(v) {
     const act = ref.action && v.actions.find((a) => a.id === ref.action);
-    if (act) return `<div class="spot-txt"><p>${esc(act.text)}</p><span class="by">${[act.owner && `Wer: ${esc(act.owner)}`, act.due && `Bis: ${esc(act.due)}`, byline(act) && `notiert von ${byline(act)}`].filter(Boolean).join(' · ')}</span></div>`;
+    if (act) return `<div class="spot-txt"><p>${esc(act.text)}</p>${actMore(act)}<span class="by">${[act.owner && `Wer: ${esc(act.owner)}`, act.due && `Bis: ${esc(act.due)}`, byline(act) && `notiert von ${byline(act)}`].filter(Boolean).join(' · ')}</span></div>`;
     const n = v.notes.find((x) => x.id === ref.note);
     const z = formatOf(v)?.zones.find((x) => x.id === n?.zone);
     return n ? `<div class="spot-txt">${z ? `<span class="ztag tone-${z.tone}">${esc(z.label)}</span>` : ''}<p>${esc(n.text)}</p><span class="by">${byline(n)}</span></div>` : '';

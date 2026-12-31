@@ -941,6 +941,10 @@ button.ai-tag::after { content: ''; position: absolute; inset: -10px -6px; } /* 
 
 .act-form { display: grid; gap: 10px; padding: 14px; border-radius: 18px; background: var(--bg); }
 .act-form textarea { height: auto; min-height: 56px; padding: 14px; resize: none; line-height: 1.4; font-weight: 550; }
+.act-desc summary, .a-more summary { width: fit-content; padding: 2px 0; cursor: pointer; font-size: 14px; font-weight: 650; color: var(--ink-2); }
+.act-desc summary:hover, .a-more summary:hover { color: var(--ink); }
+.act-form .act-desc textarea { width: 100%; min-height: 120px; max-height: 50vh; margin-top: 8px; font-size: 16px; font-weight: 400; resize: vertical; }
+.a-body .a-more p, .spot-txt .a-more p { padding-top: 6px; font-size: 15px; font-weight: 400; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .act-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .mini { flex: 1 1 130px; position: relative; display: flex; align-items: center; }
 .mini .ic { position: absolute; left: 12px; width: 16px; height: 16px; color: var(--ink-3); pointer-events: none; }

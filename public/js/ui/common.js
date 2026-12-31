@@ -27,6 +27,14 @@ export const aiInfoText = (p) => `${p.name} ist eine KI. ${p.as ? `Rolle: ${p.as
 /** Name an einem Beitrag: „du“ oder der Name, bei einer KI mit Kennzeichen. Leer, solange er noch nicht zu sehen ist. */
 export const byline = (n) => (n.mine ? `<em>du</em>${n.ai ? ` ${aiTag}` : ''}` : n.by ? `<span>${esc(n.by)}</span>${n.ai ? ` ${aiTag}` : ''}` : '');
 
+/** Beschreibung einer Action, zugeklappt. keepOpen lässt beim Neuzeichnen offen, was offen war. */
+export const actMore = (a) => (a.desc ? `<details class="a-more" data-more="${esc(a.id)}"><summary>Beschreibung</summary><p>${esc(a.desc)}</p></details>` : '');
+export function keepOpen(box, html) {
+  const open = [...box.querySelectorAll('.a-more[open]')].map((d) => d.dataset.more);
+  box.innerHTML = html;
+  for (const d of box.querySelectorAll('.a-more')) d.open = open.includes(d.dataset.more);
+}
+
 /** Person zu einer Kennung, auch wenn sie inzwischen entfernt wurde. */
 export const personOf = (v, pid) => v.people.find((p) => p.pid === pid) || v.gone?.find((p) => p.pid === pid) || null;
 /** Knopf „Entfernen“ in den Leute-Listen (nur Moderation). Den Klick behandelt room.js. */

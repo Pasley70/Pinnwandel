@@ -78,6 +78,6 @@ export class Outbox {
       const note = /^note:(add|edit|del)$/.test(m.t), key = note ? `note|${m.id}` : m.t === 'e:brief' ? `${m.id}|${m.k}` : m.seq;
       if (m.t === 'note:del' || textOf(m) || by.has(key)) by.set(key, m);
     }
-    return [...by.values()].filter((m) => textOf(m) && want(m)).map(textOf);
+    return [...by.values()].filter((m) => textOf(m) && want(m)).map((m) => [textOf(m), m.t === 'act:add' ? flat(m.desc) : ''].filter(Boolean).join(' – '));
   }
 }
