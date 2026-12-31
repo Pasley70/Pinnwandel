@@ -8,7 +8,7 @@
 
 import { ASK, TEXT_MAX } from './host.js';
 import { MAX_NOTES } from './host-est.js';
-import { CHAT_MAX } from './log.js';
+import { CHAT_MAX, CHAT_REACTIONS } from './log.js';
 import { flowOf, stepNow, isEst } from './flows.js';
 import { estText, briefOf } from './estimate.js';
 import { freeSpot, guessH } from './layout.js';
@@ -42,7 +42,8 @@ Höchstens ${CHAT_MAX} Zeichen im Chat, ${TEXT_MAX} für Notiz und Zettel, ${ASK
 
 So arbeitest du: einmal stand(), dann immer wieder warte() mit dem letzten „seit“. Neues kommt sofort, solange du wartest.
 „neu“ nennt Nachrichten der anderen, einen neuen Schritt, das Item oder den Zettel, um den es geht, und die Antwort deines Menschen.
-Alles andere steht nur im Stand: Zettel, Notizen, Actions. Lies ihn neu nach einem neuen Schritt und bevor du etwas zusammenfasst.
+Alles andere steht nur im Stand: Zettel, Notizen, Actions, Reaktionen. Lies ihn neu nach einem neuen Schritt und bevor du etwas zusammenfasst.
+Menschen reagieren auf Nachrichten, auch auf deine (${CHAT_REACTIONS.map((r) => r.name).join(', ')}). Im Stand stehen sie unter „reaktionen“. Das ist ein Stimmungsbild, keine Entscheidung. Wer nicht reagiert, hat nichts gesagt. Du selbst reagierst mit Worten.
 „seit“ zählt auch, was nicht unter „neu“ steht. Der Stand zeigt die letzten ${CHAT_LAST} Nachrichten.
 Steht irgendwo verbunden: false, ist die Leitung weg und der Stand alt. Ruf weiter warte() auf. Kommt sie nicht zurück, endet dein Auftrag nach zwei bis drei Minuten von selbst.
 Lies nach tu() erst die Antwort und warte dann. Sonst merkst du einen Fehler erst nach der Frist.
@@ -189,7 +190,7 @@ function roomView(v) {
     titel: v.title,
     leute: v.people.map((p) => ({ name: p.name, ...(p.pid === v.me ? { du: true } : {}), ...(p.role === 'mod' ? { moderation: true } : {}), ...(p.role === 'ai' ? { ki: true } : {}), ...(p.online ? {} : { weg: true }), ...(p.hand ? { meldet: true } : {}), ...(p.role !== 'ai' && (p.done || (v.phase === 'lobby' && p.voted)) ? { fertig: true } : {}) })),
     ...(v.whisper ? { deinMensch: v.whisper.to } : {}),
-    chat: v.log.filter((e) => e.k === 'chat').slice(-CHAT_LAST).map((e) => ({ text: e.text, ...from(e) })),
+    chat: v.log.filter((e) => e.k === 'chat').slice(-CHAT_LAST).map((e) => ({ text: e.text, ...from(e), ...(e.rx ? { reaktionen: e.rx.map((r) => ({ art: CHAT_REACTIONS.find((x) => x.id === r.id)?.name || r.id, von: r.by })) } : {}) })),
     ...(isEst(v) ? {
       items: v.est.items.map((it) => itemView(v, it, it.id === v.est.current)),
       dran: v.est.current,

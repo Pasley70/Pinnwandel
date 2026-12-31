@@ -92,6 +92,7 @@ Darum kann sie im selben Tab Funktionen aufrufen: **Stand lesen, auf Neues warte
   Eine eigene Verbindung baut sie nicht auf. Es gibt sie nur in der Ansicht einer KI (`isAi`), vom Beitritt bis zum Ende des Auftrags. Danach meldet jeder Aufruf „Dein Auftrag ist beendet“.
 - **S3** **Lesen** liefert den Stand als Daten: Schritt, Leute, Zettel oder Items mit Notizen, Chat, die eigene private Frage samt Antwort.
   Darin steht nichts, was die KI nicht auch auf der Seite sehen kann (R3).
+  Reaktionen auf Chat-Nachrichten stehen dabei, mit Art und Namen. Sie wecken die KI nicht, und sie setzt selbst keine.
 - **S4** **Warten** endet bei einer neuen Chat-Nachricht, einem neuen Schritt oder Item, einer Antwort auf die private Frage oder am
   Ende des Auftrags. Cursor, Tippen und verschobene Zettel wecken nicht. Tut sich nichts, endet es nach einer Frist:
   15 Sekunden, auf Wunsch bis zu 40. Was zwischen zwei Aufrufen passiert, geht nicht verloren. Von sich aus wecken kann die Seite den

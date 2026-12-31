@@ -81,6 +81,7 @@ Getroffen und begründet. Wer eine davon ändern will, fragt vorher.
 | Eine KI bekommt in der Seite eine kleine Schnittstelle (`window.pinnwandel`, `agent.js`): Stand lesen, warten, handeln. Sie nutzt die bestehende Verbindung und gibt keine neuen Rechte. Kein Server, keine eigene Verbindung. | Lesen und Klicken ist langsam und hängt am Layout. Ein Server würde mitlesen können. |
 | Die Moderation kann Leute entfernen, aber nicht sperren. Keine Freigabe beim Beitritt. | Ohne Konten lässt sich ein Bann nicht durchsetzen. Ein Blick auf die Leute-Liste genügt. |
 | Der Chat ist freiwillig. Er trägt Namen und steht nicht im Export. | Beiläufiges soll beiläufig bleiben. Was zählt, gehört in Notizen und Actions. |
+| Reaktionen im Chat tragen Namen, eine pro Person und Nachricht. Eine KI liest sie, setzt aber keine. | Ein Stimmungsbild, keine Abstimmung: Wer etwas anders sieht, bekommt Rückfragen. Geheim abgestimmt wird auf dem Board. |
 | Actions haben einen kurzen Titel und eine freiwillige Beschreibung, zugeklappt. | Die Liste bleibt überschaubar. Wer mehr braucht, etwa Akzeptanzkriterien, hat Platz. |
 | Das Protokoll im Chat hält Verweise statt Kopien. Stilles Schreiben und Stimmen stehen nie darin. | Gelöschtes bleibt gelöscht, Verdecktes verdeckt. |
 | Planning Poker deckt mit Namen auf, anonym ist eine Option. | Ausreißer erklären ihre Karte. |

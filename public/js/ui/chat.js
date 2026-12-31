@@ -6,7 +6,7 @@ import { formatOf, actWords, icon } from '../formats.js';
 import { flowOf } from '../flows.js';
 import { briefOf, cardOf, scaleName, EXTRAS } from '../estimate.js';
 import { esc, avatar, field } from '../util.js';
-import { CHAT_MAX } from '../log.js';
+import { CHAT_MAX, CHAT_REACTIONS } from '../log.js';
 import { ASK } from '../host.js';
 import { byline, personOf, actMore, aiTagBtn, AI_NOTE } from './common.js';
 import { itemPanel, itemById, modal, short, stateLabel } from './estparts.js';
@@ -39,7 +39,17 @@ function resultOf(v, x) {
   return name ? `${x} · ${name}` : x;
 }
 
-function entryHtml(e, prev, v) {
+/** Reaktionen unter einer Nachricht. open: Auswahl mit Worten und Namen, sonst nur Zeichen und Zahl. can: Diese Person darf reagieren. */
+function rxHtml(e, open, can) {
+  const of = (id) => e.rx?.find((x) => x.id === id);
+  const label = (r, g) => `${r.name}: ${g.by.join(', ')}`;
+  if (open) return `<div class="cr-pick" role="group" aria-label="Reagieren">${CHAT_REACTIONS.map((r) => { const g = of(r.id); return `<button type="button" data-rx-set="${r.id}" aria-pressed="${!!g?.mine}"><i aria-hidden="true">${r.e}</i><span>${r.name}${g ? `<small>${esc(g.by.join(', '))}</small>` : ''}</span></button>`; }).join('')}</div>`;
+  if (!e.rx) return '';
+  const tag = can ? 'button type="button" data-rx-open' : 'span';
+  return `<div class="cr">${CHAT_REACTIONS.filter((r) => of(r.id)).map((r) => { const g = of(r.id); return `<${tag} class="cr-n${g.mine ? ' on' : ''}" title="${esc(label(r, g))}" aria-label="${esc(label(r, g))}">${r.e} ${g.by.length}</${tag.split(' ')[0]}>`; }).join('')}</div>`;
+}
+
+function entryHtml(e, prev, v, rx) {
   if (e.k === 'step' || e.k === 'end') {
     const st = e.k === 'step' && flowOf(v)?.steps[e.i];
     return `<div class="ch-step"><span>${esc(e.k === 'end' ? 'Beendet' : st ? `${e.i + 1} · ${st.title}` : 'Neuer Schritt')}</span><time>${clock(e.at)}</time></div>`;
@@ -49,7 +59,7 @@ function entryHtml(e, prev, v) {
   if (e.k === 'chat') {
     const more = prev?.k === 'chat' && prev.pid === e.pid && e.at - prev.at < GROUP;
     const p = personOf(v, e.pid) || { name: e.by, color: 'var(--ink-3)' };
-    return `<div class="ch-msg${more ? ' more' : ''}${e.mine ? ' mine' : ''}">${more ? '' : `<header>${avatar(p, 'sm')}<b>${esc(e.by)}</b>${e.ai ? aiTagBtn(e.pid) : p.role === 'mod' ? '<span class="tag">Moderation</span>' : ''}${e.mine ? '<em>du</em>' : ''}<time>${clock(e.at)}</time></header>`}<p>${esc(e.text)}</p></div>`;
+    return `<div class="ch-msg${more ? ' more' : ''}${e.mine ? ' mine' : ''}">${more ? '' : `<header>${avatar(p, 'sm')}<b>${esc(e.by)}</b>${e.ai ? aiTagBtn(e.pid) : p.role === 'mod' ? '<span class="tag">Moderation</span>' : ''}${e.mine ? '<em>du</em>' : ''}<time>${clock(e.at)}</time></header>`}<div class="ch-line"><p>${esc(e.text)}</p>${rx.can ? `<button type="button" class="cr-add" data-rx-open title="Reagieren" aria-label="Auf Nachricht reagieren" aria-expanded="${rx.open === e.id}">${icon('smile')}</button>` : ''}</div>${rxHtml(e, rx.can && rx.open === e.id, rx.can)}</div>`;
   }
   const t = titleOf(v, e.ref);
   if (!t) return '';
@@ -117,7 +127,7 @@ export function chatPanel(ctx, { onJump, online, toast }) {
     <div class="end-slot"></div>`;
   const list = el.querySelector('.ch-list'), form = el.querySelector('.ch-form'), askSlot = el.querySelector('.ask-slot'), askTo = el.querySelector('.ask-to'), empty = el.querySelector('.ch-empty');
   const rows = new Map(); // Eintrag -> Zeile. Nur Neues wird angehängt, so liest ein Screenreader nicht alles noch einmal.
-  let log = [], seen = null, role = null, shut = false, askId = null, askSeen = null; // role: Karte für eine KI (null = Mensch)
+  let log = [], seen = null, role = null, shut = false, askId = null, askSeen = null, rxOpen = null; // rxOpen: Nachricht, deren Reaktionen offen sind. role: Karte für eine KI (null = Mensch)
 
   const grow = () => { form.text.style.height = 'auto'; form.text.style.height = `${form.text.scrollHeight + 2}px`; form.text.style.overflowY = form.text.scrollHeight > 130 ? 'auto' : 'hidden'; };
   // Nur neu zeichnen, wenn sich etwas ändert: Sonst verschwände, was gerade getippt wird.
@@ -165,14 +175,31 @@ export function chatPanel(ctx, { onJump, online, toast }) {
     if (!online()) return toast('Gerade keine Verbindung. Dein Text bleibt stehen.');
     ctx.send({ t: 'ask', text, opts: opts.filter(Boolean) });
   });
+  /** Auswahl öffnen oder schließen. Der Fokus bleibt an der Nachricht, auch wenn sie neu gezeichnet wird. */
+  const showRx = (id, from) => {
+    rxOpen = id;
+    api.update(ctx.view(), true);
+    const r = rows.get(id ?? from);
+    r?.querySelector(id ? '[aria-pressed=true], [data-rx-set]' : '.cr-add')?.focus({ preventScroll: true });
+    if (id) r?.scrollIntoView({ block: 'nearest' });
+  };
+  list.addEventListener('keydown', (e) => { if (e.key === 'Escape' && rxOpen) { e.stopPropagation(); showRx(null, rxOpen); } });
   list.addEventListener('click', (e) => {
+    const rb = e.target.closest('[data-rx-open], [data-rx-set]');
+    if (rb) {
+      const id = [...rows].find(([, r]) => r.contains(rb))?.[0];
+      if ('rxOpen' in rb.dataset) return showRx(rxOpen === id ? null : id, id);
+      if (!online()) return toast('Gerade keine Verbindung. Versuch es gleich noch einmal.');
+      ctx.send({ t: 'chat:react', id, r: rb.getAttribute('aria-pressed') === 'true' ? null : rb.dataset.rxSet });
+      return showRx(null, id);
+    }
     const b = e.target.closest('[data-jump]');
     if (b) e.preventDefault();
     const x = b && log.find((r) => r.id === +b.dataset.jump);
     if (x) onJump(x.ref);
   });
 
-  return {
+  const api = {
     el,
     /** visible: Der Chat ist gerade offen. Gibt zurück, wie viele Nachrichten noch ungelesen sind. */
     update(v, visible) {
@@ -182,8 +209,9 @@ export function chatPanel(ctx, { onJump, online, toast }) {
       const ids = new Set(log.map((e) => e.id));
       for (const [id, r] of rows) if (!ids.has(id)) { r.remove(); rows.delete(id); }
       let prev = null, any = false;
+      const rx = { open: rxOpen, can: !v.isAi && !v.archive && !shut };
       for (const e of log) {
-        const html = entryHtml(e, prev, v);
+        const html = entryHtml(e, prev, v, rx);
         if (html) { prev = e; any = true; }
         let r = rows.get(e.id);
         if (!r) { r = document.createElement('div'); rows.set(e.id, r); list.appendChild(r); }
@@ -198,8 +226,9 @@ export function chatPanel(ctx, { onJump, online, toast }) {
       return log.filter((e) => e.k === 'chat' && !e.mine && e.id > seen).length + (askId && askId !== askSeen ? 1 : 0);
     },
     open() { bottom(); if (!form.hidden && matchMedia('(hover: hover)').matches) form.text.focus({ preventScroll: true }); },
-    lock() { shut = form.hidden = true; const v = ctx.view(); if (v) cards(v); }, // Raum ist zu
+    lock() { shut = form.hidden = true; const v = ctx.view(); if (v) api.update(v, false); }, // Raum ist zu
   };
+  return api;
 }
 
 /** Stelle in einem Fenster zeigen: Items immer so, Zettel und Actions dort, wo sie nicht auf der Seite stehen. */

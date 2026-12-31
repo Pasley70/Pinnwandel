@@ -14,7 +14,7 @@ import { safeMessage, own } from './safe.js';
 import { freshEst, applyEst, deal, enterStep, startEst, estDone, projectEst } from './host-est.js';
 import { roomDor } from './dor.js';
 import { diff, patch } from './patch.js';
-import { addLog, projectLog, CHAT_MAX } from './log.js';
+import { addLog, projectLog, react, CHAT_MAX } from './log.js';
 import { typeOf, cleanType, cleanStatus, cleanSource, REFS_MAX } from './cards.js';
 import { orderOf, GOAL_MAX } from './briefing.js';
 import { ROLE_MAX } from './airoles.js';
@@ -37,7 +37,7 @@ export const AI_INVITERS = new Set(['mod']);
 const AI_GRACE = 150000; // so lange darf der Mensch hinter einer KI weg sein (neu laden, Netz weg), dann geht sie auch
 // Private Frage einer KI an ihren Menschen, mit fertigen Antworten. Eine auf einmal.
 export const ASK = { text: 200, opt: 40, opts: 3 };
-const EST_OK = new Set(['rest', 'pick', 'chat', 'agent', 'ask', 'answer', 'kick', 'mark', 'start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
+const EST_OK = new Set(['rest', 'pick', 'chat', 'chat:react', 'agent', 'ask', 'answer', 'kick', 'mark', 'start', 'goto', 'timer', 'end', 'done', 'hand', 'lower', 'roti', 'kind', 'resume']);
 
 const num = (v) => (Number.isFinite(+v) ? Math.round(clamp(+v, -4000, 8000)) : 0);
 const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -507,6 +507,9 @@ export class Host {
         if (text && !s.sealed) this.log({ k: 'chat', by: pid, name: me.name, text });
         break;
       }
+      case 'chat:react': // Der Host prüft hier, wer darf: Eine KI steht nicht in AI_OK
+        if (!s.sealed) react(s, m.id, pid, me.name, m.r);
+        break;
       case 'kind':
         if (mod && s.phase === 'lobby' && !s.practice && KINDS[m.k] && m.k !== s.kind) {
           Object.assign(s, { kind: m.k, votes: {}, revealed: false, pick: null });

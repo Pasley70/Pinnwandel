@@ -8,7 +8,7 @@
 // Kommt Geschriebenes nicht mehr an, erfährt die Person es und bekommt ihren Text zurück.
 
 const FLEETING = new Set(['cursor', 'drag', 'typing', 'react']); // überholt, sobald sie ankämen
-const WRITTEN = new Set(['chat', 'note:add', 'note:edit', 'note:card', 'note:del', 'act:add', 'act:del', 'grid', 'brief:add', 'e:note', 'e:unnote', 'e:brief']);
+const WRITTEN = new Set(['chat', 'chat:react', 'note:add', 'note:edit', 'note:card', 'note:del', 'act:add', 'act:del', 'grid', 'brief:add', 'e:note', 'e:unnote', 'e:brief']);
 
 const flat = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
 const same = (a, b) => flat(a) === flat(b);

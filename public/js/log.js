@@ -10,6 +10,26 @@
 export const CHAT_MAX = 500;
 const LOG_MAX = 400;
 
+/** Reaktionen auf eine Nachricht. Neue Reaktion = ein Eintrag hier. Eine pro Person und Nachricht, mit Namen, nur von Menschen. */
+export const CHAT_REACTIONS = [
+  { id: 'yes', e: '👍', name: 'Stimme ich zu' },
+  { id: 'no', e: '👎', name: 'Sehe ich anders' },
+  { id: 'unsure', e: '🤔', name: 'Bin unsicher' },
+  { id: 'fun', e: '😂', name: 'Finde ich lustig' },
+];
+
+/** Reaktion setzen oder ersetzen, r = null nimmt sie zurück. Der Name steht dabei wie bei der Nachricht: Leute können gehen. */
+export function react(s, id, pid, name, r) {
+  const e = (s.log || []).find((x) => x.id === id && x.k === 'chat');
+  if (!e || (r !== null && !CHAT_REACTIONS.some((x) => x.id === r))) return;
+  const rest = (e.rx || []).filter((x) => x.pid !== pid);
+  if (r) rest.push({ pid, name, r });
+  if (rest.length) e.rx = rest; else delete e.rx;
+}
+/** Reaktionen für eine Person, je Art: wer, und ob sie selbst dabei ist. */
+const projectRx = (s, rx, viewer) => CHAT_REACTIONS.map(({ id }) => ({ id, all: rx.filter((x) => x.r === id) })).filter((g) => g.all.length)
+  .map(({ id, all }) => ({ id, by: all.map((x) => s.people[x.pid]?.name || x.name), ...(all.some((x) => x.pid === viewer) ? { mine: true } : {}) }));
+
 /** Eintrag anhängen. Ist die Liste voll, gehen zuerst die kleinen Zeilen, dann erst alte Nachrichten. */
 export function addLog(s, e) {
   const log = (s.log ??= []);
@@ -27,10 +47,10 @@ export function addLog(s, e) {
 
 /** Sicht einer Person. */
 export function projectLog(s, viewer, signed) {
-  return (s.log || []).map(({ by, name, ...e }) => {
+  return (s.log || []).map(({ by, name, rx, ...e }) => {
     if (e.k === 'chat' || e.k === 'ai') {
       const p = s.people[by];
-      return { ...e, pid: by, by: p?.name || name || '?', mine: by === viewer, ...(p?.role === 'ai' ? { ai: true } : {}) };
+      return { ...e, pid: by, by: p?.name || name || '?', mine: by === viewer, ...(p?.role === 'ai' ? { ai: true } : {}), ...(rx ? { rx: projectRx(s, rx, viewer) } : {}) };
     }
     return e.k === 'act' && by ? { ...e, mine: by === viewer, ...signed(s, by) } : e;
   });

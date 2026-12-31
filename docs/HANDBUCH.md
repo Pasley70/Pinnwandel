@@ -216,6 +216,9 @@ Die Moderation klickt in der Leute-Liste oder in der Lobby auf das × neben dem 
 Der Knopf mit der Sprechblase oben rechts öffnet die Seitenleiste. Dort liegen Chat und Leute-Liste.
 
 - **Schreiben:** `Enter` sendet, `Shift + Enter` macht eine neue Zeile. Alle im Raum lesen mit, der Name steht dabei.
+- **Reagieren:** Das Gesicht neben einer Nachricht öffnet vier Reaktionen: 👍 Stimme ich zu, 👎 Sehe ich anders, 🤔 Bin unsicher, 😂 Finde ich
+  lustig. Eine pro Person und Nachricht, ein zweiter Klick nimmt sie zurück. Wer wie reagiert hat, steht mit Namen in der Auswahl.
+  Das ist ein Stimmungsbild. Eine KI im Raum liest es mit, reagiert aber selbst nicht. Geheim abgestimmt wird auf dem Board.
 - **Klein dazwischen:** neue Notizen, Zettel und Actions, Steckbrief und Wette, ⚑, übernommene Ergebnisse.
 - **Springen:** Ein Klick auf den Titel führt zur Stelle. Steht sie nicht auf der aktuellen Ansicht, öffnet sie sich in einem
   Fenster. Den Schritt wechselt der Link nicht, das macht die Moderation.

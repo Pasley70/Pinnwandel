@@ -1214,6 +1214,10 @@ async function schnittstelleSchaetzen() {
       gleich((await ruf(ki, () => ki.api.tu({ was: 'loeschen', id: n.id }), 100)).r.ok, true, 'Notiz löschen');
       ok(!s.est.items[id].notes.some((x) => x.id === n.id), 'Notiz ist noch da');
       gleich((await ruf(ki, () => ki.api.tu({ was: 'chat', text: 'Der Rückweg fehlt.' }), 100)).r, { ok: true }, 'Chat');
+      const letzte = s.log.findLast((e) => e.k === 'chat');
+      await send({ t: 'chat:react', id: letzte.id, r: 'yes' });
+      await als(ki.pid(), { t: 'chat:react', id: letzte.id, r: 'no' });
+      gleich((await ruf(ki, () => ki.api.stand())).r.raum.chat.at(-1).reaktionen, [{ art: 'Stimme ich zu', von: [s.people[s.modPid].name] }], 'Die KI liest Reaktionen, setzt aber keine');
       gleich([(await ruf(ki, () => ki.api.tu({ was: 'melden' }), 100)).r.ok, !!s.people[ki.pid()].hand], [true, true], 'Hand heben');
       gleich([(await ruf(ki, () => ki.api.tu({ was: 'melden', an: false }), 100)).r.ok, !!s.people[ki.pid()].hand], [true, false], 'Hand senken');
       gleich((await ruf(ki, () => ki.api.tu({ was: 'fragen', text: 'Aufschreiben?', antworten: ['Ja', 'Nein'] }), 100)).r.ok, true, 'Private Frage');
@@ -1407,6 +1411,21 @@ async function chatSchaetzen() {
       gleich([sicht(s.modPid).log.length, m.k, m.text, m.by, m.mine], [1, 'chat', 'Hallo zusammen', wer('Mira').name, false], 'Nachricht bei der Moderation');
       ok(sicht(wer('Mira').pid).log[0].mine, 'Die eigene Nachricht ist nicht als eigene markiert');
       return 'leere Nachricht zählt nicht';
+    });
+    await schritt('Reaktionen: eine pro Person, mit Namen', async () => {
+      const [a, b] = [wer('Mira'), team().find((p) => p.pid !== wer('Mira').pid)], id = s.log[0].id;
+      const rx = (p) => sicht(p).log[0].rx;
+      await als(a.pid, { t: 'chat:react', id, r: 'yes' });
+      await als(b.pid, { t: 'chat:react', id, r: 'yes' });
+      gleich([rx(a.pid), rx(s.modPid)], [[{ id: 'yes', by: [a.name, b.name], mine: true }], [{ id: 'yes', by: [a.name, b.name] }]], 'Zwei Zustimmungen');
+      await als(b.pid, { t: 'chat:react', id, r: 'no' });
+      gleich(rx(s.modPid).map((x) => [x.id, x.by]), [['yes', [a.name]], ['no', [b.name]]], 'Umentschieden: ersetzt statt ergänzt');
+      for (const r of ['gibtsnicht', 'constructor', undefined, 5]) await als(b.pid, { t: 'chat:react', id, r });
+      for (const x of [999, 'constructor', null]) await als(b.pid, { t: 'chat:react', id: x, r: 'yes' });
+      gleich([rx(s.modPid).length, s.log.length], [2, 1], 'Unbekanntes ändert nichts');
+      for (const p of [a, b]) await als(p.pid, { t: 'chat:react', id, r: null });
+      ok(!('rx' in s.log[0]) && !rx(s.modPid), 'Zurückgenommen, aber noch da');
+      return 'ersetzen, zurücknehmen';
     });
     await schritt('Schritt, Thema und Notiz mit Verweis', async () => {
       const i = FLOWS.poker.steps.findIndex((x) => x.type === 'poker');
